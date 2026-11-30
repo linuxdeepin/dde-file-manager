@@ -28,7 +28,7 @@ ModelItemWrapper::ModelItemWrapper(const FileGroupData *groupData, bool isTrunca
 {
     if (groupData) {
         // Use special URL format to identify group headers
-        QUrl groupHeaderUrl = QUrl::fromUserInput(QString("group-header://%1").arg(groupData->groupKey));
+        QUrl groupHeaderUrl = QUrl::fromUserInput(QString("%1://%2").arg(Global::Scheme::kGroupHeader, groupData->groupKey));
 
         // Create a special FileItemData to represent group headers
         // Pass nullptr as FileInfoPointer to mark it as a special group header

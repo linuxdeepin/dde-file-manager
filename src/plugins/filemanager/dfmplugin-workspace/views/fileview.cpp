@@ -406,7 +406,11 @@ QList<QUrl> FileView::selectedUrlList() const
     for (const QModelIndex &index : selectedIndexes()) {
         if (index.parent() != rootIndex)
             continue;
-        list << model()->data(index, ItemRoles::kItemUrlRole).toUrl();
+        const QUrl &url = model()->data(index, ItemRoles::kItemUrlRole).toUrl();
+        // 分组组头行是合成 URL（group-header://组键），非真实文件，不属于"选中文件"语义
+        if (url.scheme() == Global::Scheme::kGroupHeader)
+            continue;
+        list << url;
     }
 
     return list;
