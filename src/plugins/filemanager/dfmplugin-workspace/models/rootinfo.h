@@ -136,6 +136,8 @@ Q_SIGNALS:
     void watcherUpdateFile(const SortInfoPointer sortInfo);
     void watcherUpdateFiles(const QList<SortInfoPointer> &sortInfos);
     void watcherUpdateHideFile(const QUrl &hidUrl);
+    // 同目录 rename 配对事件（FileWatcherWorker::doFileMoved 识别后直通）
+    void watcherRenameFile(const QUrl &fromUrl, const QUrl &toUrl);
 
     void requestCloseTab(const QUrl &url);
     void requestClearRoot(const QUrl &url);
@@ -206,6 +208,8 @@ Q_SIGNALS:
     void watcherUpdateFile(const SortInfoPointer sortInfo);
     void watcherUpdateFiles(const QList<SortInfoPointer> &sortInfos);
     void watcherUpdateHideFile(const QUrl &hidUrl);
+    // 同目录 rename 配对事件转发（RootInfoWorker → RootInfo，Queued）
+    void watcherRenameFile(const QUrl &fromUrl, const QUrl &toUrl);
     void requestSort(const QString &key, const QUrl &dirUrl);
     void requestCloseTab(const QUrl &url);
 
