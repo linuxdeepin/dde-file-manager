@@ -164,6 +164,9 @@ public Q_SLOTS:
     void onInsertFinish();
     void onRemove(int firstIndex, int count);
     void onRemoveFinish();
+    // rename 原位行平移（行数不变）：普通与分组模式共用，分组模式行号为含组头的模型行；
+    // begin/endMoveRows 在单 slot 内原子完成，持久索引（选区/currentIndex）由框架重映射
+    void onMove(int first, int count, int destinationChild);
     void onGroupInsert(int firstIndex, int count);
     void onGroupInsertFinish();
     void onGroupRemove(int firstIndex, int count);
