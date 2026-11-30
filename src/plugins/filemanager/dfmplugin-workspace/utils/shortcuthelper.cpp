@@ -114,8 +114,10 @@ bool ShortcutHelper::normalKeyPressEventHandle(const QKeyEvent *event)
         fmDebug() << "F2 key pressed - refreshing selected files";
         const auto &urls = view->selectedUrlList();
         for (const QUrl &url : urls) {
+            // 分组组头等合成 URL（group-header://）无法创建 FileInfo，跳过
             FileInfoPointer info = InfoFactory::create<FileInfo>(url);
-            info->refresh();
+            if (info)
+                info->refresh();
         }
         break;
     }
@@ -138,7 +140,7 @@ bool ShortcutHelper::doEnterPressed()
     int dirCount = 0;
     for (const QUrl &url : urls) {
         FileInfoPointer info = InfoFactory::create<FileInfo>(url);
-        if (info->isAttributes(OptInfoType::kIsDir))
+        if (info && info->isAttributes(OptInfoType::kIsDir))
             ++dirCount;
         if (dirCount > 1)
             break;
