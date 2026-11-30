@@ -212,6 +212,8 @@ inline constexpr char kTrash[] { "trash" };
 inline constexpr char kRecent[] { "recent" };
 inline constexpr char kUserShare[] { "usershare" };
 inline constexpr char kNetwork[] { "network" };
+// 分组视图组头行的合成 URL scheme（非真实文件，InfoFactory 不可创建）
+inline constexpr char kGroupHeader[] { "group-header" };
 }   // namespace Scheme
 
 namespace Regex {
