@@ -16,6 +16,7 @@
 #include "events/workspaceeventcaller.h"
 #include "utils/workspacehelper.h"
 #include "utils/fileviewhelper.h"
+#include "utils/filedatamanager.h"
 #include "utils/dragdrophelper.h"
 #include "utils/viewdrawhelper.h"
 #include "utils/selecthelper.h"
@@ -2558,6 +2559,20 @@ void FileView::initializeConnect()
     connect(model(), &FileViewModel::renameFileProcessStarted, this, &FileView::onRenameProcessStarted);
     connect(model(), &FileViewModel::aboutToSwitchToListView, this, &FileView::onAboutToSwitchListView);
     connect(selectionModel(), &QItemSelectionModel::selectionChanged, this, &FileView::onSelectionChanged);
+
+    connect(FileDataManager::instance(), &FileDataManager::rootCacheInvalidated, this, [this](const QUrl &url) {
+        QUrl current = rootUrl();
+        QString mountPath = url.path();
+        if (!mountPath.endsWith('/'))
+            mountPath += '/';
+        QString currentPath = current.path();
+        if (!currentPath.endsWith('/'))
+            currentPath += '/';
+        if (currentPath.startsWith(mountPath)) {
+            fmInfo() << "Root cache invalidated for current view, showing access-failed dialog:" << current.toString();
+            DialogManager::instance()->showUnableToVistDir(current.path());
+        }
+    });
 
     connect(this, &DListView::rowCountChanged, this, &FileView::onRowCountChanged, Qt::QueuedConnection);
     connect(this, &DListView::clicked, this, &FileView::onClicked, Qt::UniqueConnection);

@@ -14,6 +14,7 @@
 #include <dfm-base/base/device/deviceproxymanager.h>
 
 #include <QApplication>
+#include <QtConcurrent>
 
 using namespace dfmbase;
 using namespace dfmplugin_workspace;
@@ -29,8 +30,13 @@ RootInfo *FileDataManager::fetchRoot(const QUrl &url, const QString &key)
     const QUrl normalizedUrl = normalizeRootUrl(url);
     addRootUser(normalizedUrl, key);
 
-    if (rootInfoMap.contains(normalizedUrl))
+    if (rootInfoMap.contains(normalizedUrl)) {
+        QString path = normalizedUrl.path();
+        QtConcurrent::run([path]() {
+            DevProxyMng->queryDeviceInfoByPath(path, true);
+        });
         return rootInfoMap.value(normalizedUrl);
+    }
 
     fmDebug() << "Creating new RootInfo for URL:" << normalizedUrl.toString();
     return createRoot(normalizedUrl);
@@ -194,6 +200,7 @@ FileDataManager::FileDataManager(QObject *parent)
         }
         fmInfo() << "Mount point being removed, cleaning associated data:" << url.toString();
         cleanRoot(url);
+        emit rootCacheInvalidated(url);
         emit InfoCacheController::instance().removeCacheFileInfo({ url });
         WatcherCache::instance().removeCacheWatcherByParent(url);
     });

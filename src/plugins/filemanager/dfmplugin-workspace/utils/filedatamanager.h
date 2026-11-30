@@ -41,6 +41,9 @@ public:
     void stopRootWork(const QUrl &rootUrl, const QString &key);
     void setFileActive(const QUrl &rootUrl, const QUrl &childUrl, bool active);
 
+Q_SIGNALS:
+    void rootCacheInvalidated(const QUrl &url);
+
 public Q_SLOTS:
     void onAppAttributeChanged(DFMBASE_NAMESPACE::Application::ApplicationAttribute aa, const QVariant &value);
     void onHandleFileDeleted(const QUrl url);
