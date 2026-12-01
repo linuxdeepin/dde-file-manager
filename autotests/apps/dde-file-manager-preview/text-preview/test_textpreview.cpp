@@ -16,6 +16,7 @@
 
 #include <QApplication>
 #include <QFile>
+#include <QDirIterator>
 #include <QFileInfo>
 #include <QSignalSpy>
 #include <QTemporaryFile>
@@ -229,6 +230,55 @@ TEST_F(UT_TextPreview, SetFileUrl_FileLargerThanSizeLimit_TruncatesAndReturnsTru
     auto *context = dynamic_cast<TextContextWidget *>(preview->contentWidget());
     ASSERT_TRUE(context);
     EXPECT_EQ(context->textBrowserEdit()->toPlainText().size(), kPreviewSizeLimit);
+}
+
+// sysfs nodes report the page size via stat regardless of their real
+// content, and /proc files fail seek-to-end entirely; the reader must
+// use the actually read byte count, otherwise stale heap memory is
+// shown as file content.
+TEST_F(UT_TextPreview, SetFileUrl_SysfsFakeSizeFile_ShowsRealContentOnly)
+{
+    QString target;
+    QDirIterator it("/sys/devices/virtual/thermal", { "name", "type" },
+                    QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        target = it.next();
+        QFile real(target);
+        if (real.open(QIODevice::ReadOnly)
+                && real.size() != real.read(kPreviewSizeLimit).size()) {
+            break;   // stat size differs from real content: fake-size node
+        }
+        target.clear();
+    }
+    if (target.isEmpty())
+        GTEST_SKIP() << "no fake-size sysfs thermal files on this machine";
+
+    ASSERT_TRUE(preview->setFileUrl(QUrl::fromLocalFile(target)));
+
+    QFile real(target);
+    ASSERT_TRUE(real.open(QIODevice::ReadOnly));
+    const QByteArray expected = real.read(kPreviewSizeLimit);
+
+    auto *context = dynamic_cast<TextContextWidget *>(preview->contentWidget());
+    ASSERT_TRUE(context);
+    EXPECT_EQ(context->textBrowserEdit()->toPlainText().toUtf8(), expected);
+}
+
+TEST_F(UT_TextPreview, SetFileUrl_ProcFileWithoutSeekSupport_IsReadable)
+{
+    if (!QFileInfo::exists("/proc/version"))
+        GTEST_SKIP() << "/proc not mounted on this machine";
+
+    ASSERT_TRUE(preview->setFileUrl(QUrl::fromLocalFile("/proc/version")));
+
+    QFile real("/proc/version");
+    ASSERT_TRUE(real.open(QIODevice::ReadOnly));
+    const QByteArray expected = real.read(kPreviewSizeLimit);
+    ASSERT_FALSE(expected.isEmpty());
+
+    auto *context = dynamic_cast<TextContextWidget *>(preview->contentWidget());
+    ASSERT_TRUE(context);
+    EXPECT_EQ(context->textBrowserEdit()->toPlainText().toUtf8(), expected);
 }
 
 TEST_F(UT_TextPreview, FileUrl_AfterSuccessfulLoad_ReturnsSelectedUrl)
