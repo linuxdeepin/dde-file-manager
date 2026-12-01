@@ -6,7 +6,8 @@
 // Coverage map for src/plugins/filemanager/dfmplugin-search/utils/indexstatuscontroller.cpp
 // (uncovered functions -> test case)
 //   IndexStatusController(view,client,options,parent) .. ControllerConstruction_* (ctor itself)
-//   ctor {lambda(Qt::CheckState)#1} ..................... CheckStateChanged_CheckedQueriesIndex_* / *_Unchecked_*
+//   ctor {lambda(Qt::CheckState)#1} ..................... CheckStateChanged_Checked_SetsIndexingWithoutQuery /
+//                                                          CheckStateChanged_Unchecked_SetsInactive
 //   ctor {lambda(QString)#2 resetRequested} ............. ResetRequested_Manual_ForcesUpdate /
 //                                                          ResetRequested_Other_BypassesEnv
 //   ctor {lambda(QString,QString,bool)#3} ................ IndexStatusResult_Failure_ShowsFailedStatus /
@@ -15,7 +16,8 @@
 //   ctor {lambda(QString,QString)#4} ..................... IndexStatusChanged_Idle_CompletesAndQueriesTime
 //   ctor {lambda(QString,bool)#5} ......................... LastUpdateTimeResult_* (2 cases)
 //   ctor {lambda(bool)#6} ................................. ServiceAvailability_* (4 cases)
-//   syncCheckedState(bool) ................................ SyncCheckedState_TogglesView
+//   syncCheckedState(bool) ................................ SyncCheckedState_TogglesView /
+//                                                          SyncCheckedState_Enabled_QueriesIndexStatus
 //   connectToBackend() .................................... ConnectToBackend_QueriesServiceStatus
 //   connectToBackend(){lambda#2..#4} ...................... TaskSignals_* (progress/finished/failed)
 //   initStatusBar() ........................................ InitStatusBar_* (checked/unchecked)
@@ -121,7 +123,7 @@ protected:
 
 // ---------- ctor lambdas ----------
 
-TEST_F(UT_IndexStatusControllerCov, CheckStateChanged_Checked_SetsIndexingAndQueriesStatus)
+TEST_F(UT_IndexStatusControllerCov, CheckStateChanged_Checked_SetsIndexingWithoutQuery)
 {
     // Arrange
     view->setChecked(false);
@@ -132,7 +134,9 @@ TEST_F(UT_IndexStatusControllerCov, CheckStateChanged_Checked_SetsIndexingAndQue
 
     // Assert
     EXPECT_EQ(view->status(), IndexStatusCheckBox::Status::Indexing);
-    EXPECT_EQ(getIndexStatusCalls, 1);
+    // The query is deferred to syncCheckedState(true), which fires after the
+    // DConfig write completes — checking the box alone must not query yet.
+    EXPECT_EQ(getIndexStatusCalls, 0);
 }
 
 TEST_F(UT_IndexStatusControllerCov, CheckStateChanged_Unchecked_SetsInactive)
@@ -329,6 +333,23 @@ TEST_F(UT_IndexStatusControllerCov, SyncCheckedState_TogglesView)
     EXPECT_TRUE(afterEnable);
     EXPECT_FALSE(view->isChecked());
     EXPECT_EQ(view->status(), initialStatus);
+}
+
+TEST_F(UT_IndexStatusControllerCov, SyncCheckedState_Enabled_QueriesIndexStatus)
+{
+    // Arrange
+    view->setChecked(false);
+    const int baseline = getIndexStatusCalls;
+
+    // Act
+    controller->syncCheckedState(true);
+
+    // Assert
+    EXPECT_EQ(getIndexStatusCalls - baseline, 1);   // DConfig write done: query now
+
+    // Disabling must not re-query.
+    controller->syncCheckedState(false);
+    EXPECT_EQ(getIndexStatusCalls - baseline, 1);
 }
 
 TEST_F(UT_IndexStatusControllerCov, ConnectToBackend_QueriesServiceStatusAndConnectsTaskSignals)
