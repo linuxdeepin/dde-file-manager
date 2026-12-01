@@ -35,6 +35,10 @@ public:
     static bool canShare(FileInfoPointer info);
     static bool needDisableShareWidget(FileInfoPointer info);
 
+    static QStringList localSmbHosts();
+    static bool matchLocalSmbShare(const QString &devId, const QString &shareName,
+                                   const QStringList &localHosts, const QString &userName);
+
     bool share(const QVariantMap &info);
     bool isUserSharePasswordSet(const QString &username);
     void setSambaPasswd(const QString &userName, const QString &passwd);
@@ -76,6 +80,7 @@ private:
 
     bool removeShareByShareName(const QString &name, bool silent = false);
     void removeShareWhenShareFolderDeleted(const QString &deletedPath);
+    void unmountLocalSmbMounts(const QString &shareName);
     ShareInfo getOldShareByNewShare(const ShareInfo &newShare);
 
     int runNetCmd(const QStringList &args, int wait = 30000, QString *err = nullptr);

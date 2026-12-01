@@ -21,6 +21,7 @@
 #include <QDBusMessage>
 #include <QSettings>
 #include <QProcess>
+#include <QHostInfo>
 
 #define DeclareDBusCallFunc_Full()                                         \
     typedef QDBusMessage (QDBusAbstractInterface::*Call)(const QString &,  \
@@ -372,4 +373,72 @@ TEST_F(UT_UserShareHelper, EmitShareRemoved)
     auto publish = static_cast<Publish>(&dpf::EventDispatcherManager::publish);
     stub.set_lamda(publish, [] { __DBG_STUB_INVOKE__ return true; });
     EXPECT_NO_FATAL_FAILURE(UserShareHelperInstance->emitShareAdded("/home/xxxx"));
+}
+
+TEST_F(UT_UserShareHelper, LocalSmbHosts)
+{
+    const QStringList hosts = UserShareHelper::localSmbHosts();
+    ASSERT_FALSE(hosts.isEmpty());
+
+    const QString hostname = QHostInfo::localHostName().toLower();
+    EXPECT_TRUE(hosts.contains(hostname));
+    EXPECT_TRUE(hosts.contains(hostname + ".local"));
+    EXPECT_TRUE(hosts.contains("localhost"));
+    EXPECT_TRUE(hosts.contains("127.0.0.1"));
+
+    // 主机名比较不区分大小写，别名集合必须统一小写
+    for (const QString &host : hosts)
+        EXPECT_EQ(host, host.toLower());
+}
+
+TEST_F(UT_UserShareHelper, MatchLocalSmbShare)
+{
+    const QString host = QHostInfo::localHostName().toLower();
+    const QStringList localHosts { host, host + ".local" };
+    const QString user = "utuser";
+    const QString share = "black-path";
+
+    auto smbId = [user](const QString &dirName) {
+        return QString("file:///media/%1/smbmounts/%2").arg(user, dirName);
+    };
+
+    // 本机挂载：从目录名解析出的 host/share 均命中
+    EXPECT_TRUE(UserShareHelper::matchLocalSmbShare(
+            smbId(QString("smb-share:server=%1,share=%2").arg(host, share)), share, localHosts, user));
+
+    // host 与 share 两侧均大小写不敏感
+    EXPECT_TRUE(UserShareHelper::matchLocalSmbShare(
+            smbId(QString("smb-share:server=%1,share=%2").arg(host.toUpper(), "Black-Path")),
+            share, localHosts, user));
+
+    // 带端口与重复挂载后缀的目录名同样可解析
+    EXPECT_TRUE(UserShareHelper::matchLocalSmbShare(
+            smbId(QString("smb-share:port=445,server=%1,share=%2,2").arg(host.toUpper(), share)),
+            share, localHosts, user));
+
+    // 远端主机的同名共享不得命中
+    EXPECT_FALSE(UserShareHelper::matchLocalSmbShare(
+            smbId(QString("smb-share:server=203.0.113.77,share=%1").arg(share)),
+            share, localHosts, user));
+
+    // 共享名不同（含前缀串）不得命中
+    EXPECT_FALSE(UserShareHelper::matchLocalSmbShare(
+            smbId(QString("smb-share:server=%1,share=%2-partial").arg(host, share)),
+            share, localHosts, user));
+    EXPECT_FALSE(UserShareHelper::matchLocalSmbShare(
+            smbId(QString("smb-share:server=%1,share=other").arg(host)),
+            share, localHosts, user));
+
+    // 其他用户的挂载点、gvfs 目录不受影响
+    EXPECT_FALSE(UserShareHelper::matchLocalSmbShare(
+            QString("file:///media/someone-else/smbmounts/smb-share:server=%1,share=%2").arg(host, share),
+            share, localHosts, user));
+    EXPECT_FALSE(UserShareHelper::matchLocalSmbShare(
+            QString("file:///run/user/1000/gvfs/smb-share:server=%1,share=%2").arg(host, share),
+            share, localHosts, user));
+
+    // 空参数与非文件 URL 直接拒绝
+    EXPECT_FALSE(UserShareHelper::matchLocalSmbShare("", share, localHosts, user));
+    EXPECT_FALSE(UserShareHelper::matchLocalSmbShare(smbId("smb-share:server=%1,share=%2").arg(host, share), "", localHosts, user));
+    EXPECT_FALSE(UserShareHelper::matchLocalSmbShare("smb://" + host + "/" + share, share, localHosts, user));
 }

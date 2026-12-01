@@ -7,7 +7,9 @@
 #include "sharewatchermanager.h"
 
 #include <dfm-base/dfm_global_defines.h>
+#include <dfm-base/base/device/devicemanager.h>
 #include <dfm-base/base/device/deviceproxymanager.h>
+#include <dfm-base/base/device/deviceutils.h>
 #include <dfm-base/utils/dialogmanager.h>
 #include <dfm-base/utils/sysinfoutils.h>
 #include <dfm-base/utils/networkutils.h>
@@ -31,8 +33,10 @@
 #include <QTextStream>
 #include <QtConcurrent>
 #include <QNetworkInterface>
+#include <QHostInfo>
 #include <QSettings>
 #include <QTemporaryFile>
+#include <QUrl>
 
 #include <limits>
 #include <pwd.h>
@@ -417,6 +421,10 @@ void UserShareHelper::readShareInfos(bool sendSignal)
         const QString &filePath = shareInfoCache.value(shareName).value(ShareInfoKeys::kPath).toString();
         emitShareRemoved(filePath);
         watcherManager->remove(filePath);
+        // 取消共享可能由桌面属性框、文管自身或命令行发起，这里以"共享定义文件消失"为
+        // 唯一信号统一收口：主动卸载本机指向该共享的 cifs 挂载，让下次访问必走全新
+        // 挂载并确定性失败，而不是遗留被缓存掩盖的活/僵尸挂载。
+        unmountLocalSmbMounts(shareName);
     }
 
     // broadcast new shares
@@ -516,6 +524,71 @@ bool UserShareHelper::removeShareByShareName(const QString &name, bool silent)
     });
 
     return true;
+}
+
+QStringList UserShareHelper::localSmbHosts()
+{
+    QStringList hosts { "localhost", "127.0.0.1", "::1" };
+
+    const QString hostname = QHostInfo::localHostName().toLower();
+    hosts << hostname << hostname + ".local";
+
+    const auto addrs = QNetworkInterface::allAddresses();
+    for (const auto &addr : addrs) {
+        const QString ip = addr.toString().toLower();
+        if (!ip.isEmpty())
+            hosts << ip;
+    }
+
+    hosts.removeDuplicates();
+    return hosts;
+}
+
+bool UserShareHelper::matchLocalSmbShare(const QString &devId, const QString &shareName,
+                                         const QStringList &localHosts, const QString &userName)
+{
+    if (devId.isEmpty() || shareName.isEmpty() || userName.isEmpty())
+        return false;
+
+    // 文管 SMB 功能的挂载点固定为 /media/<user>/smbmounts/，目录名形如
+    // smb-share:server=<host>,share=<share>[,...]
+    static const QRegularExpression kSmbMountRoot { "^/(?:run/)?media/([^/]+)/smbmounts/" };
+    const QString mountPoint = QUrl(devId).toLocalFile();
+    const auto rootMatch = kSmbMountRoot.match(mountPoint);
+    if (!rootMatch.hasMatch() || rootMatch.captured(1) != userName)
+        return false;
+
+    QString host, share, port;
+    if (!DeviceUtils::parseSmbInfo(mountPoint, host, share, &port))
+        return false;
+
+    const QString lowerHost = host.toLower();
+    bool isLocal = false;
+    for (const QString &hostAlias : localHosts) {
+        if (hostAlias.toLower() == lowerHost) {
+            isLocal = true;
+            break;
+        }
+    }
+    return isLocal && share.toLower() == shareName.toLower();
+}
+
+void UserShareHelper::unmountLocalSmbMounts(const QString &shareName)
+{
+    const QStringList localHosts = localSmbHosts();
+    const QString userName = currentUserName();
+
+    for (const QString &devId : DevProxyMng->getAllProtocolIds()) {
+        if (!matchLocalSmbShare(devId, shareName, localHosts, userName))
+            continue;
+
+        fmInfo() << "share removed:" << shareName << ", unmount local smb mount" << devId;
+        DevMngIns->unmountProtocolDevAsync(devId, {}, [devId](bool ok, const DFMMOUNT::OperationErrorInfo &err) {
+            if (!ok)
+                fmWarning() << "unmount local smb mount after unshare failed:" << devId
+                            << "code:" << err.code << "message:" << err.message;
+        });
+    }
 }
 
 void UserShareHelper::removeShareWhenShareFolderDeleted(const QString &deletedPath)
