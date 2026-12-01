@@ -20,6 +20,7 @@
 #include <dfm-base/dfm_global_defines.h>
 #include <dfm-base/utils/fileutils.h>
 #include <dfm-base/base/configs/dconfig/dconfigmanager.h>
+#include <dfm-base/utils/private/ddeshellwindow_p.h>
 
 #include <dfm-framework/event/event.h>
 
@@ -1345,12 +1346,39 @@ TEST_F(UT_FileDialog, ShowEvent_AdjustsPosition)
     dialog->winId();
     ASSERT_NE(dialog->windowHandle(), nullptr);
 
+    // The chooser is requested over D-Bus without a transient parent, so it
+    // must ask Treeland for the always-on-top layer and hide its dock entry.
+    bool alwaysOnTopRequested = false;
+    bool alwaysOnTopValue = false;
+    stub.set_lamda(&dfmbase::ddeshell::setAlwaysOnTop,
+                   [&alwaysOnTopRequested, &alwaysOnTopValue](QWindow *, bool onTop) {
+                       __DBG_STUB_INVOKE__
+                       alwaysOnTopRequested = true;
+                       alwaysOnTopValue = onTop;
+                       return true;
+                   });
+
+    bool skipDockRequested = false;
+    bool skipDockValue = false;
+    stub.set_lamda(&dfmbase::ddeshell::setSkipDockPreview,
+                   [&skipDockRequested, &skipDockValue](QWindow *, bool skip) {
+                       __DBG_STUB_INVOKE__
+                       skipDockRequested = true;
+                       skipDockValue = skip;
+                       return true;
+                   });
+
     try {
         dialog->showEvent(&event);
         EXPECT_TRUE(true);
     } catch (...) {
         EXPECT_TRUE(false);
     }
+
+    EXPECT_TRUE(alwaysOnTopRequested);
+    EXPECT_TRUE(alwaysOnTopValue);
+    EXPECT_TRUE(skipDockRequested);
+    EXPECT_TRUE(skipDockValue);
 }
 
 TEST_F(UT_FileDialog, CloseEvent_HandlesCorrectly)
