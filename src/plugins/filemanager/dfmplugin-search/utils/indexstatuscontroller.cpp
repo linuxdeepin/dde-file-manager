@@ -25,7 +25,6 @@ IndexStatusController::IndexStatusController(IndexStatusCheckBox *view,
     connect(m_view, &IndexStatusCheckBox::checkStateChanged, this, [this](Qt::CheckState state) {
         if (state == Qt::CheckState::Checked) {
             m_view->setStatus(IndexStatusCheckBox::Status::Indexing);
-            m_client->getIndexStatus();
         } else {
             m_view->setStatus(IndexStatusCheckBox::Status::Inactive);
         }
@@ -88,6 +87,8 @@ void IndexStatusController::syncCheckedState(bool enabled)
 {
     fmInfo() << m_options.logTag << "enabled state changed to:" << enabled;
     m_view->setChecked(enabled);
+    if (enabled)
+        m_client->getIndexStatus();
 }
 
 void IndexStatusController::connectToBackend()
