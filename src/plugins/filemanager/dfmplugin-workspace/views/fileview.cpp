@@ -62,6 +62,8 @@
 #include <QAccessible>
 #include <algorithm>
 
+#include <gio/gio.h>
+
 using namespace dfmplugin_workspace;
 DFMGLOBAL_USE_NAMESPACE
 DFMBASE_USE_NAMESPACE
@@ -346,6 +348,20 @@ bool FileView::setRootUrl(const QUrl &url)
     if (NetworkUtils::instance()->checkFtpOrSmbBusy(checkUrl)) {
         DialogManager::instance()->showUnableToVistDir(checkUrl.path());
         return false;
+    }
+
+    // For SMB shares: verify share-level availability via GIO before enumeration.
+    // checkFtpOrSmbBusy only probes TCP port reachability — a cancelled share
+    // on a still-reachable host passes that check, yielding an empty listing
+    // instead of an access-failed dialog.
+    if (fileUrl.scheme() == Global::Scheme::kSmb) {
+        g_autoptr(GFile) gfile = g_file_new_for_uri(fileUrl.toString().toUtf8().constData());
+        g_autoptr(GFileInfo) ginfo = g_file_query_info(gfile, G_FILE_ATTRIBUTE_STANDARD_TYPE,
+                                                        G_FILE_QUERY_INFO_NONE, nullptr, nullptr);
+        if (!ginfo) {
+            DialogManager::instance()->showUnableToVistDir(checkUrl.path());
+            return false;
+        }
     }
 
     const QModelIndex &index = model()->setRootUrl(fileUrl);
