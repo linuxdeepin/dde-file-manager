@@ -39,6 +39,25 @@ namespace ddeshell {
  */
 bool setSkipDockPreview(QWindow *window, bool skip);
 
+/*!
+ * \brief Keeps \a window above ordinary windows on Treeland
+ *
+ * Requests the always-on-top role of the same shell surface used by
+ * setSkipDockPreview. A dialog opened without a transient parent - for
+ * example from a D-Bus request - has no window to stack above, so it can end
+ * up behind the window the user is working with; the role lifts it into the
+ * layer above normal toplevels for as long as it lives.
+ *
+ * The role is part of shell protocol version 2. When the compositor only
+ * exposes version 1 the request cannot be expressed: the window keeps the
+ * normal role and the call is a no-op. Calling from showEvent() applies the
+ * role before the surface is mapped, together with the skip flags.
+ *
+ * Returns false when there is no Wayland platform, as with
+ * setSkipDockPreview.
+ */
+bool setAlwaysOnTop(QWindow *window, bool alwaysOnTop);
+
 }   // namespace ddeshell
 
 DFMBASE_END_NAMESPACE

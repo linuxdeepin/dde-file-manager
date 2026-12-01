@@ -12,6 +12,7 @@
 #include <dfm-base/base/schemefactory.h>
 #include <dfm-base/base/urlroute.h>
 #include <dfm-base/utils/dialogmanager.h>
+#include <dfm-base/utils/private/ddeshellwindow_p.h>
 
 #include <QStackedWidget>
 #include <QVBoxLayout>
@@ -782,6 +783,18 @@ void BluetoothTransDialog::sendFiles()
 
     stackedWidget->setCurrentIndex(kWaitForRecvPage);
     spinner->start();
+}
+
+void BluetoothTransDialog::showEvent(QShowEvent *event)
+{
+    DDialog::showEvent(event);
+
+    // The dialog is opened by the control center over D-Bus, so it has no
+    // transient parent and no activation token to be raised with. On Treeland
+    // ask the compositor to keep it above ordinary windows, and hide it from
+    // the dock taskbar like the file chooser and the preview dialog do.
+    DFMBASE_NAMESPACE::ddeshell::setAlwaysOnTop(windowHandle(), true);
+    DFMBASE_NAMESPACE::ddeshell::setSkipDockPreview(windowHandle(), true);
 }
 
 void BluetoothTransDialog::closeEvent(QCloseEvent *event)

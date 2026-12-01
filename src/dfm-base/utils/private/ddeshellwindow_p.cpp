@@ -9,6 +9,7 @@
 #    include <QDebug>
 #    include <QGuiApplication>
 #    include <QHash>
+#    include <QPointer>
 #    include <QWindow>
 
 #    include <QtGui/qevent.h>
@@ -27,14 +28,18 @@ namespace {
 
 // treeland_dde_shell_surface_v2 enum values. The generated header exposes
 // the requests as plain uint32_t, so the constants are spelled out here.
-constexpr uint32_t kRoleNormal = 0;              // role.normal
+constexpr uint32_t kRoleNormal = 0;   // role.normal
+constexpr uint32_t kRoleAlwaysOnTop = 2;   // role.always_on_top (since version 2)
 constexpr uint32_t kSkipFlagDockPreview = 0x2;   // skip_flag.dock_preview
+constexpr int kRoleVersionAlwaysOnTop = 2;   // surface version that added the role
 
 /*!
  * \brief Binds treeland_dde_shell_manager_v2 (shell surface creation)
  *
- * The compositor registers the global at version 1, which covers
- * get_shell_surface and everything the skip bits need.
+ * The compositor registers the global at version 1 or 2. Version 2 is what
+ * carries the always-on-top role; Qt caps the bound version at the one the
+ * compositor advertises, so binding at 2 stays valid on older compositors and
+ * the caller checks the effective version before asking for that role.
  */
 class DDEShellManager : public QWaylandClientExtensionTemplate<DDEShellManager>,
                         public QtWayland::treeland_dde_shell_manager_v2
@@ -42,7 +47,7 @@ class DDEShellManager : public QWaylandClientExtensionTemplate<DDEShellManager>,
     Q_OBJECT
 public:
     explicit DDEShellManager()
-        : QWaylandClientExtensionTemplate<DDEShellManager>(1)
+        : QWaylandClientExtensionTemplate<DDEShellManager>(2)
     {
     }
 
@@ -78,20 +83,21 @@ public:
 };
 
 /*!
- * \brief A shell surface carrying the skip flags
+ * \brief A shell surface carrying the skip flags and stacking role
  */
 class DDEShellSurface : public QObject, public QtWayland::treeland_dde_shell_surface_v2
 {
     Q_OBJECT
 public:
-    explicit DDEShellSurface(::treeland_dde_shell_surface_v2 *object)
+    DDEShellSurface(::treeland_dde_shell_surface_v2 *object, uint32_t role)
         : QtWayland::treeland_dde_shell_surface_v2(object)
     {
         // Unlike v1, a v2 shell surface defaults to the overlay role, which
-        // would stack the window above ordinary toplevels. Put it back into
-        // the normal layer; sent in the same flush as the creation request,
-        // so the compositor never renders the transient overlay state.
-        set_role(kRoleNormal);
+        // would stack the window above ordinary toplevels. Send the wanted
+        // role right away; it goes out in the same flush as the creation
+        // request, so the compositor never renders the transient overlay
+        // state.
+        set_role(role);
     }
 
     ~DDEShellSurface() override
@@ -163,23 +169,74 @@ void flushRequests(QtWaylandClient::QWaylandDisplay *display)
 }
 
 /*!
- * \brief Applies the dock-preview skip flag to windows, retrying while the
- * manager global or the platform surface are still pending
+ * \brief The version the manager bound, capped at the compositor's version
+ *
+ * The generated protocol class carries its own version() as well, so the
+ * extension base - which holds the version Qt has bound with - is named
+ * explicitly to keep the lookup unambiguous.
  */
-class SkipDockController : public QObject
+int boundVersion(DDEShellManager *mgr)
+{
+    return static_cast<QWaylandClientExtension *>(mgr)->version();
+}
+
+/*!
+ * \brief Applies the shell surface role and skip flags to windows, following
+ * the wl_surface as it is recreated across hide/show
+ */
+class WindowShellController : public QObject
 {
     Q_OBJECT
 public:
-    static SkipDockController *instance()
+    static WindowShellController *instance()
     {
-        static SkipDockController controller;
+        static WindowShellController controller;
         return &controller;
     }
 
-    void apply(QWindow *window, bool skip)
+    void setSkipDockPreview(QWindow *window, bool skip)
+    {
+        entryFor(window).skipDockPreview = skip;
+        apply(window);
+    }
+
+    void setAlwaysOnTop(QWindow *window, bool alwaysOnTop)
+    {
+        entryFor(window).alwaysOnTop = alwaysOnTop;
+        apply(window);
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::PlatformSurface) {
+            auto *surfaceEvent = static_cast<QPlatformSurfaceEvent *>(event);
+            if (surfaceEvent->surfaceEventType() == QPlatformSurfaceEvent::SurfaceCreated) {
+                if (auto *window = qobject_cast<QWindow *>(watched)) {
+                    if (m_entries.contains(window))
+                        apply(window);
+                }
+            }
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    struct Entry
+    {
+        bool skipDockPreview { false };
+        bool alwaysOnTop { false };
+        bool cleanupConnected { false };
+        bool watchingSurface { false };
+        bool loggedPending { false };
+        QPointer<QtWaylandClient::QWaylandWindow> watchedSurfaceWindow;
+        ::wl_surface *surface { nullptr };
+        DDEShellSurface *shellSurface { nullptr };
+    };
+
+    Entry &entryFor(QWindow *window)
     {
         Entry &entry = m_entries[window];
-        entry.skip = skip;
 
         if (!entry.cleanupConnected) {
             entry.cleanupConnected = true;
@@ -189,20 +246,89 @@ public:
                 Entry entry = m_entries.take(window);
                 delete entry.shellSurface;
             });
+
+            // Hiding the window destroys its wl_surface, and the compositor
+            // destroys the dde shell surface together with it. Drop the stale
+            // proxy on wlSurfaceDestroyed so the next wlSurfaceCreated can
+            // create a fresh one before the new xdg-toplevel; a reused dialog
+            // window (the file chooser is hidden on accept and shown again
+            // later) would otherwise come back without its role and flags.
+            watchSurfaceLifecycle(window, entry);
         }
+
+        return entry;
+    }
+
+    /*!
+     * \brief Watches the wl_surface lifetime of the window's platform window
+     *
+     * \c QWaylandWindow::setVisible(false) destroys the wl_surface, and
+     * \c setVisible(true) creates a new one. The compositor drops the dde
+     * shell surface along with the old wl_surface and only associates a
+     * surface created before the next xdg-toplevel, so the new wl_surface
+     * must be watched for and the shell surface recreated when it appears.
+     */
+    void watchSurfaceLifecycle(QWindow *window, Entry &entry)
+    {
+        if (!window->handle())
+            return;
+
+        auto *waylandWindow = static_cast<QtWaylandClient::QWaylandWindow *>(window->handle());
+        if (entry.watchedSurfaceWindow == waylandWindow)
+            return;
+
+        entry.watchedSurfaceWindow = waylandWindow;
+        connect(waylandWindow, &QtWaylandClient::QWaylandWindow::wlSurfaceDestroyed,
+                this, [this, window] { dropShellSurface(window); });
+        connect(waylandWindow, &QtWaylandClient::QWaylandWindow::wlSurfaceCreated,
+                this, [this, window] {
+                    if (m_entries.contains(window))
+                        apply(window);
+                });
+    }
+
+    /*!
+     * \brief Drops the shell surface of a window whose wl_surface is gone
+     *
+     * The wl_surface is destroyed before a hidden window is shown again, and
+     * the compositor removes the dde shell surface together with it. The
+     * proxy is detached so no request goes to an object the compositor is
+     * destroying; the next apply() sees no shell surface and creates a new
+     * one on the recreated wl_surface.
+     */
+    void dropShellSurface(QWindow *window)
+    {
+        const auto it = m_entries.find(window);
+        if (it == m_entries.end() || !it->shellSurface)
+            return;
+
+        it->shellSurface->detach();
+        delete it->shellSurface;
+        it->shellSurface = nullptr;
+        it->surface = nullptr;
+    }
+
+    void apply(QWindow *window)
+    {
+        const auto it = m_entries.find(window);
+        if (it == m_entries.end())
+            return;
+        Entry &entry = *it;
+
+        watchSurfaceLifecycle(window, entry);
 
         DDEShellManager *mgr = manager();
         if (!mgr)
-            return;   // no Wayland platform; the window keeps its dock entry
+            return;   // no Wayland platform; the window keeps its defaults
 
         // The manager is created lazily and may still need one event loop
         // turn to bind its global; retry all pending windows once it arrives.
-        connect(mgr, &DDEShellManager::activeChanged, this, &SkipDockController::retryAll, Qt::UniqueConnection);
+        connect(mgr, &DDEShellManager::activeChanged, this, &WindowShellController::retryAll, Qt::UniqueConnection);
 
         if (!mgr->isInitialized()) {
             if (!entry.loggedPending) {
                 entry.loggedPending = true;
-                qCDebug(logDFMBase) << "dde shell manager not bound yet, skip-dock-preview pending for" << window;
+                qCDebug(logDFMBase) << "dde shell manager not bound yet, shell surface request pending for" << window;
             }
             return;
         }
@@ -229,42 +355,30 @@ public:
         }
         entry.surface = surface;
 
+        // The always-on-top role was added in version 2; asking a version 1
+        // surface for it would be a protocol error, so the window keeps the
+        // normal layer in that case.
+        const bool supportsAlwaysOnTop = boundVersion(mgr) >= kRoleVersionAlwaysOnTop;
+        const uint32_t wantedRole = entry.alwaysOnTop && supportsAlwaysOnTop
+                ? kRoleAlwaysOnTop
+                : kRoleNormal;
+
         if (!entry.shellSurface) {
-            entry.shellSurface = new DDEShellSurface(mgr->get_shell_surface(surface));
-            qCInfo(logDFMBase) << "Created dde shell surface to hide window from the dock:" << window;
+            entry.shellSurface = new DDEShellSurface(mgr->get_shell_surface(surface), wantedRole);
+            qCInfo(logDFMBase) << "Created dde shell surface for window:" << window
+                               << "role:" << wantedRole
+                               << "skip-dock-preview:" << entry.skipDockPreview;
+            if (entry.alwaysOnTop && !supportsAlwaysOnTop)
+                qCInfo(logDFMBase) << "dde shell protocol version" << boundVersion(mgr)
+                                   << "cannot express always-on-top for" << window;
         }
         // set_skip_flags replaces the whole bitfield; this surface only ever
         // carries the dock-preview bit.
-        entry.shellSurface->set_skip_flags(skip ? kSkipFlagDockPreview : 0);
+        entry.shellSurface->set_skip_flags(entry.skipDockPreview ? kSkipFlagDockPreview : 0);
+        if (supportsAlwaysOnTop)
+            entry.shellSurface->set_role(wantedRole);
         flushRequests(windowDisplay(window));
     }
-
-protected:
-    bool eventFilter(QObject *watched, QEvent *event) override
-    {
-        if (event->type() == QEvent::PlatformSurface) {
-            auto *surfaceEvent = static_cast<QPlatformSurfaceEvent *>(event);
-            if (surfaceEvent->surfaceEventType() == QPlatformSurfaceEvent::SurfaceCreated) {
-                if (auto *window = qobject_cast<QWindow *>(watched)) {
-                    const auto it = m_entries.constFind(window);
-                    if (it != m_entries.constEnd())
-                        apply(window, it->skip);
-                }
-            }
-        }
-        return QObject::eventFilter(watched, event);
-    }
-
-private:
-    struct Entry
-    {
-        bool skip { false };
-        bool cleanupConnected { false };
-        bool watchingSurface { false };
-        bool loggedPending { false };
-        ::wl_surface *surface { nullptr };
-        DDEShellSurface *shellSurface { nullptr };
-    };
 
     void retryAll()
     {
@@ -272,7 +386,7 @@ private:
             return;
         const auto windows = m_entries.keys();
         for (QWindow *window : windows)
-            apply(window, m_entries.value(window).skip);
+            apply(window);
     }
 
     QHash<QWindow *, Entry> m_entries;
@@ -287,7 +401,18 @@ bool setSkipDockPreview(QWindow *window, bool skip)
     if (!manager())
         return false;   // no Wayland platform: nothing to hide with
 
-    SkipDockController::instance()->apply(window, skip);
+    WindowShellController::instance()->setSkipDockPreview(window, skip);
+    return true;
+}
+
+bool setAlwaysOnTop(QWindow *window, bool alwaysOnTop)
+{
+    if (!window)
+        return false;
+    if (!manager())
+        return false;   // no Wayland platform: nothing to lift the window with
+
+    WindowShellController::instance()->setAlwaysOnTop(window, alwaysOnTop);
     return true;
 }
 
@@ -301,9 +426,14 @@ DFMBASE_END_NAMESPACE
 DFMBASE_BEGIN_NAMESPACE
 namespace ddeshell {
 
-// Minimal definition so callers can link without the Wayland code (which
+// Minimal definitions so callers can link without the Wayland code (which
 // lives in the branch above).
 bool setSkipDockPreview(QWindow *, bool)
+{
+    return false;
+}
+
+bool setAlwaysOnTop(QWindow *, bool)
 {
     return false;
 }
