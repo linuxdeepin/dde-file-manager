@@ -1107,8 +1107,11 @@ void FileDialog::showEvent(QShowEvent *event)
     FileManagerWindow::showEvent(event);
 
     // The dialog is a transient chooser; the dock taskbar should not list it.
-    // On Treeland the skip-dock-preview bit of the dde shell protocol removes
-    // it from the compositor's toplevel lists; elsewhere the call is a no-op.
+    // The chooser is requested by another process over D-Bus, so it has no
+    // transient parent to stack above; keep it in the always-on-top layer so
+    // the requesting window cannot hide it. Both requests use the dde shell
+    // protocol on Treeland and are no-ops on other platforms.
+    ddeshell::setAlwaysOnTop(windowHandle(), true);
     ddeshell::setSkipDockPreview(windowHandle(), true);
 }
 

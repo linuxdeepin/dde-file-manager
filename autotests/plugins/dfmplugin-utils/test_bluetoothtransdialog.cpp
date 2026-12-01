@@ -9,6 +9,7 @@
 #include "plugins/common/dfmplugin-utils/bluetooth/private/bluetoothdevice.h"
 
 #include <dfm-base/utils/dialogmanager.h>
+#include <dfm-base/utils/private/ddeshellwindow_p.h>
 
 #include <DDialog>
 #include <DLabel>
@@ -22,6 +23,8 @@
 #include <QTimer>
 #include <QSignalSpy>
 #include <QPushButton>
+#include <QShowEvent>
+#include <QWindow>
 
 #include <gtest/gtest.h>
 
@@ -562,6 +565,59 @@ TEST_F(UT_BluetoothTransDialog, removeDevice_ById_RemovesFromModel)
 
     // Should attempt to remove device
     EXPECT_TRUE(true);
+
+    delete dialog;
+}
+
+/**
+ * @brief Test showEvent applies the Treeland window hints
+ *
+ * The dialog is opened from a D-Bus request without a transient parent, so
+ * showing it must request both the always-on-top role and the dock-preview
+ * skip flag. The helpers are stubbed: on the offscreen test platform they
+ * would reject the window before doing anything.
+ */
+TEST_F(UT_BluetoothTransDialog, ShowEvent_RequestsAlwaysOnTopAndDockSkip)
+{
+    __DBG_STUB_INVOKE__
+
+    QStringList urls = { "/tmp/file1.txt" };
+    BluetoothTransDialog *dialog = new BluetoothTransDialog(urls);
+
+    QWindow window;
+    stub.set_lamda(ADDR(QWidget, windowHandle),
+                   [&window](QWidget *) -> QWindow * {
+                       __DBG_STUB_INVOKE__
+                       return &window;
+                   });
+
+    QWindow *alwaysOnTopWindow = nullptr;
+    bool alwaysOnTopValue = false;
+    stub.set_lamda(&dfmbase::ddeshell::setAlwaysOnTop,
+                   [&alwaysOnTopWindow, &alwaysOnTopValue](QWindow *window, bool onTop) {
+                       __DBG_STUB_INVOKE__
+                       alwaysOnTopWindow = window;
+                       alwaysOnTopValue = onTop;
+                       return true;
+                   });
+
+    QWindow *skipDockWindow = nullptr;
+    bool skipDockValue = false;
+    stub.set_lamda(&dfmbase::ddeshell::setSkipDockPreview,
+                   [&skipDockWindow, &skipDockValue](QWindow *window, bool skip) {
+                       __DBG_STUB_INVOKE__
+                       skipDockWindow = window;
+                       skipDockValue = skip;
+                       return true;
+                   });
+
+    QShowEvent event;
+    dialog->showEvent(&event);
+
+    EXPECT_TRUE(alwaysOnTopWindow != nullptr);
+    EXPECT_TRUE(alwaysOnTopValue);
+    EXPECT_TRUE(skipDockWindow != nullptr);
+    EXPECT_TRUE(skipDockValue);
 
     delete dialog;
 }
