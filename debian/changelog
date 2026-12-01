@@ -1,3 +1,21 @@
+dde-file-manager (6.6.12) unstable; urgency=medium
+
+  * feat: add registered category check for file type filters
+  * refactor: remove entire session manager mechanism
+  * fix: downgrade noisy warnings to debug level for normal operations
+  * fix: sync expandable property in sidebar updateRow
+  * fix: resolve rename bar not hiding when file selection is cleared
+  * fix: suppress false null getter warnings for attr mapping overloads
+  * fix: defer index status query until DConfig write completes
+  * test: align index status controller UT with deferred query timing
+  * fix: unmount local smb mounts after user share removal
+  * fix: bind the dde shell manager before the first window is mapped
+  * fix: keep Bluetooth and file chooser dialogs on top on Treeland
+  * fix(test): use make instead of cmake --build to survive CI cmake wrapper
+  * docs(file-manager): add Portuguese help manual
+
+ -- Zhang Sheng <zhangsheng@uniontech.com>  Tue, 01 Dec 2026 20:43:42 +0800
+
 dde-file-manager (6.6.11) unstable; urgency=medium
 
   * fix: skip service activation when index disabled
