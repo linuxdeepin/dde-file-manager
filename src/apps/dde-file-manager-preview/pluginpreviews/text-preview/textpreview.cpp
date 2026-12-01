@@ -76,33 +76,40 @@ bool TextPreview::setFileUrl(const QUrl &url)
     titleStr = QFileInfo(filePath).fileName();
 
     long len = device.seekg(0, ios::end).tellg();
-    if (len <= 0) {
-        fmWarning() << "Text preview: file is empty or cannot determine size:" << filePath;
-        device.close();
-        return false;
+    // sysfs nodes report the page size via stat and /proc files fail
+    // seek-to-end entirely; trust gcount() below, not the reported size.
+    if (len < 0) {
+        device.clear();   // clear the fail state left by the failed seek
+        len = 0;
     }
-
-    fmDebug() << "Text preview: file size:" << len << "bytes, will read up to:" << kReadTextSize << "bytes";
 
     if (len > kReadTextSize) {
         fmDebug() << "Text preview: file size exceeds limit, truncating to:" << kReadTextSize << "bytes";
         len = kReadTextSize;
     }
 
-    char *buf = new char[static_cast<unsigned long>(len)];
-    device.seekg(0, ios::beg).read(buf, static_cast<streamsize>(len));
+    fmDebug() << "Text preview: reported file size:" << len << "bytes, will read up to:" << kReadTextSize << "bytes";
+
+    const size_t bufSize = (len > 0) ? static_cast<size_t>(len) : static_cast<size_t>(kReadTextSize);
+    char *buf = new char[bufSize];
+    device.seekg(0, ios::beg).read(buf, static_cast<streamsize>(bufSize));
+    // read() may fill less than requested; gcount() is the real byte count.
+    const streamsize bytesRead = device.gcount();
     device.close();
 
-    // len is already capped at kReadTextSize (5 MB) above, but guard the
-    // static_cast<int> explicitly to satisfy static analysis and prevent
-    // potential integer truncation on platforms where long > int.
-    if (len > INT_MAX) {
-        fmWarning() << "Text preview: file too large for preview:" << len;
+    if (bytesRead <= 0) {
+        fmWarning() << "Text preview: file is empty or cannot be read:" << filePath;
         delete[] buf;
         return false;
     }
 
-    QByteArray rawData(buf, static_cast<int>(len));
+    if (bytesRead > INT_MAX) {
+        fmWarning() << "Text preview: file too large for preview:" << bytesRead;
+        delete[] buf;
+        return false;
+    }
+
+    QByteArray rawData(buf, static_cast<int>(bytesRead));
 
     // Step 1: if the raw bytes are already valid UTF-8, use them as-is.
     // This covers ASCII and real UTF-8 files without any conversion overhead.
