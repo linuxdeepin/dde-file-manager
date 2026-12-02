@@ -269,6 +269,8 @@ void FileDialogStatusBar::initializeUi()
     filtersComboBox->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     QScrollBar *scrollBar = new QScrollBar(filtersComboBox);
     DListView *itemView = new DListView();
+    itemView->setObjectName("FilterComboBoxListView");
+    itemView->setAccessibleName("FilterComboBoxListView");
     itemView->setItemRadius(0);
     itemView->setItemSpacing(0);
     itemView->setHorizontalScrollBar(scrollBar);

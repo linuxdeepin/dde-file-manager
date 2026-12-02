@@ -319,6 +319,8 @@ void DDciIconPreview::initControlWidgets()
     devicePixelSliderLayout->setContentsMargins(0, 0, 0, 0);
     devicePixelSliderLayout->setSpacing(0);
     QSlider *devicePixelSlider = new QSlider(this->controlWidget);
+    devicePixelSlider->setObjectName("DevicePixelSlider");
+    devicePixelSlider->setAccessibleName("DevicePixelSlider");
     devicePixelSliderLayout->addWidget(devicePixelSlider);
     devicePixelSlider->setOrientation(Qt::Horizontal);
     devicePixelSlider->setRange(0, 30);
@@ -434,6 +436,8 @@ void DDciIconPreview::initControlWidgets()
     IconOptionWidget *backgroundColorWidget = new IconOptionWidget;
     backgroundColorWidget->setTitleText(tr("Background Color: "));
     QComboBox *backgroundColorCom = new QComboBox(this->controlWidget);
+    backgroundColorCom->setObjectName("BackgroundColorComboBox");
+    backgroundColorCom->setAccessibleName("BackgroundColorComboBox");
     backgroundColorCom->addItems({ tr("White"), tr("Black"), tr("Transparent"), tr("Custom") });
     backgroundColorWidget->addHeaderWidget(backgroundColorCom);
 
@@ -443,6 +447,8 @@ void DDciIconPreview::initControlWidgets()
     customBackgroundLayout->setContentsMargins(0, 0, 0, 0);
     customBackgroundLayout->setSpacing(10);
     QLineEdit *cusBackEdit = new QLineEdit();
+    cusBackEdit->setObjectName("CustomBackgroundColorEdit");
+    cusBackEdit->setAccessibleName("CustomBackgroundColorEdit");
     cusBackEdit->setVisible(false);
     cusBackEdit->setFixedWidth(120);
     customBackgroundLayout->addStretch();

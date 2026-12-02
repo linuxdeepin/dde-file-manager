@@ -63,6 +63,8 @@ void VaultRemoveByRecoverykeyView::initUI()
         contentLayout->addWidget(filePathEdit);
     } else {
         keyEdit = new QPlainTextEdit(this);
+        keyEdit->setObjectName("VaultRecoveryKeyEdit");
+        keyEdit->setAccessibleName("VaultRecoveryKeyEdit");
         keyEdit->setFrameShape(QFrame::NoFrame);
         keyEdit->setPlaceholderText(tr("Input the 32-digit recovery key"));
         keyEdit->installEventFilter(this);

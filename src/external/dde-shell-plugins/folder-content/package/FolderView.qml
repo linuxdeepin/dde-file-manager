@@ -9,6 +9,7 @@ Item {
     id: root
     required property var presentation
     signal closeRequested()
+    Accessible.name: "FolderViewRoot"
 
     // The popup content takes focus so arrow keys and Return reach the grid.
     focus: true
@@ -129,6 +130,7 @@ Item {
     // directory is kept in QML. The last child is always the file manager entry.
     Flickable {
         id: flick
+        Accessible.name: "FolderContentFlickable"
         anchors.top: parent.top
         anchors.topMargin: 44
         anchors.bottom: parent.bottom
@@ -144,6 +146,7 @@ Item {
         flickableDirection: Flickable.VerticalFlick
         ScrollBar.vertical: ScrollBar {
             id: sb
+            Accessible.name: "FolderContentScrollBar"
             // The stock Chameleon style neither moves nor fades its thumb
             // correctly inside dde-shell, so the thumb is hand-positioned
             // (driven by position, which tracks contentY) with a self-made
@@ -255,6 +258,7 @@ Item {
                 model: root.directoryModel
                 Item {
                     id: entryDelegate
+                    Accessible.name: "FolderEntryDelegate"
                     required property int index
                     required property string fileName
                     required property string filePath
@@ -356,6 +360,7 @@ Item {
             // Always last: reveal the browsed directory in the file manager.
             Item {
                 readonly property int navIndex: root.directoryCount
+                Accessible.name: "FileManagerEntryItem"
                 width: flick.width / root.columns
                 height: root.cellHeight
 

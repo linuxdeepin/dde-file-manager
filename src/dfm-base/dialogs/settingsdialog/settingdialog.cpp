@@ -221,6 +221,8 @@ QPair<QWidget *, QWidget *> SettingDialog::createAutoMountCheckBox(QObject *opt)
 {
     auto option = qobject_cast<Dtk::Core::DSettingsOption *>(opt);
     QCheckBox *mountCheckBox = new QCheckBox(QObject::tr("Auto mount"));
+    mountCheckBox->setObjectName("AutoMountCheckBox");
+    mountCheckBox->setAccessibleName("AutoMountCheckBox");
     SettingDialog::kAutoMountCheckBox = mountCheckBox;
 
     if (option->value().toBool()) {
@@ -247,6 +249,8 @@ QPair<QWidget *, QWidget *> SettingDialog::createAutoMountOpenCheckBox(QObject *
 {
     auto option = qobject_cast<Dtk::Core::DSettingsOption *>(opt);
     QCheckBox *openCheckBox = new QCheckBox(QObject::tr("Open after auto mount"));
+    openCheckBox->setObjectName("AutoMountOpenCheckBox");
+    openCheckBox->setAccessibleName("AutoMountOpenCheckBox");
     SettingDialog::kAutoMountOpenCheckBox = openCheckBox;
 
     if (option->value().toBool()) {
@@ -313,6 +317,8 @@ QPair<QWidget *, QWidget *> SettingDialog::createPushButton(QObject *opt)
 
     DPushButton *button = new DPushButton;
     button->setText(text);
+    button->setObjectName("SettingDialogPushButton");
+    button->setAccessibleName("SettingDialogPushButton");
 
     layout->addWidget(button, 0, Qt::AlignRight);
 
