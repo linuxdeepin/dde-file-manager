@@ -235,6 +235,8 @@ void EditStackedWidget::initUI()
 {
     QFrame *editFrame = new QFrame;
     fileNameEdit = new NameTextEdit(QString(""), editFrame);
+    fileNameEdit->setObjectName("FileNameEdit");
+    fileNameEdit->setAccessibleName("FileNameEdit");
     QHBoxLayout *editLayout = new QHBoxLayout;
     editLayout->addStretch();
     editLayout->addWidget(fileNameEdit);

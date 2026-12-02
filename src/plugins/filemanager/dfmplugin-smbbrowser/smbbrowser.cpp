@@ -85,6 +85,8 @@ void SmbBrowser::contextMenuHandle(quint64 windowId, const QUrl &url, const QPoi
     QMenu *menu = new QMenu;
     if (url.scheme() == Global::Scheme::kNetwork) {
         auto newWindowAct = menu->addAction(QObject::tr("Open in new window"), [url]() { SmbBrowserEventCaller::sendOpenWindow(url); });
+        menu->setObjectName("SmbNetworkContextMenu");
+        menu->setAccessibleName("SmbNetworkContextMenu");
         newWindowAct->setEnabled(bEnabled);
 
         auto newTabAct = menu->addAction(QObject::tr("Open in new tab"), [windowId, url]() { SmbBrowserEventCaller::sendOpenTab(windowId, url); });

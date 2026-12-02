@@ -109,6 +109,8 @@ void DiskEncryptEntry::processUnfinshedDecrypt(const QString &device)
     }
 
     QMenu *menu = new QMenu();
+    menu->setObjectName("DiskEncryptDecryptMenu");
+    menu->setAccessibleName("DiskEncryptDecryptMenu");
     menu->addSeparator();
     DiskEncryptMenuScene *scene = new DiskEncryptMenuScene();
 

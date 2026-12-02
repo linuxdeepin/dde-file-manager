@@ -40,6 +40,8 @@ QWidget *OperationSettings::createSyncModeItem(QObject *opt)
     syncLayout->setContentsMargins(0, 0, 0, 0);
 
     DRadioButton *syncBtn = new DRadioButton(syncWidget);
+    syncBtn->setObjectName("RealtimeSyncRadioButton");
+    syncBtn->setAccessibleName("RealtimeSyncRadioButton");
     syncBtn->setText(tr("Real-time data synchronization (Recommended)"));
     syncLayout->addWidget(syncBtn);
 
@@ -58,6 +60,8 @@ QWidget *OperationSettings::createSyncModeItem(QObject *opt)
     performLayout->setContentsMargins(0, 0, 0, 0);
 
     DRadioButton *performBtn = new DRadioButton(performWidget);
+    performBtn->setObjectName("PerformanceFirstRadioButton");
+    performBtn->setAccessibleName("PerformanceFirstRadioButton");
     performBtn->setText(tr("Performance First (Requires Safe Removal)"));
     performLayout->addWidget(performBtn);
 

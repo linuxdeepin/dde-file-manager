@@ -17,6 +17,8 @@ MarkdownContextWidget::MarkdownContextWidget(QWidget *parent)
     , m_browserWidget(new MarkdownBrowser(this))
 {
     DPlainTextEdit *titleWidget = new DPlainTextEdit(this);
+    titleWidget->setObjectName("MarkdownPreviewTitleBar");
+    titleWidget->setAccessibleName("MarkdownPreviewTitleBar");
     titleWidget->setFixedHeight(30);
     titleWidget->setFrameStyle(QFrame::NoFrame);
     titleWidget->setReadOnly(true);

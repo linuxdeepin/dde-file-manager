@@ -70,6 +70,8 @@ void MyShares::contenxtMenuHandle(quint64 windowId, const QUrl &url, const QPoin
                          qobject_cast<QWidget *>(menu), AcName::kAcSidebarShareMenu);
 #endif
     auto newWindowAct = menu->addAction(QObject::tr("Open in new window"), [url]() { ShareEventsCaller::sendOpenWindow(url); });
+    menu->setObjectName("ShareContextMenu");
+    menu->setAccessibleName("ShareContextMenu");
     newWindowAct->setEnabled(bEnabled);
 
     auto newTabAct = menu->addAction(QObject::tr("Open in new tab"), [windowId, url]() {

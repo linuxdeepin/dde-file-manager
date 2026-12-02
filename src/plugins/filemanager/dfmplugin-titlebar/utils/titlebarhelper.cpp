@@ -99,6 +99,8 @@ void TitleBarHelper::createSettingsMenu(quint64 id)
     }
 
     QMenu *menu = new QMenu();
+    menu->setObjectName("TitleBarSettingsMenu");
+    menu->setAccessibleName("TitleBarSettingsMenu");
 
     QAction *action { new QAction(QObject::tr("New window"), menu) };
     action->setData(MenuAction::kNewWindow);

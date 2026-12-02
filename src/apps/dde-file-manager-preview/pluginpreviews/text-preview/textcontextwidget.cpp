@@ -17,6 +17,8 @@ TextContextWidget::TextContextWidget(QWidget *parent)
     , editWidget(new TextBrowserEdit(this))
 {
     DPlainTextEdit *titleWidget = new DPlainTextEdit(this);
+    titleWidget->setObjectName("TextPreviewTitleBar");
+    titleWidget->setAccessibleName("TextPreviewTitleBar");
     titleWidget->setFixedHeight(30);
     titleWidget->setFrameStyle(QFrame::NoFrame);
     titleWidget->setReadOnly(true);

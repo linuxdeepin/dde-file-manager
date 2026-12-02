@@ -610,6 +610,8 @@ void DialogManager::showOperationFailedDialog(const QMap<QUrl, QString> &failedI
 
         // Error details tree view
         DTreeView *detailsView = new DTreeView(contentWidget);
+        detailsView->setObjectName("OperationFailedDetailsView");
+        detailsView->setAccessibleName("OperationFailedDetailsView");
         QStandardItemModel *model = new QStandardItemModel(detailsView);
         model->setHorizontalHeaderLabels(QStringList() << tr("File Name") << tr("Error Reason"));
         detailsView->setModel(model);

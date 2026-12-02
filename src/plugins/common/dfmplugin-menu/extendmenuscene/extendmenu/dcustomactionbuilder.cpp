@@ -544,6 +544,8 @@ QAction *DCustomActionBuilder::createMenu(const DCustomActionData &actionData, Q
     // createAction 构造action 图标等, 把关于构造action参数放在createAction中
     QAction *action = createAciton(actionData);
     QMenu *menu = new QMenu(parentForSubmenu);
+    menu->setObjectName("CustomActionSubMenu");
+    menu->setAccessibleName("CustomActionSubMenu");
     menu->setToolTipsVisible(true);
 
     action->setMenu(menu);
