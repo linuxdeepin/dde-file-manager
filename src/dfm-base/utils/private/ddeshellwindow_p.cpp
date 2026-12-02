@@ -16,11 +16,14 @@
 #    include <QtGui/qguiapplication_platform.h>
 #    include <QtWaylandClient/QWaylandClientExtension>
 #    include <private/qwaylanddisplay_p.h>
+#    include <private/qwaylandscreen_p.h>
 #    include <private/qwaylandwindow_p.h>
 
 #    include "qwayland-treeland-dde-shell-unstable-v2.h"
 
 #    include <wayland-client.h>
+
+#    include <optional>
 
 DFMBASE_BEGIN_NAMESPACE
 namespace ddeshell {
@@ -112,7 +115,29 @@ public:
             destroy();
     }
 
-    void detach() { m_detached = true; }
+    /*!
+     * \brief Drops the proxy of a shell surface the compositor already removed
+     *
+     * The wl_surface is gone, so the compositor destroyed this object together
+     * with it and the destroy request must not be sent - it would reference a
+     * dead object. The local proxy still has to be destroyed: it stays
+     * subscribed to the event queue, and the role event that answers our
+     * set_role() may still be in flight. Dispatching it later reaches
+     * handle_role() with a listener that points at this object, which is
+     * deleted right after detach(), and the virtual call goes through a
+     * destroyed vtable. Qt's own destroy() disposes of the proxy through
+     * WL_MARSHAL_FLAG_DESTROY, which is exactly the step that was missing on
+     * this path and crashed the unit tests when they ran on a real compositor.
+     */
+    void detach()
+    {
+        if (m_detached)
+            return;
+        m_detached = true;
+
+        if (auto *proxy = reinterpret_cast<::wl_proxy *>(object()))
+            wl_proxy_destroy(proxy);
+    }
 
 private:
     bool m_detached { false };
@@ -154,6 +179,26 @@ QtWaylandClient::QWaylandDisplay *windowDisplay(QWindow *window)
         return nullptr;
     auto *waylandWindow = static_cast<QtWaylandClient::QWaylandWindow *>(window->handle());
     return waylandWindow ? waylandWindow->display() : nullptr;
+}
+
+/*!
+ * \brief The wl_output \a window currently sits on
+ *
+ * Placement hints are expressed relative to an output's origin, so the request
+ * needs the output itself. Qt's Wayland screen is the only place that proxy is
+ * reachable from; when it cannot be resolved the request is sent without an
+ * output, which makes the compositor anchor on the primary one.
+ */
+::wl_output *windowOutput(QWindow *window)
+{
+    if (!window)
+        return nullptr;
+    auto *screen = window->screen();
+    if (!screen || !screen->handle())
+        return nullptr;
+    if (auto *waylandScreen = dynamic_cast<QtWaylandClient::QWaylandScreen *>(screen->handle()))
+        return waylandScreen->output();
+    return nullptr;
 }
 
 /*! \brief Sends buffered requests to the compositor now, see windowtransition_p */
@@ -206,6 +251,12 @@ public:
         apply(window);
     }
 
+    void setPositionHint(QWindow *window, const QPoint &pos)
+    {
+        entryFor(window).positionHint = pos;
+        apply(window);
+    }
+
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override
     {
@@ -229,6 +280,10 @@ private:
         bool cleanupConnected { false };
         bool watchingSurface { false };
         bool loggedPending { false };
+        // Placement hint, in global coordinates, plus whether the current
+        // shell surface already carried it (the compositor only reads one).
+        std::optional<QPoint> positionHint;
+        bool positionHintSent { false };
         QPointer<QtWaylandClient::QWaylandWindow> watchedSurfaceWindow;
         ::wl_surface *surface { nullptr };
         DDEShellSurface *shellSurface { nullptr };
@@ -241,9 +296,15 @@ private:
         if (!entry.cleanupConnected) {
             entry.cleanupConnected = true;
             // Runs while the platform window is still alive, so the shell
-            // surface goes in the order the protocol requires.
+            // surface goes in the order the protocol requires. The wl_surface
+            // may already be gone at this point though - a hidden window
+            // destroys it, and the compositor drops the shell surface with it -
+            // so the proxy is only detached here instead of asked to destroy
+            // itself.
             connect(window, &QObject::destroyed, this, [this, window] {
                 Entry entry = m_entries.take(window);
+                if (entry.shellSurface)
+                    entry.shellSurface->detach();
                 delete entry.shellSurface;
             });
 
@@ -306,6 +367,7 @@ private:
         delete it->shellSurface;
         it->shellSurface = nullptr;
         it->surface = nullptr;
+        it->positionHintSent = false;
     }
 
     void apply(QWindow *window)
@@ -352,6 +414,8 @@ private:
                 delete entry.shellSurface;
                 entry.shellSurface = nullptr;
             }
+            // A new surface is placed afresh, so its hint has to go out again.
+            entry.positionHintSent = false;
         }
         entry.surface = surface;
 
@@ -377,6 +441,22 @@ private:
         entry.shellSurface->set_skip_flags(entry.skipDockPreview ? kSkipFlagDockPreview : 0);
         if (supportsAlwaysOnTop)
             entry.shellSurface->set_role(wantedRole);
+
+        // Placement hint: Treeland reads it once, while placing the window for
+        // the first time, so it goes out together with the shell surface and
+        // only once per wl_surface. Coordinates are output-relative, the
+        // global position is translated here.
+        if (entry.positionHint && !entry.positionHintSent) {
+            auto *screen = window->screen();
+            const QPoint origin = screen ? screen->geometry().topLeft() : QPoint();
+            const QPoint local = *entry.positionHint - origin;
+            entry.shellSurface->set_position_hint(windowOutput(window), local.x(), local.y());
+            entry.positionHintSent = true;
+            qCInfo(logDFMBase) << "Requested initial position for window:" << window
+                               << "global:" << *entry.positionHint
+                               << "output-relative:" << local;
+        }
+
         flushRequests(windowDisplay(window));
     }
 
@@ -416,6 +496,17 @@ bool setAlwaysOnTop(QWindow *window, bool alwaysOnTop)
     return true;
 }
 
+bool setPositionHint(QWindow *window, const QPoint &pos)
+{
+    if (!window)
+        return false;
+    if (!manager())
+        return false;   // no Wayland platform: the compositor places the window itself
+
+    WindowShellController::instance()->setPositionHint(window, pos);
+    return true;
+}
+
 }   // namespace ddeshell
 DFMBASE_END_NAMESPACE
 
@@ -434,6 +525,11 @@ bool setSkipDockPreview(QWindow *, bool)
 }
 
 bool setAlwaysOnTop(QWindow *, bool)
+{
+    return false;
+}
+
+bool setPositionHint(QWindow *, const QPoint &)
 {
     return false;
 }

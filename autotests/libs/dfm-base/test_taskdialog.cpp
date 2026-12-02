@@ -206,3 +206,88 @@ TEST_F(TaskDialogTest, BUG189653_DestroyDialogWithActiveTaskDoesNotDeadlock)
     QApplication::processEvents();
     SUCCEED();
 }
+
+// ============================================================
+// PMS: task dialog placement on Wayland vs X11
+// 复制/粘贴弹出的任务进度框在 Wayland 下偏离屏幕中心：客户端 move() 被合成器忽略，
+// treeland 改为级联摆放。修复方式是在 show() 阶段把居中坐标作为 dde-shell 位置提示
+// 交给合成器，取值与 X11 上 moveToCenter()/moveYCenter() 的最终结果一致。
+// ============================================================
+#include <dfm-base/utils/windowutils.h>
+#include <dfm-base/utils/private/ddeshellwindow_p.h>
+
+#include <QGuiApplication>
+#include <QScreen>
+#include <QShowEvent>
+
+TEST_F(TaskDialogTest, NonWaylandShowDoesNotRequestAPlacementHint)
+{
+    TaskDialog d;
+    d.initUI();
+
+    int calls = 0;
+    stub.set_lamda(&dfmbase::ddeshell::setPositionHint, [&calls](QWindow *, const QPoint &) {
+        __DBG_STUB_INVOKE__
+        ++calls;
+        return true;
+    });
+    stub.set_lamda(&WindowUtils::isWayLand, [] {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    QShowEvent event;
+    QApplication::sendEvent(&d, &event);
+
+    // X11 下位置由客户端自己 move，不应触发位置提示
+    EXPECT_EQ(calls, 0);
+}
+
+TEST_F(TaskDialogTest, WaylandShowRequestsTheScreenCenteredPosition)
+{
+    TaskDialog d;
+    d.initUI();
+    d.resize(700, 255);
+
+    QPoint requested(-1, -1);
+    stub.set_lamda(&dfmbase::ddeshell::setPositionHint,
+                   [&requested](QWindow *, const QPoint &pos) {
+                       __DBG_STUB_INVOKE__
+                       requested = pos;
+                       return true;
+                   });
+    stub.set_lamda(&WindowUtils::isWayLand, [] {
+        __DBG_STUB_INVOKE__
+        return true;
+    });
+
+    QShowEvent event;
+    QApplication::sendEvent(&d, &event);
+
+    // 与 X11 的最终位置一致：居中于鼠标所在屏幕的可用区域
+    QScreen *screen = WindowUtils::cursorScreen();
+    ASSERT_TRUE(screen);
+    const QRect available = screen->availableGeometry();
+    const QPoint expected(available.x() + (available.width() - d.width()) / 2,
+                          available.y() + (available.height() - d.height()) / 2);
+    EXPECT_EQ(requested, expected);
+}
+
+TEST_F(TaskDialogTest, CenteredPositionPutsTheDialogInTheMiddleOfTheScreen)
+{
+    // 语义校验：Wayland 请求的位置必须让对话框落在鼠标所在屏幕可用区的中心，
+    // 也就是 X11 上 moveToCenter()+moveYCenter() 摆放出来的效果。取整方式与
+    // QRect::center() 差 1px，因此按容差比较。
+    TaskDialog d;
+    d.initUI();
+    d.resize(700, 255);
+
+    QScreen *screen = WindowUtils::cursorScreen();
+    ASSERT_TRUE(screen);
+    const QRect available = screen->availableGeometry();
+    const QPoint pos = d.screenCenterPosition();
+
+    EXPECT_NEAR(pos.x() + d.width() / 2, available.center().x(), 1);
+    EXPECT_NEAR(pos.y() + d.height() / 2, available.center().y(), 1);
+    EXPECT_TRUE(available.contains(QRect(pos, d.size())));
+}

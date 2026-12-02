@@ -5,6 +5,8 @@
 #include "taskdialog.h"
 #include "taskwidget.h"
 #include <dfm-base/utils/universalutils.h>
+#include <dfm-base/utils/windowutils.h>
+#include <dfm-base/utils/private/ddeshellwindow_p.h>
 
 #include <QListWidgetItem>
 #include <QListWidget>
@@ -143,6 +145,13 @@ void TaskDialog::addTaskWidget(const JobHandlePointer taskHandler, TaskWidget *w
     scheduleResize();
 
     setModal(false);
+
+    // Wayland 下客户端无法移动顶级窗口，位置只能交给合成器（见 showEvent）。
+    // 先把高度算定，showEvent 才有最终尺寸可用，居中坐标才不会按旧高度算；
+    // 尺寸没变时该方法会自行返回，因此这里的调用不会与 scheduleResize 打架。
+    if (WindowUtils::isWayLand())
+        resizeAndCenter();
+
     show();
     activateWindow();
 }
@@ -283,6 +292,45 @@ void TaskDialog::keyPressEvent(QKeyEvent *event)
         emit close();
     }
     QDialog::keyPressEvent(event);
+}
+
+/*!
+ * \brief TaskDialog::showEvent Wayland 下把「屏幕居中」作为位置提示交给合成器
+ *
+ * X11 上窗口位置由客户端决定：moveToCenter() 先摆一次，resizeAndCenter() 再按主屏
+ * 可用区把窗口纵向居中，结果是屏幕居中。Wayland 没有对应协议，客户端的 move() 被
+ * 静默忽略，treeland 会按级联规则把新窗口摆在最近一个窗口的右下方，看起来偏离屏幕
+ * 中心。treeland 实现了 dde-shell 协议的 set_position_hint，并在窗口首次摆放时读取
+ * 该提示，所以这里在 show() 阶段把居中坐标发过去，使表现与 X11 一致。
+ *
+ * 提示只对首次摆放生效：后续任务增减导致的高度变化仍走 resizeAndCenter()，Wayland
+ * 下窗口从顶部向下生长（合成器不允许客户端再移动窗口）。
+ */
+void TaskDialog::showEvent(QShowEvent *event)
+{
+    DAbstractDialog::showEvent(event);
+
+    if (WindowUtils::isWayLand())
+        ddeshell::setPositionHint(windowHandle(), screenCenterPosition());
+}
+
+/*!
+ * \brief TaskDialog::screenCenterPosition 居中于屏幕可用区域时的窗口左上角坐标
+ *
+ * 取值与 X11 上 moveToCenter()/moveYCenter() 的最终结果一致：以鼠标所在屏幕的可用
+ * 区域（已扣除任务栏等预留区）为准居中，多屏时跟随鼠标所在的屏幕。
+ */
+QPoint TaskDialog::screenCenterPosition() const
+{
+    QScreen *screen = WindowUtils::cursorScreen();
+    if (!screen)
+        screen = qApp->primaryScreen();
+    if (!screen)
+        return QPoint();
+
+    const QRect available = screen->availableGeometry();
+    return QPoint(available.x() + (available.width() - width()) / 2,
+                  available.y() + (available.height() - height()) / 2);
 }
 
 TaskDialog::~TaskDialog()

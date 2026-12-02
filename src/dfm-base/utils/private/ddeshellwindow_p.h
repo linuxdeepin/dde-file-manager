@@ -58,6 +58,30 @@ bool setSkipDockPreview(QWindow *window, bool skip);
  */
 bool setAlwaysOnTop(QWindow *window, bool alwaysOnTop);
 
+/*!
+ * \brief Suggests where Treeland should place \a window when it first maps it
+ *
+ * Wayland leaves the position of a toplevel to the compositor and drops
+ * QWindow::move() on the floor, so a dialog that centres itself with
+ * moveToCenter() ends up wherever the compositor's placement rule puts it -
+ * Treeland cascades new windows next to the most recent one, which is not
+ * where the dialog would land on X11. The dde shell surface carries a
+ * placement hint that Treeland reads while placing the window for the first
+ * time, which is what this call sets.
+ *
+ * \a pos is in the global coordinate space the widget geometry uses; it is
+ * translated to the origin of the output the window sits on, as the request
+ * expects. Placement is still the compositor's decision, it may adjust the
+ * position to keep the titlebar reachable.
+ *
+ * The hint belongs to the shell surface, so it has to arrive before the window
+ * is mapped: call it from showEvent(), like the requests above. It is sent
+ * again when a hidden window is shown with a new wl_surface.
+ *
+ * Returns false when there is no Wayland platform.
+ */
+bool setPositionHint(QWindow *window, const QPoint &pos);
+
 }   // namespace ddeshell
 
 DFMBASE_END_NAMESPACE
