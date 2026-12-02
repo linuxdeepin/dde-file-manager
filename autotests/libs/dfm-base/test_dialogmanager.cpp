@@ -1041,7 +1041,11 @@ TEST_F(DialogManagerTest, BUG394643_UserCancelledNoSystemMessageAppended)
     auto *dm = DialogManager::instance();
     ASSERT_NE(dm, nullptr);
 
-    QString capturedMsg = "non_empty_sentinel";
+    // The sentinel tells "showErrorDialog() was never reached" apart from
+    // "it was reached with an empty message": a cancelled operation must not
+    // raise any dialog at all, so the captured message has to stay untouched.
+    const QString untouched = QStringLiteral("non_empty_sentinel");
+    QString capturedMsg = untouched;
     int callCount = 0;
     stub.set_lamda(ADDR(DialogManager, showErrorDialog),
                    [&](DialogManager *, const QString &, const QString &msg) {
@@ -1055,7 +1059,9 @@ TEST_F(DialogManagerTest, BUG394643_UserCancelledNoSystemMessageAppended)
     err.message = "should not appear";
     dm->showErrorDialogWhenOperateDeviceFailed(DialogManager::kMount, err);
 
-    // errMsg should be empty — user cancelled, no error dialog content
-    EXPECT_TRUE(capturedMsg.isEmpty());
-    EXPECT_EQ(callCount, 0);
+    // errMsg is cleared, so the empty-message guard skips the dialog entirely
+    // and the system error detail never reaches the user.
+    EXPECT_EQ(callCount, 0) << "a cancelled operation must not raise an error dialog";
+    EXPECT_EQ(capturedMsg, untouched) << "showErrorDialog() must not be called, not even with an empty message";
+    EXPECT_FALSE(capturedMsg.contains(QStringLiteral("should not appear")));
 }
