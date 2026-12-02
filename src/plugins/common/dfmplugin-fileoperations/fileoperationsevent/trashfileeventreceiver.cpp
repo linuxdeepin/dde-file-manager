@@ -27,6 +27,7 @@
 
 #include <QtConcurrent>
 #include <QCoreApplication>
+#include <QTimer>
 
 Q_DECLARE_METATYPE(QList<QUrl> *)
 Q_DECLARE_METATYPE(bool *)
@@ -57,6 +58,59 @@ TrashFileEventReceiver::TrashFileEventReceiver(QObject *parent)
     fmInfo() << "TrashFileEventReceiver initialized successfully";
 }
 
+namespace {
+/*!
+ * \brief 一次"移入回收站"会走哪条分支
+ *
+ * 是否弹框、弹哪个框、最终是彻底删除还是移入回收站，都由它决定。
+ * doMoveToTrash() 按它执行，requestMoveToTrash() 按它决定 Wayland 拖拽时
+ * 要不要推迟，两者共用同一份判断，避免条件在两处各写一遍后漂移。
+ */
+enum class TrashRoute {
+    kSystemPath,   // 涉及系统路径：只弹警告后放弃
+    kDeleteDirectly,   // 无法放入回收站：确认后彻底删除
+    kConfirmThenTrash,   // 可以移入回收站，但开启了"删除前确认"
+    kTrashSilently   // 无需确认，直接移入回收站
+};
+
+TrashRoute routeOfMoveToTrash(const QList<QUrl> &sources,
+                              DFMBASE_NAMESPACE::AbstractJobHandler::JobFlags flags)
+{
+    if (sources.isEmpty())
+        return TrashRoute::kTrashSilently;
+
+    if (SystemPathUtil::instance()->checkContainsSystemPath(sources))
+        return TrashRoute::kSystemPath;
+
+    // gio can only handle canonical file paths
+    const QUrl &sourceFirst = sources.first();
+    bool cannotTrash = !FileUtils::fileCanTrash(sourceFirst);
+    if (!cannotTrash && sources.count() == 1) {
+        // 只读目录连父目录都不可写，没法移入回收站，只能彻底删除
+        auto info = InfoFactory::create<FileInfo>(sourceFirst);
+        cannotTrash = info && info->isAttributes(OptInfoType::kIsDir)
+                && !info->isAttributes(OptInfoType::kIsSymLink)
+                && !info->isAttributes(OptInfoType::kIsWritable);
+    }
+    if (cannotTrash)
+        return TrashRoute::kDeleteDirectly;
+
+    if (!flags.testFlag(AbstractJobHandler::JobFlag::kRevocation)
+        && Application::instance()->genericAttribute(Application::kShowDeleteConfirmDialog).toBool())
+        return TrashRoute::kConfirmThenTrash;
+
+    return TrashRoute::kTrashSilently;
+}
+
+/*!
+ * \brief 该分支是否会弹模态框，即会在 drop 处理函数里开启嵌套事件循环
+ */
+bool showsConfirmDialog(TrashRoute route)
+{
+    return route != TrashRoute::kTrashSilently;
+}
+}   // namespace
+
 JobHandlePointer TrashFileEventReceiver::doMoveToTrash(const quint64 windowId, const QList<QUrl> &sources, const DFMBASE_NAMESPACE::AbstractJobHandler::JobFlags flags,
                                                        DFMBASE_NAMESPACE::AbstractJobHandler::OperatorHandleCallback handleCallback, const bool isInit)
 {
@@ -76,50 +130,35 @@ JobHandlePointer TrashFileEventReceiver::doMoveToTrash(const quint64 windowId, c
         return nullptr;
     }
 
-    if (SystemPathUtil::instance()->checkContainsSystemPath(sources)) {
+    const TrashRoute route = routeOfMoveToTrash(sources, flags);
+    if (route == TrashRoute::kSystemPath) {
         fmWarning() << "Move to trash operation blocked: contains system path";
         DialogManagerInstance->showDeleteSystemPathWarnDialog(windowId);
         return nullptr;
     }
 
-    // gio can only handle canonical file paths
-    const QUrl &sourceFirst = sources.first();
     JobHandlePointer handle = nullptr;
-    bool nullDirDelete = false;
-    if (sources.count() == 1) {
-        auto info = InfoFactory::create<FileInfo>(sourceFirst);
-        nullDirDelete = info && info->isAttributes(OptInfoType::kIsDir)
-                && !info->isAttributes(OptInfoType::kIsSymLink)
-                && !info->isAttributes(OptInfoType::kIsWritable);
-    }
-
-    if (nullDirDelete || !FileUtils::fileCanTrash(sourceFirst)) {
-        fmInfo() << "File cannot be moved to trash, will perform direct delete operation:"
-                 << "nullDirDelete=" << nullDirDelete
-                 << "canTrash=" << FileUtils::fileCanTrash(sourceFirst);
+    if (route == TrashRoute::kDeleteDirectly) {
+        fmInfo() << "File cannot be moved to trash, will perform direct delete operation";
 
         if (DialogManagerInstance->showDeleteFilesDialog(sources, true) != QDialog::Accepted) {
             fmInfo() << "Delete operation cancelled by user";
             return nullptr;
         }
         handle = copyMoveJob->deletes(sources, flags, isInit);
-        if (!isInit)
-            return handle;
     } else {
         fmInfo() << "Processing normal move to trash operation";
 
-        // check url permission
-        QList<QUrl> urlsCanTrash = sources;
-        if (!flags.testFlag(AbstractJobHandler::JobFlag::kRevocation) && Application::instance()->genericAttribute(Application::kShowDeleteConfirmDialog).toBool()) {
-            if (DialogManagerInstance->showNormalDeleteConfirmDialog(urlsCanTrash) != QDialog::Accepted) {
-                fmInfo() << "Move to trash operation cancelled by user";
-                return nullptr;
-            }
+        if (route == TrashRoute::kConfirmThenTrash
+            && DialogManagerInstance->showNormalDeleteConfirmDialog(sources) != QDialog::Accepted) {
+            fmInfo() << "Move to trash operation cancelled by user";
+            return nullptr;
         }
-        handle = copyMoveJob->moveToTrash(urlsCanTrash, flags, isInit);
-        if (!isInit)
-            return handle;
+        handle = copyMoveJob->moveToTrash(sources, flags, isInit);
     }
+
+    if (!isInit)
+        return handle;
     if (handleCallback)
         handleCallback(handle);
 
@@ -272,9 +311,7 @@ TrashFileEventReceiver *TrashFileEventReceiver::instance()
 void TrashFileEventReceiver::handleOperationMoveToTrash(const quint64 windowId, const QList<QUrl> sources, const AbstractJobHandler::JobFlag flags,
                                                         DFMBASE_NAMESPACE::AbstractJobHandler::OperatorHandleCallback handleCallback)
 {
-    fmInfo() << "Handling move to trash operation, window ID:" << windowId << "items count:" << sources.count();
-    auto handle = doMoveToTrash(windowId, sources, flags, handleCallback);
-    FileOperationsEventHandler::instance()->handleJobResult(AbstractJobHandler::JobType::kMoveToTrashType, handle);
+    requestMoveToTrash(windowId, sources, flags, handleCallback, QVariant(), nullptr);
 }
 
 void TrashFileEventReceiver::handleOperationRestoreFromTrash(const quint64 windowId, const QList<QUrl> sources, const QUrl target,
@@ -300,7 +337,44 @@ void TrashFileEventReceiver::handleOperationMoveToTrash(const quint64 windowId,
                                                         const QVariant custom,
                                                         DFMBASE_NAMESPACE::AbstractJobHandler::OperatorCallback callback)
 {
-    fmInfo() << "Handling move to trash operation with callback, window ID:" << windowId << "items count:" << sources.count();
+    requestMoveToTrash(windowId, sources, flags, handleCallback, custom, callback);
+}
+
+void TrashFileEventReceiver::requestMoveToTrash(const quint64 windowId, const QList<QUrl> &sources,
+                                                const AbstractJobHandler::JobFlag flags,
+                                                AbstractJobHandler::OperatorHandleCallback handleCallback,
+                                                const QVariant &custom,
+                                                AbstractJobHandler::OperatorCallback callback)
+{
+    // Wayland 下拖拽文件到回收站时，整个删除流程是在 QDropEvent 的处理函数里
+    // 同步执行的。QtWayland 的 QWaylandDataDevice::data_device_drop() 先同步调用
+    // QWindowSystemInterface::handleDrop() 投递 drop 事件，只有它返回之后才会调用
+    // QWaylandDrag::finishDrag() 隐藏拖拽图标窗口（合成器里按 dnd_icon surface
+    // 渲染的那张 pixmap）。如果这里同步弹出模态确认框，drop 序列就会卡在
+    // handleDrop() 内部，finishDrag() 永远执行不到，鼠标释放后拖拽图标仍然绘制
+    // 在屏幕上并盖住对话框。
+    // 因此把整个动作推迟一轮事件循环，让 drop 序列先结束再弹窗。判断用
+    // WindowUtils::isWayLand()：在 Wayland 会话里即使实际走的是 xcb（XWayland）、
+    // 拖拽图标由 xcb 插件自行管理而不存在该时序问题，多推迟一轮事件循环也只是
+    // 让弹窗晚一个事件循环出现，没有副作用。
+    if (WindowUtils::isWayLand() && showsConfirmDialog(routeOfMoveToTrash(sources, flags))) {
+        fmInfo() << "Defer move to trash on Wayland until the drop sequence finished, items count:" << sources.count();
+        QTimer::singleShot(0, this, [this, windowId, sources, flags, handleCallback, custom, callback]() {
+            executeMoveToTrash(windowId, sources, flags, handleCallback, custom, callback);
+        });
+        return;
+    }
+
+    executeMoveToTrash(windowId, sources, flags, handleCallback, custom, callback);
+}
+
+void TrashFileEventReceiver::executeMoveToTrash(const quint64 windowId, const QList<QUrl> &sources,
+                                                const AbstractJobHandler::JobFlag flags,
+                                                AbstractJobHandler::OperatorHandleCallback handleCallback,
+                                                const QVariant &custom,
+                                                AbstractJobHandler::OperatorCallback callback)
+{
+    fmInfo() << "Handling move to trash operation, window ID:" << windowId << "items count:" << sources.count();
 
     JobHandlePointer handle = doMoveToTrash(windowId, sources, flags, handleCallback);
     if (callback) {
