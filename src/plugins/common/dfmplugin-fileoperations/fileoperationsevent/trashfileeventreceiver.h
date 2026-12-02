@@ -95,6 +95,17 @@ private slots:
 private:
     explicit TrashFileEventReceiver(QObject *parent = nullptr);
 
+    void requestMoveToTrash(const quint64 windowId, const QList<QUrl> &sources,
+                            const DFMBASE_NAMESPACE::AbstractJobHandler::JobFlag flags,
+                            DFMBASE_NAMESPACE::AbstractJobHandler::OperatorHandleCallback handleCallback,
+                            const QVariant &custom,
+                            DFMBASE_NAMESPACE::AbstractJobHandler::OperatorCallback callback);
+    void executeMoveToTrash(const quint64 windowId, const QList<QUrl> &sources,
+                            const DFMBASE_NAMESPACE::AbstractJobHandler::JobFlag flags,
+                            DFMBASE_NAMESPACE::AbstractJobHandler::OperatorHandleCallback handleCallback,
+                            const QVariant &custom,
+                            DFMBASE_NAMESPACE::AbstractJobHandler::OperatorCallback callback);
+
     JobHandlePointer doMoveToTrash(const quint64 windowId, const QList<QUrl> &sources, const DFMBASE_NAMESPACE::AbstractJobHandler::JobFlags flags,
                                    DFMBASE_NAMESPACE::AbstractJobHandler::OperatorHandleCallback handleCallback,
                                    const bool isInit = true);

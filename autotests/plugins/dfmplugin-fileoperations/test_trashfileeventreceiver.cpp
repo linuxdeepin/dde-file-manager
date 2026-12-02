@@ -7,6 +7,9 @@
 #include <QFile>
 #include <QSignalSpy>
 #include <QUrl>
+#include <QCoreApplication>
+#include <QEventLoop>
+#include <QGuiApplication>
 
 #include "stubext.h"
 
@@ -19,6 +22,7 @@
 #include <dfm-base/utils/dialogmanager.h>
 #include <dfm-base/utils/systempathutil.h>
 #include <dfm-base/utils/fileutils.h>
+#include <dfm-base/utils/windowutils.h>
 #include <dfm-base/base/application/application.h>
 #include <dfm-io/denumerator.h>
 
@@ -517,4 +521,196 @@ TEST_F(TestTrashFileEventReceiver, EdgeCase_RevocationFlag)
     receiver->handleOperationMoveToTrash(0, sources, AbstractJobHandler::JobFlag::kRevocation, nullptr);
 
     SUCCEED();
+}
+
+// ========== Wayland 拖拽场景下的弹窗延后 Tests ==========
+//
+// 拖拽文件到回收站时，删除确认框是在 QDropEvent 的处理栈里同步弹出的。
+// Wayland 下 QtWayland 只有在 drop 事件处理返回之后才调用 finishDrag() 隐藏
+// 拖拽图标窗口（合成器里的 dnd_icon surface），同步弹窗会把该时序卡住，
+// 导致鼠标释放后拖拽图标残留在屏幕上。因此 Wayland 下需要把弹窗推迟一轮
+// 事件循环。以下用例固定 WindowUtils::isWayLand() 的返回值，分别覆盖
+// "推迟"与"不推迟"两条分支。
+
+namespace {
+/*!
+ * \brief 驱动一轮事件循环，让 QTimer::singleShot(0, ...) 的延后动作执行
+ */
+void drainDeferredMoves()
+{
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 100);
+}
+}   // namespace
+
+TEST_F(TestTrashFileEventReceiver, MoveToTrash_WaylandDefersDeleteDialogUntilDropFinished)
+{
+    stub.set_lamda(&WindowUtils::isWayLand, []() -> bool {
+        __DBG_STUB_INVOKE__
+        return true;
+    });
+
+    stub.set_lamda(&SystemPathUtil::checkContainsSystemPath, [](SystemPathUtil *, const QList<QUrl> &) -> bool {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    // U 盘等外部设备上的文件无法放入回收站，会直接弹出彻底删除确认框
+    stub.set_lamda(&FileUtils::fileCanTrash, [](const QUrl &) -> bool {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    int dialogCount = 0;
+    stub.set_lamda(&DialogManager::showDeleteFilesDialog, [&dialogCount](DialogManager *, const QList<QUrl> &, bool) -> int {
+        __DBG_STUB_INVOKE__
+        ++dialogCount;
+        return QDialog::Rejected;
+    });
+
+    bool jobStarted = false;
+    stub.set_lamda(&FileCopyMoveJob::deletes, [&jobStarted](FileCopyMoveJob *, const QList<QUrl> &, AbstractJobHandler::JobFlags, bool) -> JobHandlePointer {
+        __DBG_STUB_INVOKE__
+        jobStarted = true;
+        return JobHandlePointer(new AbstractJobHandler());
+    });
+
+    QUrl testFile = createTestFile("wayland_defer.txt");
+    QList<QUrl> sources = { testFile };
+
+    receiver->handleOperationMoveToTrash(0, sources, AbstractJobHandler::JobFlag::kNoHint, nullptr);
+
+    // drop 事件处理期间既不能弹模态框，也不能启动删除任务
+    EXPECT_EQ(dialogCount, 0);
+    EXPECT_FALSE(jobStarted);
+
+    stub.reset(&WindowUtils::isWayLand);
+    drainDeferredMoves();
+
+    // drop 序列结束后确认框才出现；用户取消，任务不应启动
+    EXPECT_EQ(dialogCount, 1);
+    EXPECT_FALSE(jobStarted);
+}
+
+TEST_F(TestTrashFileEventReceiver, MoveToTrash_WaylandInvokesCallbackAfterDeferredDialogAccepted)
+{
+    stub.set_lamda(&WindowUtils::isWayLand, []() -> bool {
+        __DBG_STUB_INVOKE__
+        return true;
+    });
+
+    stub.set_lamda(&SystemPathUtil::checkContainsSystemPath, [](SystemPathUtil *, const QList<QUrl> &) -> bool {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    stub.set_lamda(&FileUtils::fileCanTrash, [](const QUrl &) -> bool {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    stub.set_lamda(&DialogManager::showDeleteFilesDialog, [](DialogManager *, const QList<QUrl> &, bool) -> int {
+        __DBG_STUB_INVOKE__
+        return QDialog::Accepted;
+    });
+
+    bool jobStarted = false;
+    stub.set_lamda(&FileCopyMoveJob::deletes, [&jobStarted](FileCopyMoveJob *, const QList<QUrl> &, AbstractJobHandler::JobFlags, bool) -> JobHandlePointer {
+        __DBG_STUB_INVOKE__
+        jobStarted = true;
+        return JobHandlePointer(new AbstractJobHandler());
+    });
+
+    bool callbackCalled = false;
+    quint64 callbackWindowId = 0;
+    auto callback = [&callbackCalled, &callbackWindowId](const AbstractJobHandler::CallbackArgus &args) {
+        callbackCalled = true;
+        callbackWindowId = args->value(AbstractJobHandler::CallbackKey::kWindowId).toULongLong();
+    };
+
+    QUrl testFile = createTestFile("wayland_callback.txt");
+    QList<QUrl> sources = { testFile };
+
+    receiver->handleOperationMoveToTrash(7, sources, AbstractJobHandler::JobFlag::kNoHint, nullptr, QVariant(), callback);
+
+    EXPECT_FALSE(callbackCalled);
+    EXPECT_FALSE(jobStarted);
+
+    stub.reset(&WindowUtils::isWayLand);
+    drainDeferredMoves();
+
+    // 延后执行后回调仍然带真实的 windowId 与 job handle
+    EXPECT_TRUE(callbackCalled);
+    EXPECT_EQ(callbackWindowId, 7u);
+    EXPECT_TRUE(jobStarted);
+}
+
+TEST_F(TestTrashFileEventReceiver, MoveToTrash_WaylandRunsSynchronouslyWhenNoDialogNeeded)
+{
+    stub.set_lamda(&WindowUtils::isWayLand, []() -> bool {
+        __DBG_STUB_INVOKE__
+        return true;
+    });
+
+    stub.set_lamda(&SystemPathUtil::checkContainsSystemPath, [](SystemPathUtil *, const QList<QUrl> &) -> bool {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    stub.set_lamda(&FileUtils::fileCanTrash, [](const QUrl &) -> bool {
+        __DBG_STUB_INVOKE__
+        return true;
+    });
+
+    bool jobStarted = false;
+    stub.set_lamda(&FileCopyMoveJob::moveToTrash, [&jobStarted](FileCopyMoveJob *, const QList<QUrl> &, AbstractJobHandler::JobFlags, bool) -> JobHandlePointer {
+        __DBG_STUB_INVOKE__
+        jobStarted = true;
+        return JobHandlePointer(new AbstractJobHandler());
+    });
+
+    QUrl testFile = createTestFile("wayland_no_dialog.txt");
+    QList<QUrl> sources = { testFile };
+
+    // kRevocation 不会弹确认框，没有模态框就无需推迟
+    receiver->handleOperationMoveToTrash(0, sources, AbstractJobHandler::JobFlag::kRevocation, nullptr);
+
+    EXPECT_TRUE(jobStarted);
+
+    stub.reset(&WindowUtils::isWayLand);
+}
+
+TEST_F(TestTrashFileEventReceiver, MoveToTrash_X11ShowsDeleteDialogSynchronously)
+{
+    stub.set_lamda(&WindowUtils::isWayLand, []() -> bool {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    stub.set_lamda(&SystemPathUtil::checkContainsSystemPath, [](SystemPathUtil *, const QList<QUrl> &) -> bool {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    stub.set_lamda(&FileUtils::fileCanTrash, [](const QUrl &) -> bool {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    int dialogCount = 0;
+    stub.set_lamda(&DialogManager::showDeleteFilesDialog, [&dialogCount](DialogManager *, const QList<QUrl> &, bool) -> int {
+        __DBG_STUB_INVOKE__
+        ++dialogCount;
+        return QDialog::Rejected;
+    });
+
+    QUrl testFile = createTestFile("x11_sync.txt");
+    QList<QUrl> sources = { testFile };
+
+    receiver->handleOperationMoveToTrash(0, sources, AbstractJobHandler::JobFlag::kNoHint, nullptr);
+
+    // X11（含 XWayland）下拖拽图标由 xcb 插件自管，保持原有的同步弹窗行为
+    EXPECT_EQ(dialogCount, 1);
+
+    stub.reset(&WindowUtils::isWayLand);
 }
