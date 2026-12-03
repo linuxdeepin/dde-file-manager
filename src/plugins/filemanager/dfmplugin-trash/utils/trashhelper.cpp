@@ -59,9 +59,9 @@ quint64 TrashHelper::windowId(QWidget *sender)
 void TrashHelper::contenxtMenuHandle(const quint64 windowId, const QUrl &url, const QPoint &globalPos)
 {
     QMenu *menu = new QMenu;
-    menu->addAction(QObject::tr("Open in new window"), [url]() {
     menu->setObjectName("TrashContextMenu");
     menu->setAccessibleName("TrashContextMenu");
+    menu->addAction(QObject::tr("Open in new window"), [url]() {
         TrashEventCaller::sendOpenWindow(url);
     });
 
