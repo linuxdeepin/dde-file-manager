@@ -212,11 +212,14 @@ void FileShredWorker::executeShredCommandBatch(const QStringList &filePaths, QLi
 
         QProcess process;
 
-        // Set fixed Chinese environment
+        // shred 的进度与错误都写在 stderr 上，无法按流区分，只能解析文本。
+        // 为了让解析不依赖用户系统的语言设置，这里固定为 C.UTF-8：
+        // - 消息是英文，不受是否安装中文语言包影响；
+        // - 字符集是 UTF-8，非 ASCII 文件名不会被 shred 转义成 ''$'\344...''。
+        // C.UTF-8 由 libc-bin 提供（Essential 包，随 glibc 2.35+ 内置），
+        // 目标系统上必定存在。
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert("LANG", "zh_CN.UTF-8");
-        env.insert("LC_ALL", "zh_CN.UTF-8");
-        env.insert("LANGUAGE", "zh_CN:zh");
+        env.insert("LC_ALL", "C.UTF-8");
         process.setProcessEnvironment(env);
 
         process.start("shred", args);
@@ -229,10 +232,7 @@ void FileShredWorker::executeShredCommandBatch(const QStringList &filePaths, QLi
             return;
         }
 
-        // 累积 stderr：shred 的多行输出可能被拆成多次 readyRead 到达，
-        // 单次 readAllStandardError() 拿到的是片段，逐行解析必须先拼完整。
-        QString stderrBuffer;
-
+        // 进度只能流式解析：shred 的输出可能被拆成多次 readyRead 到达。
         while (process.state() != QProcess::NotRunning) {
             if (m_shouldStop) {
                 process.kill();
@@ -245,31 +245,46 @@ void FileShredWorker::executeShredCommandBatch(const QStringList &filePaths, QLi
             if (output.isEmpty())
                 continue;
 
-            stderrBuffer += output;
-
-            // 进度解析仍是流式的；失败路径统一在批次结束后从完整 stderr 解析，
-            // 避免同一行被拆到两次 read 里导致正则漏匹配。
             parseShredOutput(output);
         }
 
         // 收尾：把 process 内部缓冲的剩余 stderr 也读出来
-        stderrBuffer += QString::fromLocal8Bit(process.readAllStandardError());
+        process.readAllStandardError();
 
-        if (process.exitCode() != 0) {
-            const int before = failures.size();
-            collectFailuresFromStderr(stderrBuffer, failures);
-
-            // 退出码非 0 但没解析出具体文件时（例如 shred 自身异常退出），
-            // 至少把整批路径记下来，保证用户知道哪些文件没处理成功。
-            // 复用手上已有的「粉碎失败」文案，不新增翻译词条。
-            if (failures.size() == before) {
-                for (const QString &path : subFileList)
-                    failures.append({ path, tr("Failed to start shred command") });
-            }
-
-            fmWarning() << "Batch shred command failed, exit code:" << process.exitCode();
+        // 判定成败不看 shred 的文字，也不看退出码：实测 shred 在部分文件删除
+        // 失败时依然返回 0，而 stderr 的措辞会随 locale 变化，都不可靠。
+        // 唯一可靠的事实是「文件是否真的没了」——粉碎的语义就是文件不再存在。
+        // 对残留的文件重试一次 unlink，顺手拿到准确的 errno 作为失败原因，
+        // 不需要任何文本解析，也不会引入翻译词条。
+        for (const QString &path : subFileList) {
+            QString reason;
+            if (!removeLeftoverFile(path, &reason))
+                failures.append({ path, reason });
         }
     }
+}
+
+/*!
+ * \brief FileShredWorker::removeLeftoverFile 检查某个路径是否已被彻底删除
+ *
+ * shred 交付的语义是「文件不存在」，而不是「shred 没报错」。这里用 lstat 判断
+ * 路径是否还在：
+ * - 已不存在：成功；
+ * - 还在：失败，再尝试 removeSpecialFile() 取准确的 errno 说明原因。
+ *
+ * 用 lstat 而不是 QFileInfo::exists()：断链的符号链接 QFileInfo 认为不存在，
+ * 但它在文件系统上确实还在，需要按失败处理并由 unlink 报出真实原因。
+ *
+ * \param reason 失败时写入可直接展示给用户的原因
+ * \return 路径已不存在返回 true
+ */
+bool FileShredWorker::removeLeftoverFile(const QString &path, QString *reason) const
+{
+    struct stat sb;
+    if (lstat(path.toLocal8Bit().constData(), &sb) == -1 && errno == ENOENT)
+        return true;
+
+    return removeSpecialFile(path, reason);
 }
 
 /*!
@@ -325,56 +340,6 @@ bool FileShredWorker::removeSpecialFile(const QString &path, QString *errOut) co
 }
 
 /*!
- * \brief FileShredWorker::collectFailuresFromStderr 从完整 stderr 中解析失败项
- *
- * shred 的失败信息形如（实测）：
- *   shred: /path/to/socket: 无法以写模式打开: 没有那个设备或地址
- *   shred: /path/to/file: 删除失败: 权限不够
- *   shred: /path/to/missing: 无法以写模式打开: 没有那个文件或目录
- *
- * 注意两点：
- * 1. 必须逐行匹配。早期实现用 [^：]+ 做跨行贪婪匹配，只排除了全角冒号，
- *    结果把整段多行输出吞成一条，取到的是「第一个出现过的路径」——那往往是
- *    已经粉碎成功的文件，于是弹窗提示的路径根本不存在，用户无从查找。
- * 2. 不能只匹配「无法以写模式打开」。真正的权限错误是「删除失败: 权限不够」，
- *    只认前者会漏掉它，也是「提示权限不足却找不到文件」的成因之一。
- */
-void FileShredWorker::collectFailuresFromStderr(const QString &output, QList<FailureInfo> &failures) const
-{
-    if (output.isEmpty())
-        return;
-
-    // 逐行匹配：路径用非贪婪 .+? 限定在半角冒号之前，且不跨行
-    static const QRegularExpression failureRx(
-            QStringLiteral(R"(^shred:\s*(.+?):\s*(无法以写模式打开|删除失败|无法打开|无法删除|无法重命名|无法获取)(.*)$)"));
-
-    const QStringList lines = output.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-    for (const QString &rawLine : lines) {
-        const QString line = rawLine.trimmed();
-        if (line.isEmpty() || !line.contains(QStringLiteral("shred:")))
-            continue;
-
-        const auto match = failureRx.match(line);
-        if (!match.hasMatch())
-            continue;
-
-        FailureInfo info;
-        info.path = match.captured(1).trimmed();
-        info.reason = (match.captured(2) + match.captured(3)).trimmed();
-        info.reason.remove(QRegularExpression(QStringLiteral(R"(^[:：\s]+)")));
-
-        if (info.path.isEmpty())
-            continue;
-
-        // 同一路径可能被重复报告（shred 每轮都可能失败），去重
-        const bool duplicated = std::any_of(failures.cbegin(), failures.cend(),
-                                            [&info](const FailureInfo &f) { return f.path == info.path; });
-        if (!duplicated)
-            failures.append(info);
-    }
-}
-
-/*!
  * \brief FileShredWorker::formatFailures 把失败列表整理成可读文本
  *
  * 每行形如「路径: 原因」，原因一律用 shred 原话，不凭空造「权限不足」。
@@ -398,20 +363,21 @@ void FileShredWorker::parseShredOutput(const QString &output)
     if (output.isEmpty())
         return;
 
-    QString logOutput = output.trimmed();
-    int deletedCount = output.count("已删除");
+    // shred 每完成一个文件会打印 "shred: <path>: removed"；只匹配以它结尾的行，
+    // 不会误命中 "renamed to ..."。
+    int deletedCount = output.count(QStringLiteral(": removed"));
     if (deletedCount > 0) {
         m_processedFiles += deletedCount;
     }
 
-    // Modified regex to more accurately match shred output format
-    // 路径段必须排除 \r\n：shred 每轮都会打印一行「shred: <path>: 第 N 次...」，
-    // 一次 readyRead 里可能同时到达多行。若允许 . 跨行，贪婪匹配会吞掉整段输出，
+    // 路径段必须排除 ":" 与换行：shred 每轮都会打印一行 "shred: <path>: pass N/M"，
+    // 一次 readyRead 里可能同时到达多行。若允许跨行，贪婪匹配会吞掉整段输出，
     // 弹窗里「正在粉碎 xxx」就会显示成一串拼接的垃圾路径。
-    static QRegularExpression infoReg(R"(shred:\s*([^：\r\n]+):\s*第\s*(\d+)\s*次，共\s*(\d+)\s*次\s*\(random\)\.\.\.((?:[\.\d]+[GM]iB/[\.\d]+[GM]iB\s*)?(\d+)?%)?)");
+    // shred 固定在 C.UTF-8 下运行（见 executeShredCommandBatch），输出是英文。
+    static QRegularExpression infoReg(R"(shred:\s*([^:\r\n]+):\s*pass\s*(\d+)\s*/\s*(\d+)\s*\(random\)\.\.\.((?:[\.\d]+[GM]iB/[\.\d]+[GM]iB\s*)?(\d+)?%)?)");
     auto match = infoReg.match(output);
     if (!match.hasMatch()) {
-        static QRegularExpression rmReg(R"(shred: ([^:\r\n]+): 正在删除)");
+        static QRegularExpression rmReg(R"(shred:\s*([^:\r\n]+):\s*removing)");
         match = rmReg.match(output);
         if (match.hasMatch()) {
             int value = qMin(99, 1 + (m_processedFiles * 99 / m_totalFiles));

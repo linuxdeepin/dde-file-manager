@@ -56,7 +56,7 @@ private:
     void parseShredOutput(const QString &output);
     EntryKind classifyPath(const QString &path) const;
     bool removeSpecialFile(const QString &path, QString *errOut) const;
-    void collectFailuresFromStderr(const QString &output, QList<FailureInfo> &failures) const;
+    bool removeLeftoverFile(const QString &path, QString *reason) const;
     QString formatFailures(const QList<FailureInfo> &failures) const;
     int calculateProgress(int processedFiles, int totalFiles, int currentFileProgress = 0);
 
