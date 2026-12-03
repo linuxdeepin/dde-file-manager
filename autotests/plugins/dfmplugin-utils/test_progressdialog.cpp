@@ -11,6 +11,8 @@
 #include <QKeyEvent>
 #include <QStackedWidget>
 
+#include <dfm-base/utils/windowutils.h>
+
 #include <gtest/gtest.h>
 
 using namespace dfmplugin_utils;
@@ -235,3 +237,20 @@ TEST_F(UT_ProgressDialog, BUG333331_HandleShredResult_AfterManyProgressUpdates_S
     ASSERT_NE(stack, nullptr);
     EXPECT_EQ(stack->currentWidget(), failedWidget);
 }
+
+// PMS:347445 粉碎窗口不居中。Wayland（treeland）下客户端无法定位顶级窗口，需在
+// showEvent 里把屏幕居中坐标作为位置提示交给合成器；X11 由 DTK 自己居中，不干预。
+// 这里校验 showEvent 在非 Wayland 下不崩溃、且窗口仍能正常显示。
+TEST_F(UT_ProgressDialog, BUG347445_ShowEvent_DoesNotCrashAndKeepsDialogVisible)
+{
+    stub.set_lamda(&DFMBASE_NAMESPACE::WindowUtils::isWayLand,
+                   [] {
+                       __DBG_STUB_INVOKE__
+                       return false;
+                   });
+
+    dialog->show();
+
+    EXPECT_TRUE(dialog->isVisible());
+}
+

@@ -58,6 +58,7 @@ public Q_SLOTS:
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;
+    void showEvent(QShowEvent *event) override;
 
 private Q_SLOTS:
     void handleButtonClicked(int index, const QString &text);
@@ -65,6 +66,14 @@ private Q_SLOTS:
 private:
     void initUi();
     void initConnect();
+
+    /*!
+     * \brief 居中于屏幕可用区域时的窗口左上角坐标
+     *
+     * 以鼠标所在屏幕的可用区域（已扣除任务栏预留区）为准居中，与 X11 上
+     * moveToCenter() 的结果一致；多屏时跟随鼠标所在的屏幕。
+     */
+    QPoint screenCenterPosition() const;
 
     ProgressWidget *proWidget { Q_NULLPTR };
     ShredFailedWidget *failedWidget { Q_NULLPTR };
