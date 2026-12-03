@@ -24,6 +24,7 @@
 #include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 #include <dfm-base/utils/fileutils.h>
 #include <dfm-base/utils/sysinfoutils.h>
+#include <dfm-base/utils/applaunchutils.h>
 #include <dfm-base/base/schemefactory.h>
 
 #include <dfm-framework/dpf.h>
@@ -350,9 +351,13 @@ bool CanvasMenuScene::triggered(QAction *action)
         // Display Settings
         if (actionId == ActionID::kDisplaySettings) {
             fmDebug() << "Opening display settings via ControlCenter";
+            // Launch the ControlCenter via AM1 with an XDG activation token so the
+            // compositor allows raising the minimized window, then navigate to the page.
+            QString ccDesktop = QString::fromLatin1("/usr/share/applications/org.deepin.dde.control-center.desktop");
+            AppLaunchUtils::instance().launchApp(ccDesktop, QStringList {});
+
             QDBusMessage msg = QDBusMessage::createMethodCall("org.deepin.dde.ControlCenter1", "/org/deepin/dde/ControlCenter1",
                                                               "org.deepin.dde.ControlCenter1", "ShowPage");
-
             msg.setArguments({ QVariant::fromValue(QString("display")) });
             QDBusConnection::sessionBus().asyncCall(msg, 5);
             fmInfo() << "ControlCenter service called - service:" << msg.service() << "arguments:" << msg.arguments();

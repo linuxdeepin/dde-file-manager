@@ -7,6 +7,7 @@
 #include <DUtil>
 
 #include <QDBusConnection>
+#include "private/windowtransition_p.h"
 #include <QDBusConnectionInterface>
 #include <QDBusReply>
 #include <QDebug>
@@ -115,7 +116,14 @@ bool AppLaunchUtilsPrivate::launchByDBus(const QString &desktopFile, const QStri
         return false;
     }
 
-    QVariantMap options { { QStringLiteral("_launch_type"), QStringLiteral("dde-file-manager") } };
+    QVariantMap options;
+    options.insert(QStringLiteral("_launch_type"), QStringLiteral("dde-file-manager"));
+
+    QString token = windowtransition::requestActivationToken();
+    if (!token.isEmpty()) {
+        qCDebug(logDFMBase) << "Passing XDG_ACTIVATION_TOKEN to AM1 for:" << desktopFile;
+        options.insert(QStringLiteral("env"), QStringList { QStringLiteral("XDG_ACTIVATION_TOKEN=") + token });
+    }
 
     QDBusMessage reply = interface->callWithArgumentList(QDBus::Block,
                                                          "Launch",
@@ -152,8 +160,14 @@ bool AppLaunchUtilsPrivate::launchByGio(const QString &desktopFile, const QStrin
         gfiles = g_list_append(gfiles, gfile);
     }
 
+    g_autoptr(GAppLaunchContext) context = g_app_launch_context_new();
+    QString token = windowtransition::requestActivationToken();
+    if (!token.isEmpty() && context) {
+        g_app_launch_context_setenv(context, "XDG_ACTIVATION_TOKEN", token.toUtf8().constData());
+    }
+
     g_autoptr(GError) gerror = nullptr;
-    gboolean ok = g_app_info_launch(reinterpret_cast<GAppInfo *>(appInfo), gfiles, nullptr, &gerror);
+    gboolean ok = g_app_info_launch(reinterpret_cast<GAppInfo *>(appInfo), gfiles, context, &gerror);
 
     if (gerror) {
         qCWarning(logDFMBase) << "GIO launch error:" << gerror->message;

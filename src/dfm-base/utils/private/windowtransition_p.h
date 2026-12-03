@@ -242,6 +242,18 @@ private:
     friend class WindowTransitionLaunchPrivate;
 };
 
+/*!
+ * \brief Requests an xdg-activation token from the compositor
+ *
+ * Synchronously requests a token from the xdg_activation_v1 global and blocks
+ * (with a timeout) until the compositor delivers it. Returns an empty string
+ * when the Wayland platform is not in use, the protocol is unavailable, or the
+ * request times out. The returned token should be passed to the target process
+ * (via the XDG_ACTIVATION_TOKEN environment variable) so it can activate its
+ * window on first map.
+ */
+QString requestActivationToken(QWindow *window = nullptr);
+
 }   // namespace windowtransition
 
 DFMBASE_END_NAMESPACE

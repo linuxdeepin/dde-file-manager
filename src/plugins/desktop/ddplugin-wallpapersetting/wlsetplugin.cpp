@@ -12,6 +12,7 @@
 #include <dfm-base/utils/universalutils.h>
 #include <dfm-base/utils/windowutils.h>
 #include <dfm-base/utils/sysinfoutils.h>
+#include <dfm-base/utils/applaunchutils.h>
 
 #include <QProcess>
 
@@ -94,6 +95,10 @@ bool EventHandle::wallpaperSetting(const QString &name)
         show(name, (int)WallpaperSettings::Mode::WallpaperMode);
     } else {
         fmDebug() << "call ControlCenter serivce by dbus.";
+        // Launch the ControlCenter via AM1 with an XDG activation token so the
+        // compositor allows raising the minimized window, then navigate to the page.
+        QString ccDesktop = QString::fromLatin1("/usr/share/applications/org.deepin.dde.control-center.desktop");
+        DFMBASE_NAMESPACE::AppLaunchUtils::instance().launchApp(ccDesktop, QStringList {});
         QDBusMessage msg = QDBusMessage::createMethodCall("org.deepin.dde.ControlCenter1", "/org/deepin/dde/ControlCenter1",
                                                           "org.deepin.dde.ControlCenter1", "ShowPage");
         msg.setArguments({ QVariant::fromValue(QString("personalization/wallpaper")) });

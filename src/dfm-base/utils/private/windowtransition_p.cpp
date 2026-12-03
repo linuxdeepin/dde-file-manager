@@ -117,6 +117,7 @@ DFMBASE_END_NAMESPACE
 #    include <QLocalServer>
 #    include <QLocalSocket>
 #    include <QTimer>
+#    include <QEventLoop>
 #    include <memory>
 
 DFMBASE_BEGIN_NAMESPACE
@@ -540,6 +541,51 @@ bool activateWithToken(QWindow *window, const QString &token)
     return true;
 }
 
+QString requestActivationToken(QWindow *window)
+{
+    auto *actMgr = activationManager();
+    if (!actMgr || !actMgr->isInitialized()) {
+        qCDebug(logDFMBase) << "XdgActivation manager not ready, skipping token request";
+        return {};
+    }
+
+    auto *rawToken = actMgr->get_activation_token();
+    if (!rawToken) {
+        qCWarning(logDFMBase) << "Failed to create xdg activation token object";
+        return {};
+    }
+
+    auto *token = new ActivationToken(rawToken);
+    if (window) {
+        ::wl_surface *surface = windowSurface(window);
+        if (surface)
+            token->set_surface(surface);
+    }
+
+    QString tokenString;
+    QEventLoop loop;
+    QObject::connect(token, &ActivationToken::done, token, [&](const QString &t) {
+        tokenString = t;
+        loop.quit();
+    });
+
+    token->commit();
+    flushRequests(window ? windowDisplay(window) : nullptr);
+
+    QTimer::singleShot(1000, &loop, &QEventLoop::quit);
+    loop.exec();
+
+    token->destroy();
+    token->deleteLater();
+
+    if (tokenString.isEmpty())
+        qCDebug(logDFMBase) << "XdgActivation token request timed out";
+    else
+        qCDebug(logDFMBase) << "XdgActivation token received";
+
+    return tokenString;
+}
+
 class WindowTransitionLaunchPrivate : public QObject
 {
     Q_OBJECT
@@ -751,7 +797,6 @@ WindowTransitionLaunch::WindowTransitionLaunch(QObject *parent)
 
 WindowTransitionLaunch::~WindowTransitionLaunch() = default;
 
-
 }   // namespace windowtransition
 DFMBASE_END_NAMESPACE
 
@@ -821,6 +866,10 @@ void bindManagers()
 {
 }
 
+QString requestActivationToken(QWindow *)
+{
+    return {};
+}
 }   // namespace windowtransition
 DFMBASE_END_NAMESPACE
 

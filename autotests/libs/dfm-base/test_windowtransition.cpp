@@ -204,3 +204,13 @@ TEST(WindowTransitionHelperTest, BindManagersIsCallableWithoutWayland)
     // Wayland platform plugin.
     EXPECT_NO_THROW(bindManagers());
 }
+
+TEST(WindowTransitionHelperTest, RequestActivationTokenWithoutWaylandReturnsEmpty)
+{
+    // The offscreen platform has no xdg-activation manager, so the token
+    // request must return an empty string without blocking or crashing.
+    EXPECT_TRUE(requestActivationToken().isEmpty());
+
+    QWindow window;
+    EXPECT_TRUE(requestActivationToken(&window).isEmpty());
+}
