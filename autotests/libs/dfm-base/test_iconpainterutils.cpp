@@ -26,6 +26,7 @@
 #include <QPixmap>
 #include <QColor>
 #include <QIcon>
+#include <QIconEngine>
 #include <mutex>
 
 #include <dfm-base/base/schemefactory.h>
@@ -33,6 +34,33 @@
 #include <dfm-base/utils/iconpainterutils.h>
 
 using namespace dfmbase;
+
+/*
+ * 模拟 DTK 的 DCI 图标引擎：忽略 QIcon::pixmap() 传入的 devicePixelRatio，
+ * 直接按逻辑尺寸返回 1x 位图，导致 HiDPI 下被平滑放大而模糊。
+ */
+class IgnoreDprIconEngine : public QIconEngine
+{
+public:
+    QIconEngine *clone() const override { return new IgnoreDprIconEngine(*this); }
+
+    QPixmap pixmap(const QSize &size, QIcon::Mode, QIcon::State) override
+    {
+        QPixmap pm(size);
+        pm.fill(Qt::green);
+        return pm;
+    }
+
+    QPixmap scaledPixmap(const QSize &size, QIcon::Mode mode, QIcon::State state, qreal) override
+    {
+        return pixmap(size, mode, state);
+    }
+
+    void paint(QPainter *painter, const QRect &rect, QIcon::Mode, QIcon::State) override
+    {
+        painter->fillRect(rect, Qt::green);
+    }
+};
 
 class IconPainterUtilsTest : public testing::Test
 {
@@ -245,4 +273,38 @@ TEST_F(IconPainterUtilsTest, PaintIconThumbnailNullPixmapReturnsNullopt)
     painter.end();
 
     EXPECT_FALSE(painted.has_value());
+}
+
+/*
+ * 回归用例：DCI 类图标引擎忽略 dpr 时，应按设备像素重新请求，
+ * 返回 2x 位图，避免 HiDPI 下被平滑放大而模糊。
+ */
+TEST_F(IconPainterUtilsTest, GetIconPixmapRetriesAtDeviceResolutionWhenEngineIgnoresDpr)
+{
+    QIcon icon(new IgnoreDprIconEngine);
+    const QPixmap pm = IconPainterUtils::getIconPixmap(icon, QSize(32, 32), 2.0);
+
+    ASSERT_FALSE(pm.isNull());
+    EXPECT_EQ(pm.size(), QSize(64, 64));
+    EXPECT_DOUBLE_EQ(pm.devicePixelRatio(), 2.0);
+    EXPECT_EQ(pm.deviceIndependentSize().toSize(), QSize(32, 32));
+}
+
+/*
+ * dpr 感知正常的图标引擎（QPixmap 图标）不应被二次处理。
+ */
+TEST_F(IconPainterUtilsTest, GetIconPixmapKeepsDprAwareEngineUntouched)
+{
+    const QPixmap base = [] {
+        QPixmap pm(64, 64);
+        pm.fill(Qt::blue);
+        return pm;
+    }();
+    const QIcon icon(base);
+
+    const QPixmap pm = IconPainterUtils::getIconPixmap(icon, QSize(32, 32), 2.0);
+    ASSERT_FALSE(pm.isNull());
+    EXPECT_EQ(pm.size(), QSize(64, 64));
+    EXPECT_DOUBLE_EQ(pm.devicePixelRatio(), 2.0);
+    EXPECT_EQ(pm.deviceIndependentSize().toSize(), QSize(32, 32));
 }

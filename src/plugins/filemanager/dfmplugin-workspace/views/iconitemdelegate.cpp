@@ -17,6 +17,7 @@
 
 #include <dfm-base/dfm_base_global.h>
 #include <dfm-base/utils/fileutils.h>
+#include <dfm-base/utils/iconutils.h>
 #include <dfm-base/base/application/application.h>
 #include <dfm-base/base/device/deviceutils.h>
 #include <dfm-base/utils/universalutils.h>
@@ -621,13 +622,14 @@ QRectF IconItemDelegate::paintItemIcon(QPainter *painter, const QStyleOptionView
     bool isDropTarget = parent()->isDropTarget(index);
     // 拖拽图标绘制,不走缓存
     if (isDropTarget) {
-        QPixmap pixmap;
-        pixmap = index.data(Global::ItemRoles::kItemFileIconRole).value<QIcon>()
-                         .pixmap(iconRect.size().toSize());
+        const QIcon fileIcon = index.data(Global::ItemRoles::kItemFileIconRole).value<QIcon>();
+        const qreal dpr = painter->device()->devicePixelRatioF();
+        QPixmap pixmap = IconUtils::iconPixmap(fileIcon, iconRect.size().toSize(), dpr);
         QPainter p(&pixmap);
 
         p.setCompositionMode(QPainter::CompositionMode_SourceAtop);
-        p.fillRect(QRect(QPoint(0, 0), iconRect.size().toSize()), QColor(0, 0, 0, (static_cast<int>(std::ceil(255 * 0.1)))));
+        p.fillRect(QRectF(QPointF(0, 0), pixmap.deviceIndependentSize()),
+                   QColor(0, 0, 0, (static_cast<int>(std::ceil(255 * 0.1)))));
         p.end();
         painter->drawPixmap(iconRect.toRect(), pixmap);
         paintEmblems(painter, iconRect, index);

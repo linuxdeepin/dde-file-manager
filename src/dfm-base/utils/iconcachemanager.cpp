@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "iconcachemanager.h"
+#include "iconutils.h"
 
 #include <dtkwidget_global.h>
 #include <DGuiApplicationHelper>
@@ -109,7 +110,7 @@ QPixmap IconCacheManager::getPixmap(const QString &iconName,
     if (icon.isNull())
         return QPixmap();
 
-    px = icon.pixmap(size, devicePixelRatio, mode, state);
+    px = IconUtils::iconPixmap(icon, size, devicePixelRatio, mode, state);
     if (!px.isNull()) {
         QPixmapCache::insert(key, px);
     }

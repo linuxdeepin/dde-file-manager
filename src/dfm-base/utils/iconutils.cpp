@@ -11,6 +11,7 @@
 #include <QGraphicsPixmapItem>
 #include <QWidget>
 #include <QApplication>
+#include <QtMath>
 
 DFMBASE_USE_NAMESPACE
 
@@ -118,4 +119,31 @@ QPixmap IconUtils::hiDpiPixmap(const QIcon &icon, const QSize &size, const QWidg
     QPixmap pix = icon.pixmap(size * dpr);
     pix.setDevicePixelRatio(dpr);
     return pix;
+}
+
+QPixmap IconUtils::iconPixmap(const QIcon &icon, const QSize &size, qreal devicePixelRatio,
+                              QIcon::Mode mode, QIcon::State state)
+{
+    if (icon.isNull() || !size.isValid() || size.isEmpty() || devicePixelRatio <= 0)
+        return {};
+
+    QPixmap px = icon.pixmap(size, devicePixelRatio, mode, state);
+    if (px.isNull() || px.size().isEmpty())
+        return {};
+
+    // 部分图标引擎（如 DTK 的 DCI 引擎）不识别 QIcon::pixmap() 的 dpr 参数，
+    // 会返回逻辑尺寸的 1x 位图。按设备像素重新请求，避免在 HiDPI 下被平滑放大而模糊。
+    if (devicePixelRatio > 1.0
+        && px.devicePixelRatio() < devicePixelRatio
+        && px.deviceIndependentSize().toSize() == size) {
+        const QSize deviceSize(qCeil(size.width() * devicePixelRatio),
+                               qCeil(size.height() * devicePixelRatio));
+        QPixmap devicePixmap = icon.pixmap(deviceSize, 1.0, mode, state);
+        if (!devicePixmap.isNull() && !devicePixmap.size().isEmpty()) {
+            devicePixmap.setDevicePixelRatio(devicePixelRatio);
+            px = devicePixmap;
+        }
+    }
+
+    return px;
 }

@@ -97,6 +97,20 @@ QString normalizeIconName(const QString &iconName);
  * \param widget Target widget to read devicePixelRatio from
  */
 QPixmap hiDpiPixmap(const QIcon &icon, const QSize &size, const QWidget *widget);
+
+/*!
+ * \brief 获取按设备像素渲染的图标位图
+ *
+ * 部分图标引擎（如 DTK 的 DCI 引擎）不会处理 QIcon::pixmap() 的
+ * devicePixelRatio 参数，会返回逻辑尺寸的 1x 位图，在 HiDPI 下绘制时
+ * 被平滑放大而模糊。检测到该情况后按设备像素重新请求一次。
+ *
+ * \param icon 源图标
+ * \param size 逻辑像素尺寸
+ * \param devicePixelRatio 目标绘制设备的 devicePixelRatio
+ */
+QPixmap iconPixmap(const QIcon &icon, const QSize &size, qreal devicePixelRatio,
+                   QIcon::Mode mode = QIcon::Normal, QIcon::State state = QIcon::Off);
 }   // end namespace IconUtils
 
 DFMBASE_END_NAMESPACE
