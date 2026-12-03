@@ -70,6 +70,17 @@ protected:
             __DBG_STUB_INVOKE__
             return false;
         });
+
+        // 必须屏蔽无参的 asyncCall("GetAdapters")：BluetoothManager 单例构造时会
+        // refresh() 一次，那是真实 DBus 调用。若本机确实有蓝牙适配器，回复会被
+        // resolve() 写进单例的 model；之后任何用相同 id（/org/bluez/hci0）调
+        // onAdapterAdded 的用例都会因 addAdapter() 判重而收不到 adapterAdded 信号，
+        // 表现为「单独跑通过、整套跑失败」。返回一个永不完成的调用即不会污染 model。
+        stub.set_lamda(static_cast<QDBusPendingCall (QDBusInterface::*)(const QString &)>(&QDBusInterface::asyncCall),
+                       [] {
+                           __DBG_STUB_INVOKE__
+                           return QDBusPendingCall::fromError(QDBusError());
+                       });
     }
 
     virtual void TearDown() override
