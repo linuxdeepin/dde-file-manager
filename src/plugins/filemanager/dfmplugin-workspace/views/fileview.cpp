@@ -2041,6 +2041,7 @@ void FileView::startDrag(Qt::DropActions supportedActions)
         else if (supportedActions & Qt::CopyAction && dragDropMode() != QAbstractItemView::InternalMove)
             dropAction = Qt::CopyAction;
 
+        WindowUtils::adjustDragActions(&supportedActions, &dropAction);
         drag->exec(supportedActions, dropAction);
     }
 }

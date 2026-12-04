@@ -17,6 +17,7 @@
 #include <dfm-framework/dpf.h>
 #include <dfm-base/base/application/application.h>
 #include <dfm-base/base/configs/dconfig/dconfigmanager.h>
+#include <dfm-base/utils/windowutils.h>
 
 #include <QPainter>
 #include <QDebug>
@@ -413,6 +414,8 @@ void CanvasView::startDrag(Qt::DropActions supportedActions)
 {
     if (d->viewSetting->isDelayDrag())
         return;
+
+    DFMBASE_NAMESPACE::WindowUtils::adjustDragActions(&supportedActions);
 
     // close editor before drag.
     // normally, items in editing status do not enter startDrag.

@@ -21,6 +21,7 @@
 #include <dfm-base/utils/fileutils.h>
 #include <dfm-base/utils/universalutils.h>
 #include <dfm-base/utils/sysinfoutils.h>
+#include <dfm-base/utils/windowutils.h>
 #include <dfm-base/utils/traversaldirthread.h>
 
 #include <dfm-framework/dpf.h>
@@ -1043,6 +1044,7 @@ void SideBarView::startDrag(Qt::DropActions supportedActions)
             defaultAction = Qt::CopyAction;
     }
 
+    DFMBASE_NAMESPACE::WindowUtils::adjustDragActions(&supportedActions, &defaultAction);
     const Qt::DropAction resultAction = drag->exec(supportedActions, defaultAction);
     const QObject *dropTarget = drag->target();
 
@@ -1429,7 +1431,7 @@ Qt::DropAction SideBarView::canDropMimeData(SideBarItem *item, const QMimeData *
     } else if (qApp->queryKeyboardModifiers() == Qt::ControlModifier) {
         if (action == Qt::MoveAction)
             action = Qt::CopyAction;
-    } else if (FileUtils::isSameDevice(urls.first(), targetItemUrl)) {
+    } else if (supportActions.testFlag(Qt::MoveAction) && FileUtils::isSameDevice(urls.first(), targetItemUrl)) {
         action = Qt::MoveAction;
     } else if (action == Qt::MoveAction && !FileUtils::isSameDevice(urls.first(), targetItemUrl)) {
         action = Qt::CopyAction;

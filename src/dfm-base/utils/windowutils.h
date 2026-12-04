@@ -30,6 +30,9 @@ public:
 
     static bool keyAltIsPressed();
 
+    // Wayland drop targets can't see the source's Ctrl state, so offer copy only.
+    static void adjustDragActions(Qt::DropActions *supportedActions, Qt::DropAction *defaultAction = nullptr);
+
     static QScreen *cursorScreen();
 
     static void closeAllFileManagerWindows();

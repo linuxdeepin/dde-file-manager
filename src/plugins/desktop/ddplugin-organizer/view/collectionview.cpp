@@ -504,7 +504,8 @@ void CollectionViewPrivate::preproccessDropEvent(QDropEvent *event, const QUrl &
     if (WindowUtils::keyAltIsPressed()) {
         defaultAction = Qt::MoveAction;
     } else if (!WindowUtils::keyCtrlIsPressed()) {
-        if (FileUtils::isSameDevice(targetUrl, from)) {
+        // source may offer copy exclusively, e.g. Ctrl held on Wayland
+        if (FileUtils::isSameDevice(targetUrl, from) && event->possibleActions().testFlag(Qt::MoveAction)) {
             defaultAction = Qt::MoveAction;
         }
     }
@@ -2177,6 +2178,8 @@ void CollectionView::startDrag(Qt::DropActions supportedActions)
         fmDebug() << "Drag handled by extension interface";
         return;
     }
+
+    DFMBASE_NAMESPACE::WindowUtils::adjustDragActions(&supportedActions);
 
     // Drag all selected items instead of just the selected items in the current view
     QModelIndexList validIndexes = selectionModel()->selectedIndexes();

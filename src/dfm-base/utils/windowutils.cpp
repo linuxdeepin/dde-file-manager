@@ -74,6 +74,16 @@ bool DFMBASE_NAMESPACE::WindowUtils::keyAltIsPressed()
     return qApp->keyboardModifiers() == Qt::AltModifier;
 }
 
+void DFMBASE_NAMESPACE::WindowUtils::adjustDragActions(Qt::DropActions *supportedActions, Qt::DropAction *defaultAction)
+{
+    if (!isWayLand() || !keyCtrlIsPressed() || !supportedActions->testFlag(Qt::CopyAction))
+        return;
+
+    *supportedActions = Qt::CopyAction;
+    if (defaultAction)
+        *defaultAction = Qt::CopyAction;
+}
+
 QScreen *DFMBASE_NAMESPACE::WindowUtils::cursorScreen()
 {
     QScreen *cursorScreen = nullptr;

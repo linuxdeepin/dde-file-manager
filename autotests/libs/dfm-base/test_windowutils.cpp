@@ -137,3 +137,63 @@ TEST(WindowUtilsTest, ActivateWindowClearsMinimizedStateOffWayland)
     if (!sessionType.isEmpty())
         qputenv("XDG_SESSION_TYPE", sessionType);
 }
+
+TEST(WindowUtilsTest, AdjustDragActionsNoopWhenNotWayland)
+{
+    Qt::DropActions supported = Qt::CopyAction | Qt::MoveAction;
+    Qt::DropAction def = Qt::MoveAction;
+
+    WindowUtils::adjustDragActions(&supported, &def);
+
+    EXPECT_TRUE(supported.testFlag(Qt::CopyAction));
+    EXPECT_TRUE(supported.testFlag(Qt::MoveAction));
+    EXPECT_EQ(def, Qt::MoveAction);
+}
+
+TEST(WindowUtilsTest, AdjustDragActionsNoopWhenCopyNotAvailable)
+{
+    Qt::DropActions supported = Qt::MoveAction;
+    Qt::DropAction def = Qt::MoveAction;
+
+    WindowUtils::adjustDragActions(&supported, &def);
+
+    EXPECT_EQ(supported, Qt::MoveAction);
+    EXPECT_EQ(def, Qt::MoveAction);
+}
+
+TEST(WindowUtilsTest, AdjustDragActionsNullDefaultActionNoCrash)
+{
+    Qt::DropActions supported = Qt::CopyAction | Qt::MoveAction;
+
+    WindowUtils::adjustDragActions(&supported, nullptr);
+
+    EXPECT_TRUE(supported.testFlag(Qt::CopyAction));
+    EXPECT_TRUE(supported.testFlag(Qt::MoveAction));
+}
+
+TEST(WindowUtilsTest, AdjustDragActionsWaylandEnvButNoCtrlIsNoop)
+{
+    const QByteArray waylandDisplay = qgetenv("WAYLAND_DISPLAY");
+    const QByteArray sessionType = qgetenv("XDG_SESSION_TYPE");
+    qputenv("WAYLAND_DISPLAY", "wayland-0");
+    qputenv("XDG_SESSION_TYPE", "wayland");
+
+    Qt::DropActions supported = Qt::CopyAction | Qt::MoveAction;
+    Qt::DropAction def = Qt::MoveAction;
+
+    WindowUtils::adjustDragActions(&supported, &def);
+
+    EXPECT_FALSE(WindowUtils::keyCtrlIsPressed());
+    EXPECT_TRUE(supported.testFlag(Qt::CopyAction));
+    EXPECT_TRUE(supported.testFlag(Qt::MoveAction));
+    EXPECT_EQ(def, Qt::MoveAction);
+
+    if (!waylandDisplay.isEmpty())
+        qputenv("WAYLAND_DISPLAY", waylandDisplay);
+    else
+        qunsetenv("WAYLAND_DISPLAY");
+    if (!sessionType.isEmpty())
+        qputenv("XDG_SESSION_TYPE", sessionType);
+    else
+        qunsetenv("XDG_SESSION_TYPE");
+}
