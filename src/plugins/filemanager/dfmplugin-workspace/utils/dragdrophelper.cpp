@@ -412,6 +412,7 @@ void DragDropHelper::handleDropEvent(QDropEvent *event, bool *fall)
         if (WindowUtils::keyAltIsPressed()) {
             defaultAction = Qt::MoveAction;
         } else if (!WindowUtils::keyCtrlIsPressed()
+                   && event->possibleActions().testFlag(Qt::MoveAction)   // source may offer copy exclusively
                    && FileUtils::isSameDevice(currentDragUrls.first(),
                                               info->canAttributes(CanableInfoType::kCanRedirectionFileUrl)
                                                       ? info->urlOf(UrlInfoType::kRedirectedFileUrl)

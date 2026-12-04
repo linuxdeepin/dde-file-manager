@@ -216,7 +216,8 @@ void DragDropOper::preproccessDropEvent(QDropEvent *event, const QList<QUrl> &ur
             defaultAction = Qt::MoveAction;
             fmDebug() << "Alt key pressed - using MoveAction";
         } else if (!isCtrlPressed()) {
-            if (FileUtils::isSameDevice(targetFileUrl, from)) {
+            // source may offer copy exclusively, e.g. Ctrl held on Wayland
+            if (FileUtils::isSameDevice(targetFileUrl, from) && event->possibleActions().testFlag(Qt::MoveAction)) {
                 defaultAction = Qt::MoveAction;
                 fmDebug() << "Same device detected - using MoveAction";
             }
