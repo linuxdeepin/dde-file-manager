@@ -298,14 +298,61 @@ TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_validFilePathCharacters_Valid)
     EXPECT_TRUE(result);
 }
 
-TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_validFilePathCharacters_TooLong)
+TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_validFilePathCharacters_LongPathAccepted)
 {
     JolietCheckStrategy strategy(testPath);
 
-    // kMaxJolietFilePathSize is 800
+    // After commit 91a5b8f, validFilePathCharacters override was removed from
+    // JolietCheckStrategy so it falls through to the base class default (returns true).
+    // The burn engine enables joliet_long_paths which removes the path length restriction.
+    // Paths longer than the former 800-char limit should now be accepted.
     QString longPath = "/path/to/" + createLongString(850, 'a');   // > 800 characters
     bool result = strategy.validFilePathCharacters(longPath);
+    EXPECT_TRUE(result);
+}
+
+TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_validFilePathCharacters_VariousLengths)
+{
+    JolietCheckStrategy strategy(testPath);
+
+    // All path lengths should be accepted after removing the Joliet path length limit.
+    // The burn engine (joliet_long_paths) removes the Joliet path length restriction entirely.
+    int lengths[] = { 200, 800, 1000, 2000 };
+    for (int len : lengths) {
+        QString path = "/" + createLongString(len - 1, 'a');
+        bool result = strategy.validFilePathCharacters(path);
+        EXPECT_TRUE(result) << "Path length " << len << " should be accepted";
+    }
+}
+
+TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_validFilePathCharacters_EmptyPath)
+{
+    JolietCheckStrategy strategy(testPath);
+
+    // Empty path should be accepted (base class default returns true).
+    bool result = strategy.validFilePathCharacters("");
+    EXPECT_TRUE(result);
+}
+
+TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_validFileNameCharacters_StillEnforced)
+{
+    JolietCheckStrategy strategy(testPath);
+
+    // Filename length check (103 chars + NAME_MAX 255 bytes) is preserved.
+    // Files with names exceeding 103 characters should still be rejected.
+    QString longName = createLongString(110, 'a') + ".txt";   // > 103 characters
+    bool result = strategy.validFileNameCharacters(longName);
     EXPECT_FALSE(result);
+}
+
+TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_validFileNameCharacters_AtBoundary)
+{
+    JolietCheckStrategy strategy(testPath);
+
+    // Filename at exactly 103 characters should be accepted (<= kMaxJolietFileNameSize).
+    QString boundaryName = createLongString(103, 'a');
+    bool result = strategy.validFileNameCharacters(boundaryName);
+    EXPECT_TRUE(result);
 }
 
 TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_check_ValidFiles)
