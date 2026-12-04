@@ -20,21 +20,59 @@
 DAEMONPTAG_USE_NAMESPACE
 DFMBASE_USE_NAMESPACE
 
+namespace {
+// 进程级临时目录，由 EarlyInit 环境在所有套件前创建并持有
+std::unique_ptr<QTemporaryDir> g_tagDbTempDir;
+}   // namespace
+
+// TagDbHandler 是进程级单例：若首个构造发生在非受控环境（同二进制中
+// TestTagDBusWorker 的 QThread::currentThread()==nullptr stub 存续期间调用了
+// launchService），单例会绑定真实用户配置路径，且建表因跨线程 QSql 误用
+// （"requested database does not belong to the calling thread"）全部失败，
+// 留下一个空库毒化整个进程——后续 fixture 的 StandardPaths stub 无法再改写
+// 绑定路径，真实 DB 集成用例全部失败。这里在所有套件运行前抢先在受控环境
+// 下构造单例：绑定临时目录，且在主线程干净环境下完成建表。
+class TagDbHandlerEarlyInit : public testing::Environment
+{
+public:
+    void SetUp() override
+    {
+        g_tagDbTempDir.reset(new QTemporaryDir);
+        if (!g_tagDbTempDir->isValid())
+            return;
+
+        stub_ext::StubExt earlyStub;
+        earlyStub.set_lamda(static_cast<QString (*)(StandardPaths::StandardLocation)>(&StandardPaths::location),
+                            [](StandardPaths::StandardLocation type) -> QString {
+            if (type == StandardPaths::kApplicationConfigPath)
+                return g_tagDbTempDir->path();
+            return QString("/tmp/test");
+        });
+        (void)TagDbHandler::instance();
+    }
+};
+
+namespace {
+const int g_registerTagDbHandlerEarlyInit = [] {
+    testing::AddGlobalTestEnvironment(new TagDbHandlerEarlyInit);
+    return 0;
+}();
+}   // namespace
+
 class TagDBHandlerImpl : public testing::Test
 {
 public:
     void SetUp() override
     {
-        if (!tempDir) {
-            tempDir.reset(new QTemporaryDir);
-            ASSERT_TRUE(tempDir->isValid());
-        }
+        if (!g_tagDbTempDir)
+            g_tagDbTempDir.reset(new QTemporaryDir);
+        ASSERT_TRUE(g_tagDbTempDir->isValid());
 
         stub.set_lamda(static_cast<QString (*)(StandardPaths::StandardLocation)>(&StandardPaths::location),
-                       [this](StandardPaths::StandardLocation type) -> QString {
+                       [](StandardPaths::StandardLocation type) -> QString {
             __DBG_STUB_INVOKE__
             if (type == StandardPaths::kApplicationConfigPath)
-                return tempDir->path();
+                return g_tagDbTempDir->path();
             return QString("/tmp/test");
         });
 
@@ -67,10 +105,7 @@ protected:
 
     TagDbHandler *handler = nullptr;
     stub_ext::StubExt stub;
-    static std::unique_ptr<QTemporaryDir> tempDir;
 };
-
-std::unique_ptr<QTemporaryDir> TagDBHandlerImpl::tempDir;
 
 TEST_F(TagDBHandlerImpl, Instance_ReturnsSameSingleton)
 {
@@ -96,7 +131,9 @@ TEST_F(TagDBHandlerImpl, AddTagProperty_ValidData_InsertsTagsAndEmitsSignal)
     QSignalSpy spy(handler, &TagDbHandler::newTagsAdded);
     EXPECT_TRUE(handler->addTagProperty(data));
 
-    EXPECT_EQ(spy.count(), 1);
+    // ASSERT 守护：信号数不符时直接结束用例，避免 QList::at 越界断言把整个
+    // 测试二进制拖崩（exit 134，同进程后续套件全部丢失）
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.at(0).at(0).toMap(), data);
 
     QVariantMap tags = handler->getAllTags();
@@ -121,7 +158,7 @@ TEST_F(TagDBHandlerImpl, AddTagProperty_DuplicateTag_SkipsInsertButStillEmitsSig
 
     QSignalSpy spy(handler, &TagDbHandler::newTagsAdded);
     EXPECT_TRUE(handler->addTagProperty(data));
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.at(0).at(0).toMap(), data);
 
     EXPECT_EQ(handler->getAllTags().size(), 1);
@@ -159,7 +196,7 @@ TEST_F(TagDBHandlerImpl, AddTagsForFiles_ValidData_TagsFilesAndEmitsSignal)
 
     QSignalSpy spy(handler, &TagDbHandler::filesWereTagged);
     EXPECT_TRUE(handler->addTagsForFiles(fileData));
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.at(0).at(0).toMap(), fileData);
 
     QVariantMap result = handler->getTagsByUrls({ "/test/file1", "/test/file2" });
