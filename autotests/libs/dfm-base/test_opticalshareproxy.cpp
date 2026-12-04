@@ -23,6 +23,8 @@
 #include <QObject>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDeadlineTimer>
+#include <QTest>
 
 using namespace dfmbase;
 
@@ -302,9 +304,13 @@ TEST(OpticalShareProxyTest, AsyncRefreshWatcherFinishesAndResetsReentryFlag)
     EXPECT_TRUE(proxy.asyncRefreshRunning);
     EXPECT_EQ(refreshCalls, 1);
 
-    QEventLoop loop;
-    QTimer::singleShot(2000, &loop, &QEventLoop::quit);
-    loop.exec();
+    // fromCompletedCall 的 finished 以排队信号派发，事件循环一两轮即可送达。
+    // 不再固定挂 2s 真实总线窗口：全量跑时节点会话上的真实 DBus 流量会在
+    // 长窗口内击中已连真实总线的单例（CI 实测段错误）。有界等待拿到
+    // finished（标志复位）即退出，仅保留派发所需的毫秒级事件窗口。
+    QDeadlineTimer deadline(2000);
+    while (proxy.asyncRefreshRunning && !deadline.hasExpired())
+        QTest::qWait(20);
 
     // finished 已发出（应答带参），防重入标志复位，下次服务上线可再次刷新
     EXPECT_FALSE(proxy.asyncRefreshRunning);
@@ -335,9 +341,10 @@ TEST(OpticalShareProxyTest, AsyncRefreshIsReentrant)
     proxy.onServiceRegisteredAsync(QStringLiteral("org.deepin.Filemanager.Daemon"));
     EXPECT_EQ(asyncCalls, 1);
 
-    QEventLoop loop;
-    QTimer::singleShot(2000, &loop, &QEventLoop::quit);
-    loop.exec();
+    // 同上：有界等待取代固定 2s 真实总线窗口，标志复位即退出
+    QDeadlineTimer deadline(2000);
+    while (proxy.asyncRefreshRunning && !deadline.hasExpired())
+        QTest::qWait(20);
     EXPECT_EQ(asyncCalls, 1);
     EXPECT_FALSE(proxy.asyncRefreshRunning);
 }
