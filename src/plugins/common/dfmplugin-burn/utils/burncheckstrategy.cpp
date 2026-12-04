@@ -17,7 +17,6 @@ static constexpr int kMaxCommontFilePathBytes { 1024 };
 static constexpr int kMaxISO9660FileNameSize { 32 };
 
 static constexpr int kMaxJolietFileNameSize { 103 };
-static constexpr int kMaxJolietFilePathSize { 800 };
 
 BurnCheckStrategy::BurnCheckStrategy(const QString &path, QObject *parent)
     : QObject(parent), currentStagePath(path)
@@ -201,10 +200,6 @@ bool JolietCheckStrategy::validFileNameCharacters(const QString &fileName)
     return fileName.size() <= kMaxJolietFileNameSize && fileName.toUtf8().size() <= NAME_MAX;
 }
 
-bool JolietCheckStrategy::validFilePathCharacters(const QString &filePath)
-{
-    return filePath.size() <= kMaxJolietFilePathSize;
-}
 
 /*!
  * \brief 文件名255字节，最大目录深度（含文件名）为1023字节，且最大目录深度为8

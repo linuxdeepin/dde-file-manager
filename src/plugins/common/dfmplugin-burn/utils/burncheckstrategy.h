@@ -62,7 +62,6 @@ public:
 
 protected:
     bool validFileNameCharacters(const QString &fileName) override;
-    bool validFilePathCharacters(const QString &filePath) override;
 };
 
 class RockRidgeCheckStrategy final : public BurnCheckStrategy
