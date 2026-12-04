@@ -160,7 +160,7 @@ bool DragDropHelper::dragMove(QDragMoveEvent *event)
         // copy action must origin file can copy
         const QUrl &targetUrl = hoverFileInfo->urlOf(UrlInfoType::kUrl);
         FileInfoPointer info = InfoFactory::create<FileInfo>(url);
-        if (event->dropAction() == Qt::DropAction::CopyAction && info->exists() && !info->canAttributes(CanableInfoType::kCanMoveOrCopy)) {
+        if (info && event->dropAction() == Qt::DropAction::CopyAction && info->exists() && !info->canAttributes(CanableInfoType::kCanMoveOrCopy)) {
             fmDebug() << "Copy operation not allowed for URL:" << url.toString();
             view->setViewSelectState(false);
             event->ignore();
