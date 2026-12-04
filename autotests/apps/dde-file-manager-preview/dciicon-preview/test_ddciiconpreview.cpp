@@ -956,7 +956,9 @@ TEST_F(UT_DDciIconPreviewInitialized, BackgroundColorCombo_SelectPresetColors_Up
 {
     QComboBox *backgroundCombo = nullptr;
     for (QComboBox *combo : preview->controlWidget->findChildren<QComboBox *>()) {
-        if (combo->objectName().isEmpty() && combo->count() == 4)
+        // 0af4fb61b 为控件设置了 objectName（AT-SPI 无障碍命名），
+        // 空名匹配随之失效；改为按稳定 objectName 定位。
+        if (combo->objectName() == QLatin1String("BackgroundColorComboBox"))
             backgroundCombo = combo;
     }
     ASSERT_NE(backgroundCombo, nullptr);
@@ -975,7 +977,7 @@ TEST_F(UT_DDciIconPreviewInitialized, BackgroundColorCombo_CustomColorApplied_Up
 {
     QComboBox *backgroundCombo = nullptr;
     for (QComboBox *combo : preview->controlWidget->findChildren<QComboBox *>()) {
-        if (combo->objectName().isEmpty() && combo->count() == 4)
+        if (combo->objectName() == QLatin1String("BackgroundColorComboBox"))
             backgroundCombo = combo;
     }
     ASSERT_NE(backgroundCombo, nullptr);
@@ -983,7 +985,7 @@ TEST_F(UT_DDciIconPreviewInitialized, BackgroundColorCombo_CustomColorApplied_Up
 
     QLineEdit *customBackgroundEdit = nullptr;
     for (QLineEdit *edit : preview->controlWidget->findChildren<QLineEdit *>()) {
-        if (edit->objectName().isEmpty())
+        if (edit->objectName() == QLatin1String("CustomBackgroundColorEdit"))
             customBackgroundEdit = edit;
     }
     ASSERT_NE(customBackgroundEdit, nullptr);
