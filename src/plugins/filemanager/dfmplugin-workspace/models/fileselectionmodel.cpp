@@ -26,6 +26,14 @@ void FileSelectionModel::setModel(QAbstractItemModel *model)
     if (auto *oldModel = this->model()) {
         disconnect(oldModel, &QAbstractItemModel::rowsAboutToBeRemoved,
                    this, &FileSelectionModel::onRowsAboutToBeRemoved);
+        disconnect(oldModel, &QAbstractItemModel::rowsInserted,
+                   this, &FileSelectionModel::invalidateSelectedListCache);
+        disconnect(oldModel, &QAbstractItemModel::rowsAboutToBeMoved,
+                   this, &FileSelectionModel::invalidateSelectedListCache);
+        disconnect(oldModel, &QAbstractItemModel::layoutChanged,
+                   this, &FileSelectionModel::invalidateSelectedListCache);
+        disconnect(oldModel, &QAbstractItemModel::modelReset,
+                   this, &FileSelectionModel::invalidateSelectedListCache);
     }
 
     QItemSelectionModel::setModel(model);
@@ -38,6 +46,17 @@ void FileSelectionModel::connectModel(QAbstractItemModel *model)
     if (model) {
         connect(model, &QAbstractItemModel::rowsAboutToBeRemoved,
                 this, &FileSelectionModel::onRowsAboutToBeRemoved);
+        // selectedList 缓存的是普通 QModelIndex（不含行号重映射能力），任何结构性变更后
+        // 都会指向旧行，与视觉选中（isSelected 走持久索引）不一致，导致快捷键作用于错误文件。
+        // 清空缓存即可，first/lastSelectedIndex 与 selection 均为持久索引，自动重映射
+        connect(model, &QAbstractItemModel::rowsInserted,
+                this, &FileSelectionModel::invalidateSelectedListCache);
+        connect(model, &QAbstractItemModel::rowsAboutToBeMoved,
+                this, &FileSelectionModel::invalidateSelectedListCache);
+        connect(model, &QAbstractItemModel::layoutChanged,
+                this, &FileSelectionModel::invalidateSelectedListCache);
+        connect(model, &QAbstractItemModel::modelReset,
+                this, &FileSelectionModel::invalidateSelectedListCache);
     }
 }
 
@@ -189,4 +208,11 @@ void FileSelectionModel::onRowsAboutToBeRemoved(const QModelIndex &parent, int f
     d->firstSelectedIndex = QPersistentModelIndex();
     d->lastSelectedIndex = QPersistentModelIndex();
     d->currentCommand = QItemSelectionModel::SelectionFlags();
+}
+
+// 行插入/移动、布局变化、模型重置后行号映射失效，仅丢弃普通索引缓存；
+// 持久索引（selection/first/last）由 QItemSelectionModel 自行重映射
+void FileSelectionModel::invalidateSelectedListCache()
+{
+    d->selectedList.clear();
 }
