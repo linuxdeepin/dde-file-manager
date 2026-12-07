@@ -225,12 +225,11 @@ private:
     void fallbackRenameChildren(const QUrl &oldUrl, const QUrl &newUrl);
     // rename 收尾：非分组（普通/树形）平铺重排
     void finalizeRenameInFlat(const QUrl &parentUrl, const QUrl &oldUrl, const QUrl &newUrl, int oldIdx);
-    // rename 收尾：分组模式组内重排 / 跨组搬迁（行号一律为含组头的模型行）
-    void finalizeRenameInGroup(const QUrl &oldUrl, const QUrl &newUrl,
+    // rename 收尾：分组模式组内重排 / 跨组搬迁（行号一律为含组头的模型行，
+    // 组内定位按 visibleChildren 平铺顺序，兼容树形展开子项造成的非单调组列表）
+    void finalizeRenameInGroup(const QUrl &parentUrl, const QUrl &oldUrl, const QUrl &newUrl,
                                const QString &oldKey, const QString &newKey,
                                const FileItemDataPointer &newItem);
-    // finalizeRenameInGroup 公共子步骤：按当前排序角色在组内二分定位插入（kItemDisplayRole 用 fallbackPos）
-    void insertIntoGroupSorted(FileGroupData *group, const FileItemDataPointer &item, int fallbackPos);
     // rename 分组守卫：组键计算 + 组头增减/折叠/截断判定，通过时输出新旧组键（rekey 前调用，fallback 需旧状态完整）
     bool groupingGuardAllows(const QUrl &oldUrl, const QUrl &newUrl, const QUrl &parentUrl,
                              const FileInfoPointer &newInfo, const SortInfoPointer &sortInfo,
