@@ -663,9 +663,12 @@ void FileSortWorker::handleWatcherRenameChildren(const QUrl &oldUrl, const QUrl 
         return;
     }
 
-    // 树视图已展开目录 rename：子孙 URL 键与 depthMap 重建，结构性受限 → fallback
+    // 树视图已展开目录 rename：子孙 URL 键与 depthMap 重建，结构性受限 → fallback；
+    // children 以 oldUrl 为父键的子表存在同样说明目录处于展开态（收起时 removeSubDir
+    // 已清键），一并兜住，使直通不依赖“收起必清理”的隐含约定
     if (istree
             && (visibleTreeChildren.contains(oldUrl)
+                || children.contains(oldUrl)
                 || oldItem->data(Global::ItemRoles::kItemTreeViewExpandedRole).toBool())) {
         fallbackRenameChildren(oldUrl, newUrl);
         return;

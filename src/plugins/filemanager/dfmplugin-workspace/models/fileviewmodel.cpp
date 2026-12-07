@@ -1197,6 +1197,12 @@ void FileViewModel::onMove(int first, int count, int destinationChild)
     if (!beginMoveRows(rootIndex(), first, first + count - 1, rootIndex(), dstChild)) {
         fmWarning() << "Invalid move rows: first =" << first << "count =" << count
                     << "destination =" << destinationChild;
+        // 正常发射点（rename 平移，count=1 且目标行≠当前行）换算后必然落在
+        // beginMoveRows 的合法域内，拒绝属防御分支；一旦走到说明 worker 侧顺序
+        // 已变而模型无信号，持久索引会忠实跟在旧行号上指到邻居文件。用 reset
+        // 兜底而非手动重映射：语义绝对正确，无需按块移动算术，代价是列表重建。
+        beginResetModel();
+        endResetModel();
         return;
     }
     endMoveRows();
