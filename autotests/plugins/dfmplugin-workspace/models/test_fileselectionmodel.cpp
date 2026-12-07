@@ -130,3 +130,65 @@ TEST_F(FileSelectionModelTest, BUG326753_Select_ClearAndSelect_TracksRange)
     sel2.select(model.index(1, 0), model.index(1, 0));
     EXPECT_NO_THROW(selectionModel->select(sel2, QItemSelectionModel::Select));
 }
+
+// 回归：rename 原位 moveRows 后 selectedList 缓存必须失效，selectedIndexes 返回移动后的行
+// 否则视图上选中的是 A、快捷键操作的却是原行号上的 B（BUG-384321 后续报告）
+TEST_F(FileSelectionModelTest, RowsMoved_InvalidatesSelectedListCache)
+{
+    QStandardItemModel model;
+    for (int i = 0; i < 4; ++i) {
+        auto *item = new QStandardItem(QString("row%1").arg(i));
+        item->setEditable(false);
+        model.appendRow(item);
+    }
+
+    FileSelectionModel selection(&model);
+    const auto flags = QItemSelectionModel::Current | QItemSelectionModel::Rows
+            | QItemSelectionModel::ClearAndSelect;
+
+    QItemSelection selection1;
+    selection1.select(model.index(2, 0), model.index(2, 0));
+    selection.select(selection1, flags);
+
+    // 触发缓存填充（selectedList = [row2]）
+    ASSERT_EQ(selection.selectedIndexes().count(), 1);
+    ASSERT_EQ(selection.selectedIndexes().first().row(), 2);
+
+    // 模型把第 2 行移动到第 3 行（等价 beginMoveRows(row2 -> row3)）
+    ASSERT_TRUE(model.beginMoveRows(QModelIndex(), 2, 2, QModelIndex(), 4));
+    model.endMoveRows();
+
+    // 持久索引跟随移动：视觉选中为 row3
+    const QModelIndexList after = selection.selectedIndexes();
+    ASSERT_EQ(after.count(), 1);
+    EXPECT_EQ(after.first().row(), 3);
+}
+
+// 同类根因：选中行之前插入新行后，selectedIndexes 缓存同样必须失效
+TEST_F(FileSelectionModelTest, RowsInserted_InvalidatesSelectedListCache)
+{
+    QStandardItemModel model;
+    for (int i = 0; i < 3; ++i) {
+        auto *item = new QStandardItem(QString("row%1").arg(i));
+        item->setEditable(false);
+        model.appendRow(item);
+    }
+
+    FileSelectionModel selection(&model);
+    const auto flags = QItemSelectionModel::Current | QItemSelectionModel::Rows
+            | QItemSelectionModel::ClearAndSelect;
+
+    QItemSelection sel;
+    sel.select(model.index(1, 0), model.index(1, 0));
+    selection.select(sel, flags);
+    ASSERT_EQ(selection.selectedIndexes().count(), 1);
+    ASSERT_EQ(selection.selectedIndexes().first().row(), 1);
+
+    // 在选中行之前插入一行（QStandardItemModel::insertRow 内部自带 begin/endInsertRows）
+    model.insertRow(0, new QStandardItem("inserted"));
+
+    const QModelIndexList after = selection.selectedIndexes();
+    ASSERT_EQ(after.count(), 1);
+    EXPECT_EQ(after.first().row(), 2);
+    EXPECT_EQ(after.first().data().toString(), QString("row1"));
+}
