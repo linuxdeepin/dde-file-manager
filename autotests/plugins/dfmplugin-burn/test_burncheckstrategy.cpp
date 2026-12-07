@@ -298,14 +298,16 @@ TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_validFilePathCharacters_Valid)
     EXPECT_TRUE(result);
 }
 
-TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_validFilePathCharacters_TooLong)
+TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_validFilePathCharacters_LongPathAllowed)
 {
     JolietCheckStrategy strategy(testPath);
 
-    // kMaxJolietFilePathSize is 800
-    QString longPath = "/path/to/" + createLongString(850, 'a');   // > 800 characters
+    // 91a5b8f7a 移除了 800 字符路径长度预检查（刻录引擎已启用
+    // joliet_long_paths，该限制不对应任何实际约束），超长路径不再被
+    // 预检拒绝，交由刻录引擎处理；文件名长度检查仍保留。
+    QString longPath = "/path/to/" + createLongString(850, 'a');
     bool result = strategy.validFilePathCharacters(longPath);
-    EXPECT_FALSE(result);
+    EXPECT_TRUE(result);
 }
 
 TEST_F(UT_BurnCheckStrategy, JolietCheckStrategy_check_ValidFiles)
