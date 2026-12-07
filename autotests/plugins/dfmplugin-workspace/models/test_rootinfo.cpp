@@ -680,6 +680,51 @@ TEST_F(RootInfoTest, Watcher_HiddenFile_EmitsWatcherUpdateHideFile)
     EXPECT_GE(count2, 1);
 }
 
+// PMS:BUG-384321 同目录 rename 直通分支的 .hidden 卷入场景必须发 watcherUpdateHideFile：
+// 改走（旧列表作废，全目录取消隐藏）与改名进来（新列表生效，兄弟文件须打隐藏标记）
+TEST_F(RootInfoTest, Watcher_HiddenFileRenamedAway_EmitsWatcherUpdateHideFile)
+{
+    createRootInfo();
+    createFile(".hidden", "secret.txt\n");
+    createFile("secret.txt");
+
+    QSignalSpy finishSpy(rootInfo, &RootInfo::traversalFinished);
+    doTraversal("key1");
+    waitForSignal(finishSpy, 10000);
+
+    QTest::qWait(500);
+    ASSERT_FALSE(rootInfo->watcher.isNull());
+
+    QSignalSpy hideSpy(rootInfo, &RootInfo::watcherUpdateHideFile);
+    QSignalSpy renamedSpy(rootInfo, &RootInfo::watcherRenameFile);
+
+    QFile::rename(testDir->path() + "/.hidden", testDir->path() + "/.hidden.bak");
+
+    ASSERT_TRUE(renamedSpy.wait(10000));
+    ASSERT_GE(hideSpy.count(), 1);
+}
+
+TEST_F(RootInfoTest, Watcher_RenamedIntoHiddenFile_EmitsWatcherUpdateHideFile)
+{
+    createRootInfo();
+    createFile("notes.txt");
+
+    QSignalSpy finishSpy(rootInfo, &RootInfo::traversalFinished);
+    doTraversal("key1");
+    waitForSignal(finishSpy, 10000);
+
+    QTest::qWait(500);
+    ASSERT_FALSE(rootInfo->watcher.isNull());
+
+    QSignalSpy hideSpy(rootInfo, &RootInfo::watcherUpdateHideFile);
+    QSignalSpy renamedSpy(rootInfo, &RootInfo::watcherRenameFile);
+
+    QFile::rename(testDir->path() + "/notes.txt", testDir->path() + "/.hidden");
+
+    ASSERT_TRUE(renamedSpy.wait(10000));
+    ASSERT_GE(hideSpy.count(), 1);
+}
+
 // ===== PMS sev-2 regression tests (appended) =====
 // PMS:320213 checkKeyOnly 异常路径：空线程表/清理后调用不崩溃且键唯一性判断正确
 TEST_F(RootInfoTest, BUG320213_CheckKeyOnly_EdgePaths_NoCrash)
