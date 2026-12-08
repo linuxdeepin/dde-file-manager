@@ -331,6 +331,33 @@ TEST_F(UT_SidebarView, SetCurrentUrl_InvalidUrl)
     EXPECT_TRUE(true);
 }
 
+TEST_F(UT_SidebarView, SetCurrentUrl_CurrentRowRemoved_NoDanglingIndex)
+{
+    // Regression for coredump 3745: setCurrentUrl() cached a plain QModelIndex in
+    // SideBarViewPrivate::current. When the item's row was removed (device
+    // unplugged/unmounted), QStandardItemModel destroyed the QStandardItem but the
+    // cached index kept a dangling internalPointer(), so the next setCurrentUrl()
+    // dereferenced freed memory inside QStandardItemModel::data(). Switching the
+    // cache to QPersistentModelIndex makes it invalidate itself on row removal.
+    stub.set_lamda(&QAbstractItemView::clearSelection, [](QAbstractItemView *) {
+        __DBG_STUB_INVOKE__
+    });
+
+    const QUrl url("test/url3");
+    view->setCurrentUrl(url);
+    ASSERT_TRUE(view->previousIndex().isValid());
+
+    // Removing the group row destroys item1 (the current item) and item2.
+    static_cast<QStandardItemModel *>(model)->removeRow(0);
+
+    // A persistent index must have gone invalid; a plain QModelIndex would still
+    // report isValid() == true while pointing at freed memory.
+    EXPECT_FALSE(view->previousIndex().isValid());
+
+    // Must not touch the dangling index when the URL is gone.
+    view->setCurrentUrl(QUrl("test/url4"));
+}
+
 TEST_F(UT_SidebarView, SetCurrentUrl_CollapsedGroup)
 {
     QUrl testUrl("test/url3");

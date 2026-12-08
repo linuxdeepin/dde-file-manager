@@ -1167,8 +1167,13 @@ void SideBarView::setCurrentUrl(const QUrl &url)
     if (!UniversalUtils::urlEquals(previousUrl, url))
         viewport()->update();   // refresh URL-based highlight for all visible items immediately
 
-    bool urlNotChanged = UniversalUtils::urlEquals(d->current.data(SideBarItem::kItemUrlRole).toUrl(), url);
-    const QModelIndex &index = urlNotChanged ? d->current : findItemIndex(url);
+    // d->current is a persistent index: it becomes invalid automatically once its row
+    // is removed. Land it into a QModelIndex and validate before touching it, otherwise
+    // QStandardItemModel::data() would dereference a dangling internalPointer().
+    const QModelIndex currentIndex = static_cast<QModelIndex>(d->current);
+    const bool urlNotChanged = currentIndex.isValid()
+            && UniversalUtils::urlEquals(currentIndex.data(SideBarItem::kItemUrlRole).toUrl(), url);
+    const QModelIndex index = urlNotChanged ? currentIndex : findItemIndex(url);
 
     if (!index.isValid()) {
         const QModelIndex &checkIndex = findItemIndex(url);
@@ -1263,8 +1268,12 @@ bool SideBarView::isCurrentUrlHighlightIndex(const QModelIndex &index) const
     if (matches.size() <= 1)
         return true;
 
-    if (matches.contains(d->current) && matchesCurrentUrl(d->current))
-        return index == d->current;
+    // d->current may have gone invalid when its row was removed; compare it as a plain
+    // QModelIndex so an invalid persistent index never reaches the model.
+    const QModelIndex persistentCurrent = static_cast<QModelIndex>(d->current);
+    if (persistentCurrent.isValid() && matches.contains(persistentCurrent)
+            && matchesCurrentUrl(persistentCurrent))
+        return index == persistentCurrent;
 
     const QModelIndex viewCurrent = currentIndex();
     if (matches.contains(viewCurrent) && matchesCurrentUrl(viewCurrent))
@@ -1310,7 +1319,7 @@ QVariantMap SideBarView::groupExpandState() const
 
 QModelIndex SideBarView::previousIndex() const
 {
-    return d->previous;
+    return static_cast<QModelIndex>(d->previous);
 }
 
 void SideBarView::setPreviousIndex(const QModelIndex &index)

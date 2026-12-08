@@ -34,8 +34,12 @@ class SideBarViewPrivate : public QObject
     SideBarView *const q;
     int previousRowCount { 0 };
     QPoint dropPos;
-    QModelIndex previous;
-    QModelIndex current;
+    // Persistent indexes: becoming invalid automatically when the referenced row is
+    // removed (device unplugged/unmounted, bookmark deleted). A plain QModelIndex
+    // would keep a dangling internalPointer() that QStandardItemModel::data()
+    // dereferences in setCurrentUrl() (coredump 3745, SIGSEGV).
+    QPersistentModelIndex previous;
+    QPersistentModelIndex current;
     QPersistentModelIndex currentHoverIndex;
     bool isItemDragged = false;
     bool isRenderingDragPreview = false;
