@@ -1,3 +1,19 @@
+dde-file-manager (6.6.14) unstable; urgency=medium
+
+  * fix: centre the task dialog on screen on Treeland
+  * fix: centre the shred progress dialog on screen on Treeland
+  * fix: report the real failing path when shredding partially fails
+  * fix: decide the shred outcome without parsing localised text
+  * fix: fix lambda capture compile error in AT-SPI accessible names
+  * fix: remove incorrect Joliet path length pre-check limit
+  * fix: force copy action on Ctrl+drag in Wayland cross-process DnD
+  * fix: prevent sidebar use-after-free when its row is removed
+  * fix: add AT-SPI accessible names for full coverage in dde-file-manager
+  * test: fix UT crash and abort in dfm-base and tag suites
+  * test: match renamed combos in ddciicon preview tests
+
+ -- Zhang Sheng <zhangsheng@uniontech.com>  Tue, 08 Dec 2026 20:12:38 +0800
+
 dde-file-manager (6.6.13) unstable; urgency=medium
 
   * chore: Update version to 6.6.13
