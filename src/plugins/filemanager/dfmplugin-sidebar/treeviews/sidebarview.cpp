@@ -1167,7 +1167,8 @@ void SideBarView::setCurrentUrl(const QUrl &url)
     if (!UniversalUtils::urlEquals(previousUrl, url))
         viewport()->update();   // refresh URL-based highlight for all visible items immediately
 
-    bool urlNotChanged = UniversalUtils::urlEquals(d->current.data(SideBarItem::kItemUrlRole).toUrl(), url);
+    bool urlNotChanged = d->current.isValid()
+        && UniversalUtils::urlEquals(d->current.data(SideBarItem::kItemUrlRole).toUrl(), url);
     const QModelIndex &index = urlNotChanged ? d->current : findItemIndex(url);
 
     if (!index.isValid()) {

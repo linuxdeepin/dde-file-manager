@@ -34,8 +34,8 @@ class SideBarViewPrivate : public QObject
     SideBarView *const q;
     int previousRowCount { 0 };
     QPoint dropPos;
-    QModelIndex previous;
-    QModelIndex current;
+    QPersistentModelIndex previous;
+    QPersistentModelIndex current;
     QPersistentModelIndex currentHoverIndex;
     bool isItemDragged = false;
     bool isRenderingDragPreview = false;
