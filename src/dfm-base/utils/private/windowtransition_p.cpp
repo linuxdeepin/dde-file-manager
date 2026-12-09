@@ -223,7 +223,8 @@ public:
         delete m_shmBuffer;
         m_shmBuffer = new QtWaylandClient::QWaylandShmBuffer(display,
                                                              pixmap.size(),
-                                                             QImage::Format_ARGB32_Premultiplied);
+                                                             QImage::Format_ARGB32_Premultiplied,
+                                                             pixmap.devicePixelRatio());
         QImage *image = m_shmBuffer->image();
         image->fill(Qt::transparent);
         QPainter painter(image);
