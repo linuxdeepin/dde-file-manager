@@ -69,6 +69,13 @@ inline QStringList filemanagerAllPlugins()
     return result;
 }
 
+inline QStringList filedialogAllPlugins()
+{
+    QStringList result { filemanagerAllPlugins() };
+    result << "filedialog-core-plugin";
+    return result;
+}
+
 inline QStringList desktopCorePlugins()
 {
     QStringList result;

@@ -6,6 +6,7 @@
 #include "singleapplication.h"
 #include "commandparser.h"
 #include "dragmonitor.h"
+#include "safemode.h"
 
 #include "tools/upgrade/builtininterface.h"
 
@@ -191,6 +192,8 @@ static bool pluginsLoad()
 #endif
 
     qCInfo(logAppFileManager) << "pluginsLoad: Using plugins directories:" << pluginsDirs;
+    // 安全模式：读取插件崩溃黑名单并追加过滤条件（必须在 initialize 前）。
+    safemode::applyCrashBlacklist();
     DPF_NAMESPACE::LifeCycle::initialize({ kFmPluginInterface, kCommonPluginInterface }, pluginsDirs);
     DPF_NAMESPACE::LifeCycle::setBlackListFilter(blackListFilter);
     DPF_NAMESPACE::LifeCycle::registerQtVersionInsensitivePlugins(Plugins::Utils::filemanagerAllPlugins());
@@ -361,6 +364,7 @@ int main(int argc, char *argv[])
                                                            "trash, compression/decompression, file property "
                                                            "and other useful functions."));
     DPF_NAMESPACE::backtrace::installStackTraceHandler();
+    safemode::installCrashCounter();   // 注入崩溃计数写入到 framework signal handler
     autoReleaseMemory();
 
     CommandParser::instance().process();
