@@ -369,7 +369,10 @@ void showNotification(const QStringList &plugins)
 #ifdef QT_DBUS_LIB
     // Skip only when there is genuinely no daemon to deliver to; a user-session
     // daemon still reaches the notification center via the shared session bus.
-    auto registered = QDBusConnection::sessionBus().interface()->isServiceRegistered(
+    auto *iface = QDBusConnection::sessionBus().interface();
+    if (!iface)
+        return;   // no session bus (e.g. headless start)
+    auto registered = iface->isServiceRegistered(
         QStringLiteral("org.freedesktop.Notifications"));
     if (!registered.isValid() || !registered.value())
         return;
