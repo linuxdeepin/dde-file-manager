@@ -43,7 +43,7 @@ inline constexpr std::initializer_list<const char *> kCommon {
 inline constexpr std::initializer_list<const char *> kFileManager {
     "dfmplugin-trash", "dfmplugin-recent", "dfmplugin-avfsbrowser",
     "dfmplugin-search", "dfmplugin-myshares", "dfmplugin-vault",
-    "dfmplugin-disk-encrypt"
+    "dfmplugin-disk-encrypt", "dfmplugin-smartdirectory"
 };
 
 inline constexpr std::initializer_list<const char *> kDesktop {

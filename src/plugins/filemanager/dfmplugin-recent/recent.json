@@ -15,7 +15,7 @@
         "QuickAccessDisplay" : [{
             "MarkName" : "Recent",
             "Url" : "recent:///",
-            "DefaultIndex" : 0,
+            "DefaultIndex" : 1,
             "SidebarInfo" : {
                 "Name": "Recent",
                 "Icon": "document-open-recent-symbolic",
