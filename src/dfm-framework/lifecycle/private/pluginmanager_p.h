@@ -42,7 +42,7 @@ class PluginManagerPrivate : public QSharedData
     bool allPluginsInitialized { false };
     bool allPluginsStarted { false };
     std::function<bool(const QString &)> lazyPluginFilter;
-    std::function<bool(const QString &)> blackListFilter;
+    QList<std::function<bool(const QString &)>> blackListFilters;
 
 public:
     explicit PluginManagerPrivate(PluginManager *qq);

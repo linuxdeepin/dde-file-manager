@@ -21,6 +21,10 @@ add_library(${BIN_NAME} SHARED
 # Configure library using unified configuration function
 dfm_configure_framework_library(${BIN_NAME})
 
+# Install the crash handler for SIGABRT/SIGBUS/SIGINT in addition to SIGSEGV,
+# so crash counting/attribution hooks see all abnormal terminations.
+target_compile_definitions(${BIN_NAME} PRIVATE DPF_FULLSIG_STRACE_ENABLE)
+
 if (NOT VERSION)
     set(VERSION "1.0.0")
 endif()

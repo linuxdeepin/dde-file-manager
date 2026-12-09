@@ -218,9 +218,11 @@ bool PluginManagerPrivate::isBlackListed(const QString &name)
         return true;
     }
 
-    if (blackListFilter && blackListFilter(name)) {
-        qCDebug(logDPF) << "Black plugin(filter): " << name << "don't load!";
-        return true;
+    for (const auto &filter : blackListFilters) {
+        if (filter && filter(name)) {
+            qCDebug(logDPF) << "Black plugin(filter): " << name << "don't load!";
+            return true;
+        }
     }
 
     return false;

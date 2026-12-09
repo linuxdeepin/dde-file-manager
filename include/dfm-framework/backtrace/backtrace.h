@@ -55,6 +55,20 @@ void stackTraceHandler(int sig);
  * Safe to call multiple times (std::once_flag guarded).
  */
 void installStackTraceHandler();
+
+/*!
+ * \brief Generic crash hook.
+ *
+ * Invoked by the signal handler before printing the backtrace, so business
+ * code can run its own crash handling (e.g. crash counting / attribution).
+ *
+ * \note Called in signal context: the hook MUST be async-signal-safe and
+ * must not throw. Only crash signals handled by stackTraceHandler trigger it
+ * (SIGSEGV always; SIGINT/SIGBUS/SIGABRT with DPF_FULLSIG_STRACE_ENABLE).
+ * Pass nullptr to unregister.
+ */
+using CrashHook = void (*)(int);
+void setCrashHook(CrashHook hook);
 }   // namespace backtrace
 DPF_END_NAMESPACE
 #endif   // BACKTRACE_H
