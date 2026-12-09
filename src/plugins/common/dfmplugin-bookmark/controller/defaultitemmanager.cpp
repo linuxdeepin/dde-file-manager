@@ -83,7 +83,9 @@ void DefaultItemManager::initPreDefineItems()
 
             // parse Sidebar info
             QVariantMap properties;
-            Qt::ItemFlags flags { Qt::ItemIsSelectable | Qt::ItemIsEnabled | Qt::ItemNeverHasChildren };
+            // Drag-enabled: quick access items are ordered by the bookmark config
+            // (QuickAccess "Items" list), so they must participate in sidebar drag-sort.
+            Qt::ItemFlags flags { Qt::ItemIsSelectable | Qt::ItemIsEnabled | Qt::ItemNeverHasChildren | Qt::ItemIsDragEnabled };
             const auto &sidebarObj { obj.value("SidebarInfo").toObject() };
             properties.insert("Property_Key_Url", url);
             properties.insert("Property_Key_DisplayName",

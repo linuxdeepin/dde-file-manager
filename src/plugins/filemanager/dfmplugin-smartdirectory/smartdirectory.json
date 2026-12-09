@@ -1,0 +1,29 @@
+{
+    "Name" : "dfmplugin-smartdirectory",
+    "Version" : "1.0.0",
+    "CompatVersion" : "1.0.0",
+    "Vendor" : "The Uniontech Software Technology Co., Ltd.",
+    "Copyright" : "Copyright (C) 2026 Uniontech Software Technology Co., Ltd.",
+    "License" : [
+    ],
+    "Category" : "",
+    "Description" : "The smart directory plugin for the filemanager.",
+    "UrlLink" : "https://www.uniontech.com",
+    "Depends" : [
+    ],
+    "Custom": {
+        "QuickAccessDisplay": [{
+            "MarkName" : "SmartDirectory",
+            "Url" : "smartdirectory-home:///",
+            "DefaultIndex" : 0,
+            "SidebarInfo" : {
+                "Name": "Smart Directory",
+                "Icon": "folder-saved-search-symbolic",
+                "Group": "Group_Common",
+                "VisiableControl": "smartdirectory",
+                "ReportName": "SmartDirectory"
+            }
+        }],
+        "PluginSchemes": ["smartdirectory", "smartdirectory-home"]
+    }
+}
