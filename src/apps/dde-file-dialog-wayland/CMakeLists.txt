@@ -15,6 +15,9 @@ set(SRCS
 find_package(Qt6 COMPONENTS Core)
 add_executable(${PROJECT_NAME} ${SRCS})
 
+include(${CMAKE_SOURCE_DIR}/src/apps/DFMAppCommon.cmake)
+dfm_apply_app_safemode_to_target(${PROJECT_NAME})
+
 target_link_libraries(
     ${PROJECT_NAME}
     DFM6::base

@@ -12,6 +12,7 @@
 #include <QThread>
 #include <QDir>
 #include <QDirIterator>
+#include <QFileInfo>
 #include <QDBusConnection>
 
 #include <mutex>
@@ -38,7 +39,16 @@ void ExtensionPluginInitWorker::doWork(const QStringList &paths)
 
     // do load plugins
     fmInfo() << "Start load extension plugins";
+    // Read crash blacklist set by safemode (apps-layer, can't link safemode directly).
+    const QStringList crashBlackList = qApp->property("dfm_crash_blacklist").toStringList();
     for (const auto &[k, v] : allLoaders) {
+        QString baseName = QFileInfo(k).completeBaseName();
+        if (baseName.startsWith("lib"))
+            baseName = baseName.mid(3);
+        if (crashBlackList.contains(baseName)) {
+            fmWarning() << "Skip crash-blacklisted extension plugin:" << k;
+            continue;
+        }
         if (!v->loadPlugin()) {
             fmWarning() << "Load failed: " << v->fileName() << v->lastError();
             continue;

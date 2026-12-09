@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2022 - 2023 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022 - 2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -64,6 +64,12 @@
 #    define DFM_PLUGIN_DAEMON_EDGE_DIR "${DFM_PLUGIN_DAEMON_EDGE_DIR}"
 #else
 #    pragma message("DFM_PLUGIN_DAEMON_EDGE_DIR already defined: " DFM_STRINGIFY(DFM_PLUGIN_DAEMON_EDGE_DIR))
+#endif
+
+#ifndef DFM_PLUGIN_SERVER_EDGE_DIR
+#    define DFM_PLUGIN_SERVER_EDGE_DIR "${DFM_PLUGIN_SERVER_EDGE_DIR}"
+#else
+#    pragma message("DFM_PLUGIN_SERVER_EDGE_DIR already defined: " DFM_STRINGIFY(DFM_PLUGIN_SERVER_EDGE_DIR))
 #endif
 
 #ifndef DFM_PLUGIN_DESKTOP_EDGE_DIR

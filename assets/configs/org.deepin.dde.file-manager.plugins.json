@@ -74,6 +74,17 @@
             "description": "List of plugins disabled by the dde-file-dialog, plugins in the blacklist will not be able to be enabled",
             "permissions": "readwrite",
             "visibility": "public"
+        },
+        "plugin.crash.blacklist": {
+            "value": [],
+            "serial": 0,
+            "flags": [],
+            "name": "crash-blacklisted plugins",
+            "name[zh_CN]": "崩溃自动拉黑插件列表",
+            "description[zh_CN]": "因反复崩溃而自动禁用的非核心插件列表，格式为 插件名:文件hash:状态(disabled/retry_failed)，插件更新后自动恢复，核心插件不拉黑",
+            "description": "Non-core plugins auto-blacklisted after repeated crashes, format: pluginName:fileHash:state(disabled/retry_failed), auto-recovered when plugin is updated. Core plugins are attributed but not blacklisted.",
+            "permissions": "readwrite",
+            "visibility": "public"
         }
     }
 }

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "config.h"   //cmake
+#include "safemode.h"
 
 #include <DApplication>
 #include <QDir>
@@ -137,6 +138,8 @@ static bool pluginsLoad()
 #endif
 
     qCInfo(logAppDialogX11) << "pluginsLoad: Using plugins directories:" << pluginsDirs;
+    // 安全模式：读取插件崩溃黑名单并追加过滤条件（必须在 initialize 前）。
+    safemode::applyCrashBlacklist();
     DPF_NAMESPACE::LifeCycle::initialize({ kDialogPluginInterface,
                                            kFmPluginInterface,
                                            kCommonPluginInterface },
@@ -210,6 +213,7 @@ int main(int argc, char *argv[])
     signalHandler->watchSignal(SIGTERM);
 
     DPF_NAMESPACE::backtrace::installStackTraceHandler();
+    safemode::installCrashCounter();   // 注入崩溃计数写入到 framework signal handler
 
     if (!pluginsLoad()) {
         qCCritical(logAppDialogX11) << "main: Failed to load plugins, terminating application";
