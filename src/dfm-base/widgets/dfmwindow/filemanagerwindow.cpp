@@ -7,6 +7,7 @@
 #include <dfm-base/base/application/application.h>
 #include <dfm-base/base/application/settings.h>
 #include <dfm-base/utils/windowutils.h>
+#include <dfm-base/utils/modelgraveyard.h>
 #include <dfm-base/widgets/filemanagerwindowsmanager.h>
 #include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 
@@ -1354,6 +1355,15 @@ FileManagerWindow::FileManagerWindow(const QUrl &url, QWidget *parent)
 
 FileManagerWindow::~FileManagerWindow()
 {
+    // 关窗是同步销毁整个 widget 树：本析构体是各视图模型死亡前最后一个必经的
+    // 业务钩子（此后 ~QWidget::deleteChildren() 级联删除全部视图与其模型）。
+    // 实测 aboutToQuit 时 widget 树已所剩无几（core 1330335：锚点 children 为空），
+    // 任何"退出期停车"都晚于树销毁。故在树销毁前把所有视图模型停泊到进程级
+    // 锚点（ModelGraveyard，见 modelgraveyard.h）：无障碍 cell 里被 Qt 共享 key
+    // 缺陷连坐注销的孤儿持久索引活到 ~QAccessibleCache 才析构，只要模型不死，
+    // 其析构就是无害空操作。多窗口依次析构时重复调用幂等。
+    ModelGraveyard::parkAllViewModels();
+
     auto menu = titlebar()->menu();
     if (menu) {
         delete menu;
