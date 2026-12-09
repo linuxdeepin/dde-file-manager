@@ -235,9 +235,10 @@ QByteArray fileHash(const QString &path)
 // Read crash log and count per-plugin crash occurrences.
 // Each line: timestamp \t pluginName \t signal \t soPath
 // Returns a map of pluginName -> crash count.
-// Also collects the soPath for each plugin (last seen).
+// Also collects the soPath (last seen) and the last crash timestamp per plugin.
 QMap<QString, int> readCrashCounts(const QString &logPath,
-                                    QMap<QString, QString> *soPaths)
+                                    QMap<QString, QString> *soPaths,
+                                    QMap<QString, qint64> *lastCrashTimes)
 {
     QFile f(logPath);
     if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
@@ -259,6 +260,12 @@ QMap<QString, int> readCrashCounts(const QString &logPath,
             QString soPath = QString::fromUtf8(parts[3].trimmed());
             if (!soPath.isEmpty())
                 soPaths->insert(name, soPath);
+        }
+        if (lastCrashTimes) {
+            bool ok = false;
+            qint64 ts = parts.at(0).trimmed().toLongLong(&ok);
+            if (ok && ts > lastCrashTimes->value(name, 0))
+                lastCrashTimes->insert(name, ts);
         }
     }
     return counts;
@@ -474,7 +481,8 @@ QStringList loadAndApplyBlacklist()
     }
 
     QMap<QString, QString> soPathsFromLog;   // pluginName -> soPath
-    QMap<QString, int> crashCounts = readCrashCounts(logPath, &soPathsFromLog);
+    QMap<QString, qint64> lastCrashTimes;   // pluginName -> last crash timestamp
+    QMap<QString, int> crashCounts = readCrashCounts(logPath, &soPathsFromLog, &lastCrashTimes);
 
     if (!crashCounts.isEmpty())
         qCInfo(logDFMBase) << "PluginBlackList: crash counts from log:" << crashCounts;
@@ -496,6 +504,7 @@ QStringList loadAndApplyBlacklist()
     //    - If crash count >= kCrashThreshold AND plugin is non-core AND not already blacklisted → blacklist
     //    - If plugin is core → log only, never blacklist
     QStringList newlyBlacklisted;
+    QStringList updatedBeforeStartup;
     for (auto it = crashCounts.begin(); it != crashCounts.end(); ++it) {
         const QString &name = it.key();
         int count = it.value();
@@ -519,6 +528,26 @@ QStringList loadAndApplyBlacklist()
         QString soPath = soPathsFromLog.value(name);
         if (soPath.isEmpty())
             soPath = resolvePluginPath(name);
+
+        // The plugin may have been installed/updated after the recorded
+        // crashes but before this startup. The crash records then describe
+        // the old binary, and blacklisting with the current hash would lock
+        // the updated plugin out forever. Use the inode change time (updated
+        // on package install even when mtime is preserved) as the signal.
+        if (!soPath.isEmpty()) {
+            struct stat st {};
+            const QByteArray localPath = QFile::encodeName(soPath);
+            if (::stat(localPath.constData(), &st) == 0) {
+                const qint64 lastCrash = lastCrashTimes.value(name, 0);
+                if (lastCrash > 0 && static_cast<qint64>(st.st_ctime) > lastCrash) {
+                    updatedBeforeStartup << name;
+                    qCInfo(logDFMBase) << "PluginBlackList: plugin updated after recorded crashes,"
+                                       << "skip blacklisting:" << name;
+                    continue;
+                }
+            }
+        }
+
         QByteArray hash = soPath.isEmpty() ? QByteArray() : fileHash(soPath);
         existingBlacklist[name] = BlacklistEntry { name, hash, RetryState::Disabled };
         newlyBlacklisted << name;
@@ -544,6 +573,20 @@ QStringList loadAndApplyBlacklist()
         }
 
         QByteArray newHash = fileHash(soPath);
+        if (newHash.isEmpty()) {
+            // Fail-safe: an unreadable binary is not evidence that the plugin
+            // was updated. Treating it as "file changed" would re-enable a
+            // plugin that may still be crashing.
+            if (isCorePlugin(name)) {
+                qCInfo(logDFMBase) << "PluginBlackList: removing core plugin from blacklist:" << name;
+                continue;
+            }
+            blacklisted << name;
+            newPersistedEntries << formatEntry(name, entry.hash, entry.state);
+            qCWarning(logDFMBase) << "PluginBlackList: cannot read plugin binary, keep blacklisted:" << name;
+            continue;
+        }
+
         if (!entry.hash.isEmpty() && newHash != entry.hash) {
             // Plugin updated -> auto-recover
             autoRecovered << name;
@@ -555,19 +598,24 @@ QStringList loadAndApplyBlacklist()
                 continue;
             }
             blacklisted << name;
-            newPersistedEntries << formatEntry(name,
-                                               newHash.isEmpty() ? entry.hash : newHash,
-                                               entry.state);
+            newPersistedEntries << formatEntry(name, newHash, entry.state);
         }
     }
 
     // 5. Persist updated blacklist
     cfg->setValue(kPluginsDConfName, kDConfigKey, newPersistedEntries);
 
-    // 6. Prune crash log: drop records for newly-blacklisted plugins,
-    //    keep the rest so crash counts accumulate across restarts.
-    QSet<QString> blackSet(blacklisted.begin(), blacklisted.end());
-    pruneCrashLog(logPath, blackSet);
+    // 6. Prune crash log: drop stale records for plugins that are now
+    //    blacklisted, were auto-recovered (their crashes belong to the old
+    //    binary and would otherwise blacklist it again on the next start),
+    //    or were updated before this start. Keep the rest so counts for
+    //    plugins still below the threshold accumulate across restarts.
+    QSet<QString> dropSet(blacklisted.begin(), blacklisted.end());
+    for (const QString &name : autoRecovered)
+        dropSet.insert(name);
+    for (const QString &name : updatedBeforeStartup)
+        dropSet.insert(name);
+    pruneCrashLog(logPath, dropSet);
 
     // 7. Show notification only for newly-blacklisted plugins (not every restart)
     if (!newlyBlacklisted.isEmpty())

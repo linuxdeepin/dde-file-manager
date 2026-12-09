@@ -27,6 +27,7 @@
 #include <QCryptographicHash>
 #include <QDBusConnectionInterface>
 #include <QDBusReply>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -129,13 +130,14 @@ protected:
         return cacheDir->path() + "/deepin/dde-file-manager/plugin-crash.log";
     }
 
-    void writeCrashLog(const QStringList &pluginNames, const QString &soPath)
+    void writeCrashLog(const QStringList &pluginNames, const QString &soPath,
+                       qint64 timestamp = QDateTime::currentSecsSinceEpoch())
     {
         QDir().mkpath(QFileInfo(logPath()).absolutePath());
         QFile f(logPath());
         ASSERT_TRUE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
         for (const auto &name : pluginNames)
-            f.write(QString("1700000000\t%1\t11\t%2\n").arg(name, soPath).toUtf8());
+            f.write(QString("%1\t%2\t11\t%3\n").arg(timestamp).arg(name, soPath).toUtf8());
     }
 
     QString readLog() const
@@ -217,6 +219,8 @@ TEST_F(SafemodeTest, PluginUpdated_AutoRecovered)
     ASSERT_FALSE(oldHash.isEmpty());
 
     persisted = { QString("recover:%1:disabled").arg(QString::fromLatin1(oldHash)) };
+    // Crash records written by the old binary.
+    writeCrashLog({ "recover", "recover", "recover" }, soPath, QDateTime::currentSecsSinceEpoch() - 60);
 
     // Plugin update: same path, different content.
     writeFile(soPath, "new-binary");
@@ -226,6 +230,44 @@ TEST_F(SafemodeTest, PluginUpdated_AutoRecovered)
     EXPECT_TRUE(result.isEmpty());
     EXPECT_TRUE(persisted.isEmpty());
     EXPECT_FALSE(PluginBlackList::isBlackListed("recover"));
+
+    // Records of the old binary must be pruned, otherwise the next startup
+    // would count them again and re-blacklist the updated plugin.
+    EXPECT_TRUE(readLog().isEmpty());
+    EXPECT_TRUE(PluginBlackList::loadAndApplyBlacklist().isEmpty());
+}
+
+TEST_F(SafemodeTest, PluginUpdatedBeforeStartup_NotBlacklisted)
+{
+    const QString soPath = extensionsDir() + "/libpreupdated.so";
+    // Crashes were recorded an hour ago; the plugin was installed afterwards.
+    writeCrashLog({ "preupdated", "preupdated", "preupdated" }, soPath,
+                  QDateTime::currentSecsSinceEpoch() - 3600);
+    writeFile(soPath, "new-binary");   // ctime is updated after the crashes
+
+    QStringList result = PluginBlackList::loadAndApplyBlacklist();
+    EXPECT_TRUE(result.isEmpty());
+    EXPECT_TRUE(persisted.isEmpty());
+    EXPECT_FALSE(PluginBlackList::isBlackListed("preupdated"));
+    // Stale crash records for the old binary are dropped.
+    EXPECT_FALSE(readLog().contains("preupdated"));
+}
+
+TEST_F(SafemodeTest, UnreadableBinary_StaysBlacklisted)
+{
+    const QString soPath = extensionsDir() + "/libunreadable.so";
+    writeFile(soPath, "binary");
+    const QByteArray hash = fileHash(soPath);
+    ASSERT_FALSE(hash.isEmpty());
+    persisted = { QString("unreadable:%1:disabled").arg(QString::fromLatin1(hash)) };
+
+    // hash read failure must NOT be treated as "plugin updated".
+    ASSERT_TRUE(QFile::setPermissions(soPath, QFileDevice::Permissions()));
+
+    QStringList result = PluginBlackList::loadAndApplyBlacklist();
+    EXPECT_EQ(result, QStringList { "unreadable" });
+    EXPECT_EQ(persisted.size(), 1);
+    EXPECT_TRUE(PluginBlackList::isBlackListed("unreadable"));
 }
 
 TEST_F(SafemodeTest, SameHash_StaysBlacklisted)
