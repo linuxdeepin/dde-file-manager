@@ -34,6 +34,7 @@
 #include <dfm-base/base/application/application.h>
 #include <dfm-base/base/application/settings.h>
 #include <dfm-base/utils/windowutils.h>
+#include <dfm-base/utils/modelgraveyard.h>
 #include <dfm-base/utils/universalutils.h>
 #include <dfm-base/utils/networkutils.h>
 #include <dfm-base/utils/fileutils.h>
@@ -192,15 +193,22 @@ FileView::~FileView()
     //    改挂到父控件后, 删除发生在 view 的 ~QObject 全部完成之后:
     //    d_ptr 里的持久索引先安全析构, model 随后才死。FileViewModel 中
     //    qobject_cast<FileView *>(parent()) 的几处调用均已判空, 此时返回 nullptr。
+    //
+    //    但移交父控件只救得了"关 tab"(窗口还活着、模型随父控件晚死)。关窗是
+    //    同步销毁整个 widget 树的, 父控件与模型同批死亡 —— 实测 aboutToQuit 时
+    //    allWidgets 已只剩 2 个内部 widget (core 1330335: kAnchor 非零但锚点
+    //    children 为空), 任何"退出期停车"都扑空。而无障碍 cell 里被 Qt 共享 key
+    //    缺陷连坐注销的孤儿持久索引 (QPersistentModelIndexData) 活到
+    //    ~QAccessibleCache 才析构, 届时 model 已释放, removePersistentIndexData
+    //    踩已回收内存即 SEGV。
+    //
+    //    因此这里改挂 dfm-base 的进程级锚点 (ModelGraveyard, 见
+    //    modelgraveyard.h): 模型在 view 死后永不析构, 孤儿析构退化为无害空操作。
+    //    FileViewModel 的文件监视器会随泄漏模型存活到进程结束 —— 这是围堵
+    //    Qt 缺陷的固有代价 (根治在 Qt 侧 removePersistentIndexData 的按 key
+    //    连坐注销, 见分析包 qt-upstream-qpersistent-index)。
     if (savedModel && savedModel->QObject::parent() == this) {
-        if (QWidget *newParent = parentWidget()) {
-            savedModel->setParent(newParent);
-        } else {
-            // 兜底: view 没有父控件时无法借父控件延期, 交给事件循环;
-            // 此时 view 已完全析构, 延迟删除不会与私有数据析构竞争。
-            savedModel->setParent(nullptr);
-            savedModel->deleteLater();
-        }
+        ModelGraveyard::parkModel(savedModel);
     }
 
     // 6. 清理其他订阅
