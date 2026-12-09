@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 
 #include <mutex>
+#include <atomic>
 #include <csignal>
 #include <sstream>
 #include <cstring>
@@ -96,6 +97,12 @@ alignas(64) char altStack[kAltStackSize];
 // Application name cached at install time for async-signal-safe output.
 char g_appName[256] = "";
 
+// Business-level crash hook, invoked from the signal handler.
+// Assigned once at startup, so a lock-free atomic is enough for the
+// signal-context load.
+std::atomic<CrashHook> g_crashHook { nullptr };
+static_assert(decltype(g_crashHook)::is_always_lock_free, "crash hook must be lock-free for signal-safety");
+
 // Compile-time signal name table — strsignal() is not async-signal-safe.
 struct SigInfo {
     int signo;
@@ -181,6 +188,11 @@ void stackTraceHandler(int sig)
     writeStr(sigName(sig));
     writeStr(")\n");
 
+    // Run the business crash hook before printing the backtrace.
+    // Must be async-signal-safe; the pointer is only set at startup.
+    if (CrashHook hook = g_crashHook.load(std::memory_order_acquire))
+        hook(sig);
+
     const int kMaxFrames = 100;
     void *frames[kMaxFrames];
     int numFrames = ::backtrace(frames, kMaxFrames);
@@ -260,6 +272,11 @@ void installStackTraceHandler()
         sigaction(SIGINT, &sa, nullptr);
 #endif
     });
+}
+
+void setCrashHook(CrashHook hook)
+{
+    inner::g_crashHook.store(hook, std::memory_order_release);
 }
 }   // namespace backtrace
 DPF_END_NAMESPACE

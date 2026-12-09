@@ -364,9 +364,9 @@ TEST_F(PluginManagerPrivateTest, IsBlackListed_Basic)
 TEST_F(PluginManagerPrivateTest, IsBlackListed_Filter)
 {
     // 设置过滤器函数
-    managerPrivate->blackListFilter = [](const QString &name) -> bool {
+    managerPrivate->blackListFilters.append([](const QString &name) -> bool {
         return name.startsWith("Test");
-    };
+    });
 
     // 测试匹配过滤器的插件
     EXPECT_TRUE(managerPrivate->isBlackListed("TestPlugin"));
@@ -374,6 +374,24 @@ TEST_F(PluginManagerPrivateTest, IsBlackListed_Filter)
 
     // 测试不匹配过滤器的插件
     EXPECT_FALSE(managerPrivate->isBlackListed("NormalPlugin"));
+}
+
+/**
+ * @brief 测试多个黑名单过滤器共存
+ * 验证 setBlackListFilter 采用追加语义，各调用方的过滤器互不覆盖
+ */
+TEST_F(PluginManagerPrivateTest, IsBlackListed_MultipleFilters)
+{
+    managerPrivate->blackListFilters.append([](const QString &name) -> bool {
+        return name.startsWith("First");
+    });
+    managerPrivate->blackListFilters.append([](const QString &name) -> bool {
+        return name.startsWith("Second");
+    });
+
+    EXPECT_TRUE(managerPrivate->isBlackListed("FirstPlugin"));
+    EXPECT_TRUE(managerPrivate->isBlackListed("SecondPlugin"));
+    EXPECT_FALSE(managerPrivate->isBlackListed("OtherPlugin"));
 }
 
 /**

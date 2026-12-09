@@ -65,7 +65,9 @@ void PluginManager::setLazyLoadFilter(std::function<bool(const QString &)> filte
 
 void PluginManager::setBlackListFilter(std::function<bool(const QString &)> filter)
 {
-    d->blackListFilter = filter;
+    // Append instead of replace: each caller's filter (app dconfig blacklist,
+    // crash blacklist, ...) must coexist.
+    d->blackListFilters.append(filter);
     qCDebug(logDPF) << "PluginManager: blacklist filter set";
 }
 
