@@ -6,11 +6,16 @@
 #define SMARTDIRITERATOR_H
 
 #include "dfmplugin_smartdirectory_global.h"
+#include "storage/smartdirdefinition.h"
 
 #include <dfm-base/interfaces/abstractdiriterator.h>
 
+#include <QScopedPointer>
+
 DFMBASE_USE_NAMESPACE
 namespace dfmplugin_smartdirectory {
+
+class SmartDirQueryController;
 
 class SmartDirIterator : public AbstractDirIterator
 {
@@ -36,6 +41,10 @@ public:
 
 private:
     QUrl iteratorUrl;
+    SmartDirDefinition currentDefinition;
+    QStringList currentExclusions;
+    bool definitionValid { false };
+    QScopedPointer<SmartDirQueryController> queryController;
 };
 
 }

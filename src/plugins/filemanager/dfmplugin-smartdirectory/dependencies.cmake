@@ -12,6 +12,7 @@ function(dfm_setup_smartdirectory_dependencies target_name)
 
     # Find required packages
     find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
+    find_package(dfm6-search REQUIRED)
 
     # Apply default plugin configuration first
     dfm_apply_default_plugin_config(${target_name})
@@ -19,6 +20,11 @@ function(dfm_setup_smartdirectory_dependencies target_name)
     # Add smartdirectory-specific dependencies
     target_link_libraries(${target_name} PRIVATE
         Qt6::Widgets
+        dfm6-search
+    )
+
+    target_include_directories(${target_name} PRIVATE
+        ${dfm6-search_INCLUDE_DIR}
     )
 
     message(STATUS "DFM: Smartdirectory plugin dependencies configured successfully")
