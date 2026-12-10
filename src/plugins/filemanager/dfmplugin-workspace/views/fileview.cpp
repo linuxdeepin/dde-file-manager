@@ -2477,6 +2477,9 @@ void FileView::rowsAboutToBeRemoved(const QModelIndex &parent, int start, int en
 
 void FileView::showEvent(QShowEvent *event)
 {
+    if (itemDelegate())
+        itemDelegate()->hideNotEditingIndexWidget();
+
     DListView::showEvent(event);
     focusOnView();
 
