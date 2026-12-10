@@ -27,9 +27,10 @@ function(dfm_setup_smartdirectory_dependencies target_name)
         ${dfm6-search_INCLUDE_DIR}
     )
 
-    # Development (non-Release) builds read presets/locations from the source
-    # tree so the card wall works without installing data into /usr.
-    if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
+    # Debug builds read presets/locations from the source tree so the card wall
+    # works without installing data into /usr. Release and other build types
+    # keep reading only installed data.
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug")
         target_compile_definitions(${target_name} PRIVATE
             SMARTDIR_SOURCE_ASSET_DIR="${CMAKE_SOURCE_DIR}/assets/smart-directory"
         )

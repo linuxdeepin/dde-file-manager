@@ -186,9 +186,9 @@ QStringList SmartDirPresetProvider::defaultDataDirs()
 {
     QStringList dirs;
 #ifdef SMARTDIR_SOURCE_ASSET_DIR
-    // Development builds read the source tree first so presets can be edited
-    // and tested without installing them under /usr. Admin overrides in
-    // /etc/xdg still take precedence (see defaultOverrideDirs()).
+    // Debug builds read the source tree first so presets can be edited and
+    // tested without installing them under /usr. Admin overrides in /etc/xdg
+    // still take precedence (see defaultOverrideDirs()).
     dirs.append(QStringLiteral(SMARTDIR_SOURCE_ASSET_DIR) + QStringLiteral("/presets"));
 #endif
     dirs.append(QStringLiteral("/usr/local/share/deepin/dde-file-manager/smart-directory/presets"));
