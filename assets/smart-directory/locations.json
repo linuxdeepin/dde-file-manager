@@ -1,0 +1,11 @@
+{
+    "schemaVersion": 1,
+    "locationPatterns": {
+        "chatReceive": [
+            "Documents/WeChat Files/*/FileStorage/File",
+            "Documents/xwechat_files/*/msg/file",
+            ".deepinwine/Deepin-WeChat/drive_c/users/*/My Documents/WeChat Files/*/FileStorage/File",
+            "Documents/WXWork/*/Cache/File"
+        ]
+    }
+}

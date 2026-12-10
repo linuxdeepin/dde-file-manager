@@ -21,6 +21,8 @@ usr/share/dbus-1/services/*.service
 usr/share/dbus-1/system.d/*.conf
 usr/share/dbus-1/system-services/*.service
 usr/share/deepin-manual/manual-assets/application
+usr/share/deepin/dde-file-manager/smart-directory/presets/*.json
+usr/share/deepin/dde-file-manager/smart-directory/locations.json
 usr/share/polkit-1/actions/*.policy
 usr/share/deepin-log-viewer/deepin-log.conf.d/*.json
 usr/share/deepin-debug-config/deepin-debug-config.d/*.json

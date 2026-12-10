@@ -4,6 +4,7 @@
 
 #include "smartdirfileinfo.h"
 #include "smartdirhelper.h"
+#include "storage/smartdirstorage.h"
 
 #include <dfm-base/base/urlroute.h>
 
@@ -20,10 +21,15 @@ SmartDirFileInfo::~SmartDirFileInfo()
 
 bool SmartDirFileInfo::exists() const
 {
-    // P0: no definition storage yet, so every id of the result scheme is
-    // reported as existing (design.md section 5 placeholder).
-    if (SmartDirHelper::isSmartDirUrl(url))
+    if (SmartDirHelper::isHomeUrl(url))
         return true;
+
+    if (url.scheme() == SmartDirHelper::resultScheme()) {
+        const QString id = SmartDirHelper::ruleId(url);
+        if (id.isEmpty())
+            return false;
+        return SmartDirStorage::instance()->containsDefinition(id);
+    }
 
     return FileInfo::exists();
 }

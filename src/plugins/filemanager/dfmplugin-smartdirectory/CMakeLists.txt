@@ -32,3 +32,17 @@ install(TARGETS
     DESTINATION
     ${DFM_PLUGIN_FILEMANAGER_CORE_DIR}
 )
+
+# install dconfig files.
+INSTALL_DCONFIG("org.deepin.dde.file-manager.smartdirectory.json")
+
+# bundled read-only preset definitions
+install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets/smart-directory/presets/
+    DESTINATION share/deepin/dde-file-manager/smart-directory/presets
+    FILES_MATCHING PATTERN "*.json"
+)
+
+# external-vendor receive directory patterns (admin-overridable data)
+install(FILES ${CMAKE_SOURCE_DIR}/assets/smart-directory/locations.json
+    DESTINATION share/deepin/dde-file-manager/smart-directory
+)

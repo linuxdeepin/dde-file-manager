@@ -1,0 +1,72 @@
+{
+    "magic": "dsg.config.meta",
+    "version": "1.0",
+    "contents": {
+        "smartdirectory.max.user.definitions": {
+            "value": 200,
+            "serial": 0,
+            "flags": [],
+            "name": "Max user smart directories",
+            "name[zh_CN]": "用户智能目录数量上限",
+            "description": "Maximum number of user smart directory rule files",
+            "description[zh_CN]": "用户智能目录规则文件数量上限",
+            "permissions": "readwrite",
+            "visibility": "private"
+        },
+        "smartdirectory.max.exclusions.per.definition": {
+            "value": 10000,
+            "serial": 0,
+            "flags": [],
+            "name": "Max exclusions per smart directory",
+            "name[zh_CN]": "单个智能目录排除项上限",
+            "description": "Maximum number of excluded paths stored for one smart directory",
+            "description[zh_CN]": "单个智能目录可保存的排除路径数量上限",
+            "permissions": "readwrite",
+            "visibility": "private"
+        },
+        "smartdirectory.max.total.rule.bytes": {
+            "value": 5242880,
+            "serial": 0,
+            "flags": [],
+            "name": "Max total user rule bytes",
+            "name[zh_CN]": "用户规则文件总体积上限",
+            "description": "Maximum total size in bytes of all user smart directory rule files",
+            "description[zh_CN]": "所有用户智能目录规则文件的体积总和上限（字节）",
+            "permissions": "readwrite",
+            "visibility": "private"
+        },
+        "smartdirectory.max.description.length": {
+            "value": 4096,
+            "serial": 0,
+            "flags": [],
+            "name": "Max description length",
+            "name[zh_CN]": "描述最大长度",
+            "description": "Maximum length of a user smart directory description",
+            "description[zh_CN]": "用户智能目录描述的最大字符数",
+            "permissions": "readwrite",
+            "visibility": "private"
+        },
+        "smartdirectory.query.timeout.seconds": {
+            "value": 30,
+            "serial": 0,
+            "flags": [],
+            "name": "Smart directory query timeout",
+            "name[zh_CN]": "智能目录查询超时",
+            "description": "Synchronous query timeout in seconds for smart directories",
+            "description[zh_CN]": "智能目录同步查询的超时时间（秒）",
+            "permissions": "readwrite",
+            "visibility": "private"
+        },
+        "smartdirectory.preview.debounce.ms": {
+            "value": 300,
+            "serial": 0,
+            "flags": [],
+            "name": "Smart directory preview debounce",
+            "name[zh_CN]": "智能目录预览防抖",
+            "description": "Debounce interval in milliseconds for smart directory preview queries",
+            "description[zh_CN]": "智能目录预览查询的防抖间隔（毫秒）",
+            "permissions": "readwrite",
+            "visibility": "private"
+        }
+    }
+}

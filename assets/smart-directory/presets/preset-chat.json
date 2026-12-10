@@ -1,0 +1,11 @@
+{
+    "schemaVersion": 1,
+    "kind": "preset",
+    "id": "preset-chat",
+    "order": 60,
+    "name": "Chat received files",
+    "description": "Files received from chat applications",
+    "rootSpec": { "kind": "chatReceive" },
+    "targets": ["fileName", "content", "ocr"],
+    "excludePaths": ["$HOME/.cache", "$HOME/.local/share/Trash"]
+}

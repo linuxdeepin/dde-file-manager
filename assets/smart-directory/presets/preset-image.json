@@ -1,0 +1,12 @@
+{
+    "schemaVersion": 1,
+    "kind": "preset",
+    "id": "preset-image",
+    "order": 50,
+    "name": "Screenshots and images",
+    "description": "Screenshots and images",
+    "rootSpec": { "kind": "imageLocations" },
+    "targets": ["fileName", "ocr"],
+    "fileTypes": ["image"],
+    "excludePaths": ["$HOME/.cache", "$HOME/.local/share/Trash"]
+}

@@ -23,6 +23,7 @@ public:
     static QUrl resultUrl(const QString &ruleId);
     static QIcon icon();
     static QString iconName();
+    static QString ruleId(const QUrl &url);
     static QString ruleName(const QUrl &url);
     static bool isHomeUrl(const QUrl &url);
     static bool isResultRootUrl(const QUrl &url);
