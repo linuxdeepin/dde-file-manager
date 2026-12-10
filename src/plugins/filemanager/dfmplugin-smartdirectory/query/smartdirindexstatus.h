@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: 2026 UnionTech Software Technology Co., Ltd.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#ifndef SMARTDIRINDEXSTATUS_H
+#define SMARTDIRINDEXSTATUS_H
+
+#include "dfmplugin_smartdirectory_global.h"
+#include "query/smartdirquerytypes.h"
+
+#include <dfm-search/dsearch_global.h>
+
+#include <QString>
+#include <QStringList>
+
+#include <functional>
+
+DPSMARTDIR_BEGIN_NAMESPACE
+
+struct SmartDirIndexSnapshot
+{
+    bool fileNameIndexReady { false };
+    bool contentIndexAvailable { false };
+    bool ocrIndexAvailable { false };
+    std::function<bool(const QString &)> isInFileNameIndex;
+    std::function<bool(const QString &)> isInContentIndex;
+    std::function<bool(const QString &)> isInOcrTextIndex;
+
+    static SmartDirIndexSnapshot current();
+};
+
+struct SmartDirTargetRoots
+{
+    bool available { false };
+    QStringList roots;
+    QStringList excludedRoots;
+    DFMSEARCH::SearchMethod method { DFMSEARCH::SearchMethod::Realtime };
+    bool degraded { false };
+    QString reason;
+};
+
+class SmartDirIndexStatus
+{
+public:
+    static SmartDirTargetRoots resolve(SmartDirTarget target,
+                                       const QStringList &validRoots,
+                                       const SmartDirIndexSnapshot &snapshot);
+};
+
+DPSMARTDIR_END_NAMESPACE
+
+#endif   // SMARTDIRINDEXSTATUS_H

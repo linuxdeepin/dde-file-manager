@@ -1,0 +1,545 @@
+// SPDX-FileCopyrightText: 2026 UnionTech Software Technology Co., Ltd.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "test_utils.h"
+
+#include "query/smartdirquerycontroller.h"
+#include "query/smartdirtypeextensions.h"
+
+#include <dfm-search/filenamesearchapi.h>
+
+#include <QDir>
+#include <QTemporaryDir>
+
+#include <gtest/gtest.h>
+
+DPSMARTDIR_USE_NAMESPACE
+using namespace smartdir_test;
+
+namespace {
+
+class FakeBackend : public SmartDirSearchBackend
+{
+public:
+    SmartDirSearchResult search(const SmartDirSearchRequest &request) override
+    {
+        requests.append(request);
+        if (handler)
+            return handler(request);
+        return {};
+    }
+
+    void cancel() override
+    {
+        ++cancelCount;
+    }
+
+    std::function<SmartDirSearchResult(const SmartDirSearchRequest &)> handler;
+    QList<SmartDirSearchRequest> requests;
+    int cancelCount { 0 };
+};
+
+SmartDirSearchHit makeHit(const QString &path, qint64 size = 1)
+{
+    SmartDirSearchHit hit;
+    hit.path = path;
+    hit.size = size;
+    hit.readable = true;
+    return hit;
+}
+
+SmartDirSearchResult resultWith(const QStringList &paths)
+{
+    SmartDirSearchResult result;
+    for (const QString &path : paths)
+        result.hits.append(makeHit(path));
+    return result;
+}
+
+SmartDirQueryContext queryContext(const QString &root)
+{
+    SmartDirQueryContext context;
+    context.config.queryTimeoutSeconds = 5;
+    context.homePath = root;
+    context.useDefaultBlacklist = false;
+    context.index.fileNameIndexReady = true;
+    context.index.contentIndexAvailable = true;
+    context.index.ocrIndexAvailable = true;
+    context.index.isInFileNameIndex = [](const QString &) { return true; };
+    context.index.isInContentIndex = [](const QString &) { return true; };
+    context.index.isInOcrTextIndex = [](const QString &) { return true; };
+    return context;
+}
+
+SmartDirDefinition singleRootDefinition(const QString &root)
+{
+    SmartDirDefinition definition;
+    definition.id = QStringLiteral("sd-test");
+    definition.name = QStringLiteral("Test");
+    definition.keywords = { QStringLiteral("invoice") };
+    definition.targets = { QStringLiteral("fileName") };
+    definition.roots = { { QUrl::fromLocalFile(root), true } };
+    return definition;
+}
+
+SmartDirTimeCondition relativeDayCondition()
+{
+    SmartDirTimeCondition condition;
+    condition.field = SmartDirTimeField::Modified;
+    condition.semantic = SmartDirTimeSemantic::Relative;
+    condition.durationValue = 1;
+    condition.durationUnit = SmartDirTimeUnit::Day;
+    return condition;
+}
+
+}   // namespace
+
+TEST(SmartDirQueryControllerTest, MultiTargetUnionDeduplicates)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.targets = { QStringLiteral("fileName"), QStringLiteral("content") };
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        if (request.target == SmartDirTarget::FileName)
+            return resultWith({ root + QStringLiteral("/a.pdf"), root + QStringLiteral("/b.pdf") });
+        return resultWith({ root + QStringLiteral("/b.pdf"), root + QStringLiteral("/c.pdf") });
+    };
+
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Ok);
+    EXPECT_EQ(outcome.hits.size(), 3);
+    EXPECT_EQ(backend.requests.size(), 2);
+    EXPECT_EQ(backend.requests.at(0).target, SmartDirTarget::FileName);
+    EXPECT_EQ(backend.requests.at(1).target, SmartDirTarget::Content);
+}
+
+TEST(SmartDirQueryControllerTest, TwoTimeConditionsIntersect)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+
+    SmartDirDefinition definition = singleRootDefinition(root);
+    SmartDirTimeCondition modified = relativeDayCondition();
+    SmartDirTimeCondition created = relativeDayCondition();
+    created.field = SmartDirTimeField::Created;
+    definition.timeConditions = { modified, created };
+
+    FakeBackend backend;
+    int call = 0;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        ++call;
+        if (call == 1)
+            return resultWith({ root + QStringLiteral("/a.pdf"), root + QStringLiteral("/b.pdf") });
+        return resultWith({ root + QStringLiteral("/b.pdf"), root + QStringLiteral("/c.pdf") });
+    };
+
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Ok);
+    ASSERT_EQ(outcome.hits.size(), 1);
+    EXPECT_EQ(outcome.hits.first().path, root + QStringLiteral("/b.pdf"));
+    EXPECT_EQ(backend.requests.size(), 2);
+}
+
+TEST(SmartDirQueryControllerTest, RecursiveAndDirectChildRoots)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString recursiveRoot = dir.path() + QStringLiteral("/recursive");
+    const QString directRoot = dir.path() + QStringLiteral("/direct");
+    ASSERT_TRUE(QDir().mkpath(recursiveRoot + QStringLiteral("/sub")));
+    ASSERT_TRUE(QDir().mkpath(directRoot + QStringLiteral("/sub")));
+
+    SmartDirDefinition definition = singleRootDefinition(recursiveRoot);
+    definition.roots.append({ QUrl::fromLocalFile(directRoot), false });
+
+    const QString keepRecursive = recursiveRoot + QStringLiteral("/sub/a.pdf");
+    const QString keepDirect = directRoot + QStringLiteral("/child.pdf");
+    const QString dropDeep = directRoot + QStringLiteral("/sub/deep.pdf");
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        return resultWith({ keepRecursive, keepDirect, dropDeep });
+    };
+
+    SmartDirQueryController controller(&backend, queryContext(recursiveRoot));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.hits.size(), 2);
+    QStringList paths;
+    for (const auto &hit : outcome.hits)
+        paths.append(hit.path);
+    EXPECT_TRUE(paths.contains(keepRecursive));
+    EXPECT_TRUE(paths.contains(keepDirect));
+    EXPECT_FALSE(paths.contains(dropDeep));
+}
+
+TEST(SmartDirQueryControllerTest, UserExclusionsFilterExactPath)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    const QString excluded = root + QStringLiteral("/a.pdf");
+    const QString kept = root + QStringLiteral("/b.pdf");
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        return resultWith({ excluded, kept });
+    };
+
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, { excluded }, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    ASSERT_EQ(outcome.hits.size(), 1);
+    EXPECT_EQ(outcome.hits.first().path, kept);
+}
+
+TEST(SmartDirQueryControllerTest, ContentUnavailableDegrades)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.targets = { QStringLiteral("fileName"), QStringLiteral("content") };
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        return resultWith({ root + QStringLiteral("/a.pdf") });
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.index.contentIndexAvailable = false;
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
+    EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("content")));
+    EXPECT_EQ(outcome.hits.size(), 1);
+    EXPECT_EQ(backend.requests.size(), 1);
+}
+
+TEST(SmartDirQueryControllerTest, NoValidRootsFails)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    SmartDirDefinition definition = singleRootDefinition(
+            dir.path() + QStringLiteral("/missing"));
+
+    FakeBackend backend;
+    SmartDirQueryController controller(&backend, queryContext(dir.path()));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Failed);
+    EXPECT_TRUE(backend.requests.isEmpty());
+}
+
+TEST(SmartDirQueryControllerTest, EmptyIsNotFailure)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    backend.handler = [](const SmartDirSearchRequest &) { return SmartDirSearchResult(); };
+
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Empty);
+    EXPECT_EQ(outcome.state.resultCount, 0);
+}
+
+TEST(SmartDirQueryControllerTest, TruncatedIsDegraded)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        SmartDirSearchResult result = resultWith({ root + QStringLiteral("/a.pdf"),
+                                                   root + QStringLiteral("/b.pdf") });
+        result.truncated = request.options.maxResults() > 0
+                && result.hits.size() >= request.options.maxResults();
+        return result;
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.maxResults = 2;
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
+    EXPECT_TRUE(outcome.state.truncated);
+}
+
+TEST(SmartDirQueryControllerTest, DuplicateTimeFieldsRejected)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.timeConditions = { relativeDayCondition(), relativeDayCondition() };
+
+    FakeBackend backend;
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Failed);
+    EXPECT_TRUE(backend.requests.isEmpty());
+}
+
+TEST(SmartDirQueryControllerTest, NoAvailableTargetFails)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.targets = { QStringLiteral("content") };
+
+    FakeBackend backend;
+    SmartDirQueryContext context = queryContext(root);
+    context.index.contentIndexAvailable = false;
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Failed);
+}
+
+TEST(SmartDirQueryControllerTest, CancelDuringSearchDiscardsOutcome)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    SmartDirQueryController controller(&backend, queryContext(root));
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        controller.cancel();
+        return resultWith({ root + QStringLiteral("/a.pdf") });
+    };
+
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_TRUE(outcome.cancelled);
+    EXPECT_TRUE(outcome.hits.isEmpty());
+    EXPECT_EQ(backend.cancelCount, 1);
+}
+
+TEST(SmartDirQueryControllerTest, TypeRulesAndPresetExclusionsReachOptions)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    const QString rulesPath = dir.path() + QStringLiteral("/filetype_rules.json");
+
+    QJsonObject metadata;
+    metadata.insert(QStringLiteral("extensions"), QJsonArray { QStringLiteral("doc"),
+                                                               QStringLiteral("docx") });
+    QJsonObject rule;
+    rule.insert(QStringLiteral("id"), QStringLiteral("filetype_word"));
+    rule.insert(QStringLiteral("enabled"), true);
+    rule.insert(QStringLiteral("metadata"), metadata);
+    QJsonObject group;
+    group.insert(QStringLiteral("rules"), QJsonArray { rule });
+    QJsonObject rules;
+    rules.insert(QStringLiteral("groups"), QJsonArray { group });
+    ASSERT_TRUE(writeJson(rulesPath, rules));
+
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.fileTypes = { QStringLiteral("word") };
+    definition.excludePaths = { QStringLiteral("$HOME/.cache") };
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        return SmartDirSearchResult();
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.typeRulesPath = rulesPath;
+
+    SmartDirQueryController controller(&backend, context);
+    controller.query(definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    ASSERT_EQ(backend.requests.size(), 1);
+    DFMSEARCH::FileNameOptionsAPI api(backend.requests.first().options);
+    EXPECT_EQ(api.fileExtensions(), QStringList({ QStringLiteral("doc"),
+                                                  QStringLiteral("docx") }));
+    EXPECT_TRUE(backend.requests.first().options.searchExcludedPaths().contains(
+            root + QStringLiteral("/.cache")));
+}
+
+TEST(SmartDirQueryControllerTest, FileNameIndexUnavailableUsesRealtimeAndDegrades)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        EXPECT_EQ(request.options.method(), DFMSEARCH::SearchMethod::Realtime);
+        return resultWith({ root + QStringLiteral("/a.pdf") });
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.index.fileNameIndexReady = false;
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
+    EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("fileName")));
+    EXPECT_EQ(outcome.hits.size(), 1);
+}
+
+TEST(SmartDirQueryControllerTest, PartialContentRootsDegrade)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString indexedRoot = dir.path() + QStringLiteral("/indexed");
+    const QString otherRoot = dir.path() + QStringLiteral("/other");
+    ASSERT_TRUE(QDir().mkpath(indexedRoot));
+    ASSERT_TRUE(QDir().mkpath(otherRoot));
+
+    SmartDirDefinition definition = singleRootDefinition(indexedRoot);
+    definition.roots.append({ QUrl::fromLocalFile(otherRoot), true });
+    definition.targets = { QStringLiteral("content") };
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        return resultWith({ indexedRoot + QStringLiteral("/a.pdf") });
+    };
+
+    SmartDirQueryContext context = queryContext(indexedRoot);
+    context.index.isInContentIndex = [&](const QString &path) {
+        return path == indexedRoot;
+    };
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
+    EXPECT_TRUE(outcome.state.degradedRoots.contains(otherRoot));
+    ASSERT_EQ(outcome.hits.size(), 1);
+}
+
+TEST(SmartDirQueryControllerTest, ZeroSizeBoundIsExact)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.size.max = 0;
+    definition.size.maxInclusive = true;
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        SmartDirSearchResult result;
+        result.hits.append(makeHit(root + QStringLiteral("/empty.pdf"), 0));
+        result.hits.append(makeHit(root + QStringLiteral("/nonempty.pdf"), 10));
+        return result;
+    };
+
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    ASSERT_EQ(outcome.hits.size(), 1);
+    EXPECT_EQ(outcome.hits.first().path, root + QStringLiteral("/empty.pdf"));
+}
+
+TEST(SmartDirQueryControllerTest, EmptyKeywordsUseFileNameOnly)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.keywords.clear();
+    definition.targets = { QStringLiteral("content"), QStringLiteral("ocr") };
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        return resultWith({ root + QStringLiteral("/a.pdf") });
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.index.contentIndexAvailable = false;
+    context.index.ocrIndexAvailable = false;
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Ok);
+    EXPECT_EQ(backend.requests.size(), 1);
+    EXPECT_EQ(backend.requests.first().target, SmartDirTarget::FileName);
+}
+
+TEST(SmartDirQueryControllerTest, CancelBeforeQuerySkipsBackend)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    SmartDirQueryController controller(&backend, queryContext(root));
+    controller.cancel();
+
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_TRUE(outcome.cancelled);
+    EXPECT_TRUE(backend.requests.isEmpty());
+}
+
+TEST(SmartDirQueryControllerTest, GenerationIncreases)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    backend.handler = [](const SmartDirSearchRequest &) { return SmartDirSearchResult(); };
+    SmartDirQueryController controller(&backend, queryContext(root));
+
+    const auto first = controller.query(definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+    const auto second = controller.query(definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_GE(first.state.generation, 1u);
+    EXPECT_GT(second.state.generation, first.state.generation);
+}

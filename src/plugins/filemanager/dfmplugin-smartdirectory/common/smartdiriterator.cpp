@@ -4,6 +4,11 @@
 
 #include "smartdiriterator.h"
 #include "smartdirhelper.h"
+#include "query/smartdirquerycontroller.h"
+#include "query/smartdirquerycoordinator.h"
+#include "storage/smartdirstorage.h"
+
+#include <QFileInfo>
 
 DFMBASE_USE_NAMESPACE
 
@@ -15,10 +20,25 @@ SmartDirIterator::SmartDirIterator(const QUrl &url,
                                    QDirIterator::IteratorFlags flags)
     : AbstractDirIterator(url, nameFilters, filters, flags)
     , iteratorUrl(url)
+    , queryController(new SmartDirQueryController)
 {
     Q_UNUSED(nameFilters)
     Q_UNUSED(filters)
     Q_UNUSED(flags)
+
+    const QString ruleId = SmartDirHelper::ruleId(url);
+    if (!ruleId.isEmpty()) {
+        const SmartDirDefinition *definition = SmartDirStorage::instance()->definition(ruleId);
+        if (definition) {
+            currentDefinition = *definition;
+            currentExclusions = SmartDirStorage::instance()->exclusions(ruleId);
+            definitionValid = true;
+        }
+    }
+
+    connect(queryController.data(), &SmartDirQueryController::stateChanged,
+            SmartDirQueryCoordinator::instance(), &SmartDirQueryCoordinator::publish,
+            Qt::QueuedConnection);
 }
 
 SmartDirIterator::~SmartDirIterator()
@@ -58,12 +78,39 @@ QUrl SmartDirIterator::url() const
 
 void SmartDirIterator::close()
 {
+    if (queryController)
+        queryController->cancel();
 }
 
 QList<QSharedPointer<SortFileInfo>> SmartDirIterator::sortFileInfoList()
 {
-    // P0: the query pipeline lands in P2, so the result page is always empty.
-    return {};
+    if (!definitionValid || !queryController)
+        return {};
+
+    const SmartDirQueryOutcome outcome = queryController->query(
+            currentDefinition, currentExclusions, iteratorUrl);
+    if (outcome.cancelled)
+        return {};
+
+    QList<QSharedPointer<SortFileInfo>> files;
+    files.reserve(outcome.hits.size());
+    for (const SmartDirSearchHit &hit : outcome.hits) {
+        auto info = QSharedPointer<SortFileInfo>::create();
+        info->setUrl(QUrl::fromLocalFile(hit.path));
+        info->setSize(hit.size);
+        info->setFile(!hit.isDir);
+        info->setDir(hit.isDir);
+        info->setSymlink(false);
+        info->setHide(hit.isHidden);
+        info->setReadable(hit.readable);
+        info->setWriteable(hit.writeable);
+        info->setExecutable(hit.executable);
+        info->setLastModifiedTime(hit.modifyTime);
+        info->setCreateTime(hit.birthTime);
+        info->markAsCompleted();
+        files.append(info);
+    }
+    return files;
 }
 
 bool SmartDirIterator::oneByOne()
