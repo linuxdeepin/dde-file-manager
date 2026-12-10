@@ -184,19 +184,28 @@ QStringList SmartDirPresetProvider::defaultOverrideDirs()
 
 QStringList SmartDirPresetProvider::defaultDataDirs()
 {
-    return {
-        QStringLiteral("/usr/local/share/deepin/dde-file-manager/smart-directory/presets"),
-        QStringLiteral("/usr/share/deepin/dde-file-manager/smart-directory/presets")
-    };
+    QStringList dirs;
+#ifdef SMARTDIR_SOURCE_ASSET_DIR
+    // Development builds read the source tree first so presets can be edited
+    // and tested without installing them under /usr. Admin overrides in
+    // /etc/xdg still take precedence (see defaultOverrideDirs()).
+    dirs.append(QStringLiteral(SMARTDIR_SOURCE_ASSET_DIR) + QStringLiteral("/presets"));
+#endif
+    dirs.append(QStringLiteral("/usr/local/share/deepin/dde-file-manager/smart-directory/presets"));
+    dirs.append(QStringLiteral("/usr/share/deepin/dde-file-manager/smart-directory/presets"));
+    return dirs;
 }
 
 QStringList SmartDirPresetProvider::defaultLocationConfigPaths()
 {
-    return {
-        QStringLiteral("/etc/xdg/deepin/dde-file-manager/smart-directory/locations.json"),
-        QStringLiteral("/usr/local/share/deepin/dde-file-manager/smart-directory/locations.json"),
-        QStringLiteral("/usr/share/deepin/dde-file-manager/smart-directory/locations.json")
-    };
+    QStringList paths;
+    paths.append(QStringLiteral("/etc/xdg/deepin/dde-file-manager/smart-directory/locations.json"));
+#ifdef SMARTDIR_SOURCE_ASSET_DIR
+    paths.append(QStringLiteral(SMARTDIR_SOURCE_ASSET_DIR) + QStringLiteral("/locations.json"));
+#endif
+    paths.append(QStringLiteral("/usr/local/share/deepin/dde-file-manager/smart-directory/locations.json"));
+    paths.append(QStringLiteral("/usr/share/deepin/dde-file-manager/smart-directory/locations.json"));
+    return paths;
 }
 
 QStringList SmartDirPresetProvider::loadChatReceivePatterns() const
@@ -275,6 +284,7 @@ QList<SmartDirDefinition> SmartDirPresetProvider::load(
     QStringList searchDirs;
     searchDirs.append(overrideDirs);
     searchDirs.append(dataDirs);
+    fmDebug() << "Smart directory preset search dirs:" << searchDirs;
 
     for (const QString &dirPath : searchDirs) {
         const QDir dir(dirPath);
@@ -347,6 +357,9 @@ QList<SmartDirDefinition> SmartDirPresetProvider::load(
                              return lhs.order < rhs.order;
                          return lhs.id < rhs.id;
                      });
+
+    if (definitions.isEmpty())
+        fmWarning() << "No smart directory presets loaded; searched:" << searchDirs;
 
     return definitions;
 }

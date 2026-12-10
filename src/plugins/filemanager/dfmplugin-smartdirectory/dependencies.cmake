@@ -27,6 +27,14 @@ function(dfm_setup_smartdirectory_dependencies target_name)
         ${dfm6-search_INCLUDE_DIR}
     )
 
+    # Development (non-Release) builds read presets/locations from the source
+    # tree so the card wall works without installing data into /usr.
+    if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
+        target_compile_definitions(${target_name} PRIVATE
+            SMARTDIR_SOURCE_ASSET_DIR="${CMAKE_SOURCE_DIR}/assets/smart-directory"
+        )
+    endif()
+
     message(STATUS "DFM: Smartdirectory plugin dependencies configured successfully")
 endfunction()
 
