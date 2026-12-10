@@ -17,6 +17,10 @@
 #include <dfm-framework/dpf.h>
 
 #include <DDialog>
+#include <DButtonBox>
+#include <DCommandLinkButton>
+#include <DFrame>
+#include <DPushButton>
 #include <QAction>
 #include <QButtonGroup>
 #include <QFileInfo>
@@ -164,40 +168,56 @@ void SmartDirHomeView::buildUi()
     mainLayout->setSpacing(0);
 
     toolbar = new QWidget(this);
-    auto toolbarLayout = new QHBoxLayout(toolbar);
-    toolbarLayout->setContentsMargins(12, 8, 12, 8);
-    toolbarLayout->setSpacing(8);
+    toolbarLayout = new QGridLayout(toolbar);
+    toolbarLayout->setContentsMargins(20, 8, 20, 8);
+    toolbarLayout->setHorizontalSpacing(12);
+    toolbarLayout->setVerticalSpacing(8);
 
-    filterGroup = new QButtonGroup(this);
-    filterGroup->setExclusive(true);
-
-    auto addFilter = [this, toolbarLayout](const QString &text, int id) {
-        auto button = new QPushButton(text, toolbar);
+    // Use a DButtonBox segment control like the rest of the file manager
+    // instead of three independent flat buttons.
+    filterBox = new DButtonBox(toolbar);
+    auto addFilterButton = [this](const QString &text) {
+        auto button = new DButtonBoxButton(text, filterBox);
         button->setCheckable(true);
-        button->setFlat(true);
-        filterGroup->addButton(button, id);
-        toolbarLayout->addWidget(button);
+        return button;
     };
-    addFilter(tr("All"), 0);
-    addFilter(tr("System recommendations"), 1);
-    addFilter(tr("My directories"), 2);
-    filterGroup->button(0)->setChecked(true);
-    connect(filterGroup, &QButtonGroup::idClicked, this, [this](int id) {
+    DButtonBoxButton *allButton = addFilterButton(tr("All"));
+    DButtonBoxButton *presetButton = addFilterButton(tr("System recommendations"));
+    DButtonBoxButton *mineButton = addFilterButton(tr("My directories"));
+    filterBox->setButtonList({ allButton, presetButton, mineButton }, true);
+    filterBox->setId(allButton, 0);
+    filterBox->setId(presetButton, 1);
+    filterBox->setId(mineButton, 2);
+    allButton->setChecked(true);
+
+    // DButtonBox splits the available width evenly and elides labels; reserve
+    // each label's full text width (after setButtonList, which sizeHint needs)
+    // so "System recommendations" is never cut in half at narrow sizes.
+    for (QAbstractButton *button : filterBox->buttonList()) {
+        if (auto *boxButton = qobject_cast<DButtonBoxButton *>(button))
+            boxButton->setMinimumWidth(boxButton->sizeHint().width());
+    }
+    connect(filterBox, &DButtonBox::buttonToggled, this, [this](QAbstractButton *button, bool checked) {
+        if (!checked || !button)
+            return;
+        const int id = filterBox->id(button);
         filterMode = id == 1 ? SmartDirHomeFilterMode::Presets
                              : (id == 2 ? SmartDirHomeFilterMode::Mine
                                         : SmartDirHomeFilterMode::All);
         rebuildCards();
     });
 
-    toolbarLayout->addStretch(1);
-    newButton = new QPushButton(tr("New smart directory"), toolbar);
-    toolbarLayout->addWidget(newButton);
+    newButton = new DPushButton(tr("New smart directory"), toolbar);
+    newButton->setIcon(QIcon::fromTheme(QStringLiteral("list-add-symbolic")));
+    newButton->setFixedHeight(30);
     connect(newButton, &QPushButton::clicked, this, [this]() {
         if (windowId == 0)
             registerWindow();
         dpfSignalDispatcher->publish("dfmplugin_smartdirectory",
                                      "signal_NewSmartDirRequested", windowId);
     });
+
+    layoutToolbar();
 
     mainLayout->addWidget(toolbar);
 
@@ -207,14 +227,19 @@ void SmartDirHomeView::buildUi()
     scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
     cardWall = new QWidget(scrollArea);
+    cardWall->setObjectName(QStringLiteral("SmartDirCardWall")); // NOLINT
     auto wallLayout = new QVBoxLayout(cardWall);
-    wallLayout->setContentsMargins(12, 12, 12, 12);
-    wallLayout->setSpacing(12);
+    wallLayout->setContentsMargins(20, 16, 20, 20);
+    wallLayout->setSpacing(16);
 
-    grid = new QGridLayout;
-    grid->setSpacing(12);
-    grid->setContentsMargins(0, 0, 0, 0);
-    wallLayout->addLayout(grid, 1);
+    // A grid with equal-width columns; card width is computed per pass so the
+    // columns fill the wall instead of leaving gaps.
+    cardsLayout = new QGridLayout;
+    cardsLayout->setContentsMargins(0, 0, 0, 0);
+    cardsLayout->setHorizontalSpacing(16);
+    cardsLayout->setVerticalSpacing(16);
+    cardsLayout->setAlignment(Qt::AlignTop);
+    wallLayout->addLayout(cardsLayout);
 
     emptyLabel = new QLabel(cardWall);
     emptyLabel->setAlignment(Qt::AlignCenter);
@@ -224,6 +249,9 @@ void SmartDirHomeView::buildUi()
     wallLayout->addWidget(emptyLabel, 1);
 
     scrollArea->setWidget(cardWall);
+    // The card grid depends on the viewport width, which changes without the
+    // home view itself being resized.
+    scrollArea->viewport()->installEventFilter(this);
     cardWall->setContextMenuPolicy(Qt::CustomContextMenu);
     emptyLabel->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(cardWall, &QWidget::customContextMenuRequested, this,
@@ -232,6 +260,41 @@ void SmartDirHomeView::buildUi()
             [this](const QPoint &pos) { showContainerMenu(emptyLabel->mapToGlobal(pos)); });
 
     mainLayout->addWidget(scrollArea, 1);
+}
+
+void SmartDirHomeView::layoutToolbar()
+{
+    if (!toolbarLayout || !filterBox || !newButton)
+        return;
+
+    // Wide: filters left, new button right on the same row.
+    // Narrow: filters on the first row, new button on the second row, so the
+    // segmented control is never squeezed into elided text and the new button
+    // cannot be pushed outside the window.
+    const QMargins margins = toolbarLayout->contentsMargins();
+    const int available = (toolbar ? toolbar->width() : width())
+            - margins.left() - margins.right();
+    // Keep slack: DTK buttons paint a bit wider than sizeHint(), and without it
+    // the new button ends up clipped at the window edge.
+    constexpr int kSlack = 40;
+    const int needed = filterBox->sizeHint().width() + newButton->sizeHint().width()
+            + toolbarLayout->horizontalSpacing() + kSlack;
+    const bool wide = available >= needed;
+
+    toolbarLayout->removeWidget(filterBox);
+    toolbarLayout->removeWidget(newButton);
+
+    if (wide) {
+        toolbarLayout->addWidget(filterBox, 0, 0, Qt::AlignLeft | Qt::AlignVCenter);
+        toolbarLayout->addWidget(newButton, 0, 1, Qt::AlignRight | Qt::AlignVCenter);
+        toolbarLayout->setColumnStretch(0, 0);
+        toolbarLayout->setColumnStretch(1, 1);
+    } else {
+        toolbarLayout->addWidget(filterBox, 0, 0, Qt::AlignLeft | Qt::AlignVCenter);
+        toolbarLayout->addWidget(newButton, 1, 0, Qt::AlignLeft | Qt::AlignVCenter);
+        toolbarLayout->setColumnStretch(0, 0);
+        toolbarLayout->setColumnStretch(1, 0);
+    }
 }
 
 void SmartDirHomeView::reloadFromStorage()
@@ -296,7 +359,7 @@ void SmartDirHomeView::rebuildCards()
     cards.clear();
     selectedCard = nullptr;
 
-    while (QLayoutItem *item = grid->takeAt(0))
+    while (QLayoutItem *item = cardsLayout->takeAt(0))
         delete item;
 
     for (const SmartDirCardData &data : allCards) {
@@ -326,16 +389,33 @@ void SmartDirHomeView::layoutCards()
     const int columns = SmartDirHomeFilter::columnCountForWidth(qMax(viewportWidth, width()));
     currentColumns = columns;
 
-    while (QLayoutItem *item = grid->takeAt(0))
+    // Clearing the grid does not touch the card widgets; they are reused and
+    // re-added below in visible order, so a filtered subset starts at the
+    // first cell instead of keeping holes from hidden cards.
+    while (QLayoutItem *item = cardsLayout->takeAt(0))
         delete item;
 
-    for (int column = 0; column < 3; ++column)
-        grid->setColumnStretch(column, column < columns ? 1 : 0);
+    const int wallMargins = 20 * 2;
+    constexpr int kCardSpacing = 16;
+    const int cardWidth = SmartDirHomeFilter::cardWidthForAvailable(
+            qMax(0, viewportWidth - wallMargins), columns, kCardSpacing);
 
-    for (int index = 0; index < cards.size(); ++index)
-        grid->addWidget(cards.at(index), index / columns, index % columns);
+    for (int column = 0; column < 3; ++column) {
+        cardsLayout->setColumnMinimumWidth(column, 0);
+        cardsLayout->setColumnStretch(column, column < columns ? 1 : 0);
+    }
 
-    emptyLabel->setVisible(cards.isEmpty());
+    int cell = 0;
+    for (SmartDirCard *card : cards) {
+        if (!SmartDirHomeFilter::matches(card->cardData(), filterMode, nameFilter))
+            continue;
+        card->setFixedWidth(cardWidth);
+        cardsLayout->addWidget(card, cell / columns, cell % columns);
+        ++cell;
+    }
+
+    cardsLayout->invalidate();
+    emptyLabel->setVisible(cell == 0);
 }
 
 void SmartDirHomeView::updateEmptyState()
@@ -431,6 +511,11 @@ void SmartDirHomeView::showCardMenu(SmartDirCard *card, const QPoint &globalPos)
     if (!card)
         return;
 
+    // A menu is already open: ignore the request instead of nesting another
+    // exec() loop (which made menus stack up forever).
+    if (activeMenu)
+        return;
+
     const SmartDirCardData data = card->cardData();
     QMenu menu(this);
 
@@ -457,12 +542,17 @@ void SmartDirHomeView::showCardMenu(SmartDirCard *card, const QPoint &globalPos)
         connect(remove, &QAction::triggered, this, [this, data]() { deleteCard(data); });
     }
 
+    activeMenu = &menu;
     menu.exec(globalPos);
+    activeMenu = nullptr;
 }
 
 void SmartDirHomeView::showContainerMenu(const QPoint &globalPos)
 {
     if (hiddenPresets.isEmpty())
+        return;
+
+    if (activeMenu)
         return;
 
     QMenu menu(this);
@@ -476,7 +566,9 @@ void SmartDirHomeView::showContainerMenu(const QPoint &globalPos)
     QAction *restoreAll = restoreMenu->addAction(tr("Restore all"));
     connect(restoreAll, &QAction::triggered, this, [this]() { restoreAllPresets(); });
 
+    activeMenu = &menu;
     menu.exec(globalPos);
+    activeMenu = nullptr;
 }
 
 void SmartDirHomeView::pinCard(const SmartDirCardData &data, bool pinned)
@@ -603,12 +695,17 @@ void SmartDirHomeView::clearNameFilter()
 void SmartDirHomeView::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
-    const int widthNow = scrollArea && scrollArea->viewport()
-            ? scrollArea->viewport()->width()
-            : this->width();
-    const int columns = SmartDirHomeFilter::columnCountForWidth(qMax(widthNow, this->width()));
-    if (columns != currentColumns)
+    layoutToolbar();
+    layoutCards();
+}
+
+bool SmartDirHomeView::eventFilter(QObject *watched, QEvent *event)
+{
+    if (scrollArea && watched == scrollArea->viewport()
+        && event->type() == QEvent::Resize) {
         layoutCards();
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void SmartDirHomeView::hideEvent(QHideEvent *event)

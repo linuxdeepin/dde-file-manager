@@ -8,8 +8,10 @@
 #include "dfmplugin_smartdirectory_global.h"
 #include "views/smartdircarddata.h"
 
-#include <DFrame>
+#include <QFrame>
 #include <QLabel>
+
+class QLabel;
 
 DPSMARTDIR_BEGIN_NAMESPACE
 
@@ -31,7 +33,7 @@ private:
     QString completeText;
 };
 
-class SmartDirCard : public DTK_WIDGET_NAMESPACE::DFrame
+class SmartDirCard : public QFrame
 {
     Q_OBJECT
 
@@ -51,17 +53,22 @@ Q_SIGNALS:
     void moveRequested(int key);
 
 protected:
-    void mouseDoubleClickEvent(QMouseEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;
+    void enterEvent(QEnterEvent *event) override;
+    void leaveEvent(QEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
+    void mouseDoubleClickEvent(QMouseEvent *event) override;
     void contextMenuEvent(QContextMenuEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void focusInEvent(QFocusEvent *event) override;
+    void focusOutEvent(QFocusEvent *event) override;
 
 private:
     SmartDirCardData data;
     ElidedLabel *nameLabel { nullptr };
     ElidedLabel *descriptionLabel { nullptr };
     QLabel *sourceLabel { nullptr };
+    QLabel *iconLabel { nullptr };
     bool selected { false };
 };
 

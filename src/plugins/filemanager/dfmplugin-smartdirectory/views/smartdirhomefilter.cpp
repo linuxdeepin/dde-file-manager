@@ -34,6 +34,18 @@ int SmartDirHomeFilter::columnCountForWidth(int width)
     return 3;
 }
 
+int SmartDirHomeFilter::cardWidthForAvailable(int availableWidth, int columns, int spacing)
+{
+    // The design shows equal-width columns that fill the available width
+    // (600/900 thresholds pick the column count); cards do not keep a fixed
+    // pixel width and never stretch beyond their column.
+    if (columns < 1)
+        columns = 1;
+
+    const int gaps = spacing * (columns - 1);
+    return qMax(1, (availableWidth - gaps) / columns);
+}
+
 SmartDirHomeEmptyState SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode mode,
                                                       bool hasVisibleCards,
                                                       bool hasHiddenPresets,

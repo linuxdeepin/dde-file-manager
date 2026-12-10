@@ -113,6 +113,10 @@ void SearchEditWidget::deactivateEdit()
     if (wasChecked)
         TitleBarEventCaller::sendShowFilterView(this, false);
 
+    // A consumer-owned filter (home page) must clear its cards as well.
+    if (!searchEdit->text().isEmpty())
+        TitleBarHelper::handleSearchRequestCleared(this);
+
     searchEdit->clearEdit();
     searchEdit->clearFocus();
     if (parentWidget())
@@ -236,9 +240,12 @@ void SearchEditWidget::onTextEdited(const QString &text)
 
     if (text.isEmpty()) {
         fmDebug() << "Search text is empty, stopping search and navigating back";
+        // Clear a consumer-side filter (home page cards) but do not run the
+        // normal search-quit flow: it would CD back to the previous URL.
         TitleBarHelper::handleSearchRequestCleared(this);
-        stopSearch();
-        quitSearch();
+        lastSearchTime = 0;
+        lastExecutedSearchText.clear();
+        delayTimer->stop();
         return;
     }
 
@@ -311,6 +318,12 @@ bool SearchEditWidget::eventFilter(QObject *watched, QEvent *event)
                 if (searchEdit->text().isEmpty()) {
                     // Already cleared: lose focus and collapse search box
                     deactivateEdit();
+                } else if (TitleBarHelper::interceptSearchRequest(this, searchEdit->text())) {
+                    // A consumer (e.g. home-page card name filter) owns this
+                    // search box; just clear it instead of running quitSearch(),
+                    // which would CD back to the previous url.
+                    searchEdit->clearEdit();
+                    TitleBarHelper::handleSearchRequestCleared(this);
                 } else {
                     // Has text: quit search, CD back, but keep focus
                     quitSearch();

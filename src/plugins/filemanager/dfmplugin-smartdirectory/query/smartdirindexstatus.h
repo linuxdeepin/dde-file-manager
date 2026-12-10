@@ -20,8 +20,15 @@ DPSMARTDIR_BEGIN_NAMESPACE
 struct SmartDirIndexSnapshot
 {
     bool fileNameIndexReady { false };
+    // Same user switch the normal search uses to decide Indexed vs Realtime
+    // (DFMSearcher::getSearchMethod -> isFileIndexSearchEnabled).
+    bool fileIndexSearchEnabled { true };
     bool contentIndexAvailable { false };
     bool ocrIndexAvailable { false };
+    // Same extra guards the normal search uses when choosing Indexed vs
+    // Realtime (hidden-file display, external mounts).
+    bool showHiddenFiles { false };
+    std::function<bool(const QString &)> isExternalMount;
     std::function<bool(const QString &)> isInFileNameIndex;
     std::function<bool(const QString &)> isInContentIndex;
     std::function<bool(const QString &)> isInOcrTextIndex;

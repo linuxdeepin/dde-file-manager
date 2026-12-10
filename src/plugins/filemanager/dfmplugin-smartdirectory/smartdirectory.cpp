@@ -74,9 +74,11 @@ bool SmartDirectory::start()
     dpfSlotChannel->push("dfmplugin_workspace", "slot_Model_RegisterLoadStrategy",
                          SmartDirHelper::resultScheme(), DirectoryLoadStrategy::kPreserve);
 
-    // result page keeps default chrome: tree enabled, default list mode
+    // Result page: icon/list only. Tree mode is explicitly disabled because
+    // tree expansion browses the real directory instead of rule hits, which
+    // this product decision excludes.
     QVariantMap resultProps;
-    resultProps[ViewCustomKeys::kSupportTreeMode] = true;
+    resultProps[ViewCustomKeys::kSupportTreeMode] = false;
     resultProps[ViewCustomKeys::kDefaultViewMode] = static_cast<int>(Global::ViewMode::kListMode);
     dpfSlotChannel->push("dfmplugin_workspace", "slot_View_SetCustomViewProperty",
                          SmartDirHelper::resultScheme(), resultProps);
@@ -132,9 +134,11 @@ void SmartDirectory::regCrumbToTitleBar()
         homeProps["Property_Key_HideDetailSpaceBtn"] = true;
         dpfSlotChannel->push("dfmplugin_titlebar", "slot_Custom_Register", SmartDirHelper::homeScheme(), homeProps);
 
-        // result page: keep default chrome, tree stays enabled (guide section 4.2)
+        // Result page: hide the tree-view button as well. The titlebar chain
+        // and the workspace chain must agree, otherwise the button stays
+        // visible/usable.
         QVariantMap resultProps;
-        resultProps[ViewCustomKeys::kSupportTreeMode] = true;
+        resultProps[ViewCustomKeys::kSupportTreeMode] = false;
         dpfSlotChannel->push("dfmplugin_titlebar", "slot_Custom_Register", SmartDirHelper::resultScheme(), resultProps);
     });
 }

@@ -30,7 +30,9 @@ public:
     static void handleJumpToPressed(QWidget *sender, const QString &text);
     static void handleSearch(QWidget *sender, const QString &text);
     static void handleSearchRequestCleared(QWidget *sender);
-
+    // Returns true when a consumer hook handled the request (home-page name
+    // filtering); used to skip search-plugin loading and CD-back on quit.
+    static bool interceptSearchRequest(QWidget *sender, const QString &text);
     static void openCurrentUrlInNewTab(quint64 windowId);
     static void showSettingsDialog(quint64 windowId);
     static void showConnectToServerDialog(quint64 windowId);
