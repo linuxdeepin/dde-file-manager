@@ -35,6 +35,10 @@ public:
 
     static int columnCountForWidth(int width);
 
+    // Card width is capped (design shows ~300px cards left-aligned with empty
+    // space on the right); narrow viewports shrink it down to a readable min.
+    static int cardWidthForAvailable(int availableWidth, int columns, int spacing);
+
     static SmartDirHomeEmptyState emptyState(SmartDirHomeFilterMode mode,
                                              bool hasVisibleCards,
                                              bool hasHiddenPresets,

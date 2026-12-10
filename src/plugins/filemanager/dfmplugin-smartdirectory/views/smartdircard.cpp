@@ -4,18 +4,33 @@
 
 #include "smartdircard.h"
 
+#include <dfm-base/base/application/application.h>
+
+#include <DGuiApplicationHelper>
 #include <DPalette>
-#include <QVBoxLayout>
+#include <DPaletteHelper>
+
 #include <QContextMenuEvent>
 #include <QFocusEvent>
+#include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QStyleOption>
+#include <QPainterPath>
+#include <QVBoxLayout>
 
 DPSMARTDIR_USE_NAMESPACE
 DWIDGET_USE_NAMESPACE
 DGUI_USE_NAMESPACE
+
+namespace {
+
+// Compact card matching the computer item look: fixed height, capped width,
+// rounded background that only appears on hover/selection like ComputerView.
+constexpr int kCardHeight { 104 };
+constexpr int kCardRadius { 18 };
+
+}   // namespace
 
 ElidedLabel::ElidedLabel(QWidget *parent)
     : QLabel(parent)
@@ -42,6 +57,7 @@ void ElidedLabel::paintEvent(QPaintEvent *event)
     Q_UNUSED(event)
 
     QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
     painter.setPen(palette().color(foregroundRole()));
     const QString text = fontMetrics().elidedText(completeText, Qt::ElideRight, width());
     painter.drawText(rect(), alignment() | Qt::TextSingleLine, text);
@@ -54,22 +70,36 @@ void ElidedLabel::resizeEvent(QResizeEvent *event)
 }
 
 SmartDirCard::SmartDirCard(QWidget *parent)
-    : DFrame(parent)
+    : QFrame(parent)
 {
-    setFrameRounded(true);
-    setBackgroundRole(DPalette::ItemBackground);
+    setFrameShape(QFrame::NoFrame);
     setFocusPolicy(Qt::StrongFocus);
-    setMinimumHeight(96);
-    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    setFixedHeight(kCardHeight);
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     setContextMenuPolicy(Qt::DefaultContextMenu);
+    setAttribute(Qt::WA_Hover, true);
+    setMouseTracking(true);
 
-    auto layout = new QVBoxLayout(this);
-    layout->setContentsMargins(12, 10, 12, 10);
-    layout->setSpacing(4);
+    auto mainLayout = new QHBoxLayout(this);
+    mainLayout->setContentsMargins(16, 12, 16, 12);
+    mainLayout->setSpacing(12);
+
+    // Icon on the left, text on the right, like a computer item.
+    iconLabel = new QLabel(this);
+    iconLabel->setFixedSize(32, 32);
+    iconLabel->setAlignment(Qt::AlignCenter);
+    iconLabel->setPixmap(QIcon::fromTheme(QStringLiteral("folder-saved-search-symbolic"))
+                                 .pixmap(32, 32));
+    mainLayout->addWidget(iconLabel, 0, Qt::AlignTop);
+
+    auto textLayout = new QVBoxLayout;
+    textLayout->setContentsMargins(0, 0, 0, 0);
+    textLayout->setSpacing(4);
 
     nameLabel = new ElidedLabel(this);
     QFont nameFont = nameLabel->font();
-    nameFont.setBold(true);
+    nameFont.setPixelSize(QFontInfo(nameFont).pixelSize() + 2);
+    nameFont.setWeight(QFont::Medium);
     nameLabel->setFont(nameFont);
 
     descriptionLabel = new ElidedLabel(this);
@@ -80,12 +110,14 @@ SmartDirCard::SmartDirCard(QWidget *parent)
     QFont sourceFont = sourceLabel->font();
     sourceFont.setPointSizeF(qMax(7.0, sourceFont.pointSizeF() - 1));
     sourceLabel->setFont(sourceFont);
-    sourceLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    sourceLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
 
-    layout->addWidget(nameLabel);
-    layout->addWidget(descriptionLabel);
-    layout->addStretch(1);
-    layout->addWidget(sourceLabel);
+    textLayout->addWidget(nameLabel);
+    textLayout->addWidget(descriptionLabel);
+    textLayout->addStretch(1);
+    textLayout->addWidget(sourceLabel, 0, Qt::AlignLeft);
+
+    mainLayout->addLayout(textLayout, 1);
 }
 
 void SmartDirCard::setCardData(const SmartDirCardData &data)
@@ -95,17 +127,72 @@ void SmartDirCard::setCardData(const SmartDirCardData &data)
     descriptionLabel->setFullText(data.description);
     sourceLabel->setText(data.sourceText);
 
+    const QIcon icon = QIcon::fromTheme(data.kind == SmartDirCardKind::Invalid
+                                                ? QStringLiteral("dialog-warning-symbolic")
+                                                : QStringLiteral("folder-saved-search-symbolic"));
+    iconLabel->setPixmap(icon.pixmap(32, 32));
+
     setAccessibleName(data.displayName);
     setToolTip(data.displayName);
 }
 
 void SmartDirCard::setSelected(bool selected)
 {
+    if (this->selected == selected)
+        return;
+
     this->selected = selected;
-    if (selected)
-        QWidget::setBackgroundRole(QPalette::Button);
-    else
-        DFrame::setBackgroundRole(DPalette::ItemBackground);
+    update();
+}
+
+void SmartDirCard::paintEvent(QPaintEvent *event)
+{
+    Q_UNUSED(event)
+
+    // Mirror ComputerItemDelegate::prepareColor: base background by default,
+    // a lighter/stronger rounded rect on hover and a stronger one when
+    // selected, so the card does not look like a permanently filled box.
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+
+    const DPalette palette = DPaletteHelper::instance()->palette(this);
+    QColor baseColor = palette.color(DPalette::Active, DPalette::ItemBackground);
+
+    const bool darkTheme = DGuiApplicationHelper::instance()->themeType()
+            == DGuiApplicationHelper::DarkType;
+
+    if (selected) {
+        baseColor.setAlpha(qMin(255, baseColor.alpha() + 40));
+    } else if (underMouse()) {
+        baseColor = darkTheme ? DGuiApplicationHelper::adjustColor(baseColor, 0, 0, 5, 0, 0, 0, 0)
+                              : baseColor.lighter();
+    }
+    // The design keeps a visible card surface at rest; hover and selection only
+    // strengthen it (computer items behave the same way).
+
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(baseColor);
+    painter.drawRoundedRect(rect().adjusted(1, 1, -1, -1), kCardRadius, kCardRadius);
+
+    if (hasFocus()) {
+        QPen focusPen(palette.color(DPalette::Active, DPalette::Highlight));
+        focusPen.setWidth(2);
+        painter.setPen(focusPen);
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRoundedRect(rect().adjusted(2, 2, -2, -2), kCardRadius - 1, kCardRadius - 1);
+    }
+}
+
+void SmartDirCard::enterEvent(QEnterEvent *event)
+{
+    QFrame::enterEvent(event);
+    update();
+}
+
+void SmartDirCard::leaveEvent(QEvent *event)
+{
+    QFrame::leaveEvent(event);
+    update();
 }
 
 void SmartDirCard::mouseDoubleClickEvent(QMouseEvent *event)
@@ -115,7 +202,7 @@ void SmartDirCard::mouseDoubleClickEvent(QMouseEvent *event)
         event->accept();
         return;
     }
-    DFrame::mouseDoubleClickEvent(event);
+    QFrame::mouseDoubleClickEvent(event);
 }
 
 void SmartDirCard::mousePressEvent(QMouseEvent *event)
@@ -123,8 +210,16 @@ void SmartDirCard::mousePressEvent(QMouseEvent *event)
     if (event->button() == Qt::LeftButton) {
         Q_EMIT focused();
         setFocus(Qt::MouseFocusReason);
+
+        // Match ComputerView: single click opens when the user configured
+        // "Click" as the open action; double click always opens.
+        const int openMode = DFMBASE_NAMESPACE::Application::appAttribute(
+                                     DFMBASE_NAMESPACE::Application::kOpenFileMode)
+                                     .toInt();
+        if (openMode == 0)
+            Q_EMIT activated();
     }
-    DFrame::mousePressEvent(event);
+    QFrame::mousePressEvent(event);
 }
 
 void SmartDirCard::contextMenuEvent(QContextMenuEvent *event)
@@ -163,11 +258,18 @@ void SmartDirCard::keyPressEvent(QKeyEvent *event)
         break;
     }
 
-    DFrame::keyPressEvent(event);
+    QFrame::keyPressEvent(event);
 }
 
 void SmartDirCard::focusInEvent(QFocusEvent *event)
 {
     Q_EMIT focused();
-    DFrame::focusInEvent(event);
+    update();
+    QFrame::focusInEvent(event);
+}
+
+void SmartDirCard::focusOutEvent(QFocusEvent *event)
+{
+    update();
+    QFrame::focusOutEvent(event);
 }

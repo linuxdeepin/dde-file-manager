@@ -11,12 +11,15 @@
 
 #include <dfm-base/interfaces/abstractbaseview.h>
 
+#include <DButtonBox>
+
 #include <QHash>
 #include <QPointer>
 #include <QUrl>
 #include <QWidget>
 
 class QButtonGroup;
+class QMenu;
 class QGridLayout;
 class QLabel;
 class QPushButton;
@@ -24,6 +27,7 @@ class QScrollArea;
 class QVBoxLayout;
 
 DFMBASE_USE_NAMESPACE
+
 namespace dfmplugin_smartdirectory {
 
 class SmartDirCard;
@@ -52,9 +56,11 @@ protected:
     void resizeEvent(QResizeEvent *event) override;
     void hideEvent(QHideEvent *event) override;
     void showEvent(QShowEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     void buildUi();
+    void layoutToolbar();
     void reloadFromStorage();
     void rebuildCards();
     void layoutCards();
@@ -80,11 +86,12 @@ private:
 
     QVBoxLayout *mainLayout { nullptr };
     QWidget *toolbar { nullptr };
-    QButtonGroup *filterGroup { nullptr };
+    class QGridLayout *toolbarLayout { nullptr };
+    DTK_WIDGET_NAMESPACE::DButtonBox *filterBox { nullptr };
     QPushButton *newButton { nullptr };
     QScrollArea *scrollArea { nullptr };
     QWidget *cardWall { nullptr };
-    QGridLayout *grid { nullptr };
+    QGridLayout *cardsLayout { nullptr };
     QLabel *emptyLabel { nullptr };
 
     QList<SmartDirCardData> allCards;
@@ -92,6 +99,10 @@ private:
     QList<SmartDirCard *> cards;
     SmartDirCard *selectedCard { nullptr };
 
+    // Guards against re-entering the context menu: exec() runs a nested event
+    // loop, so a second right click while a menu is open would recursively
+    // open another menu and they would stack up visually.
+    QPointer<QMenu> activeMenu;
     SmartDirHomeFilterMode filterMode { SmartDirHomeFilterMode::All };
     QString nameFilter;
     int currentColumns { 0 };

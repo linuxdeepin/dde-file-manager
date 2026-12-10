@@ -364,6 +364,18 @@ void TitleBarHelper::handleSearchRequestCleared(QWidget *sender)
                          winId, QString(), &handled);
 }
 
+bool TitleBarHelper::interceptSearchRequest(QWidget *sender, const QString &text)
+{
+    const quint64 winId = windowId(sender);
+    if (winId < 1)
+        return false;
+
+    bool handled = false;
+    dpfHookSequence->run("dfmplugin_titlebar", "hook_TitleBar_SearchRequest",
+                         winId, text, &handled);
+    return handled;
+}
+
 void TitleBarHelper::openCurrentUrlInNewTab(quint64 windowId)
 {
     FileManagerWindowsManager::FMWindow *window = FMWindowsIns.findWindowById(windowId);
