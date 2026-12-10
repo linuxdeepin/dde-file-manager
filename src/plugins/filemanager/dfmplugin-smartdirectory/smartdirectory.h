@@ -16,6 +16,7 @@ class SmartDirectory : public dpf::Plugin
     Q_PLUGIN_METADATA(IID "org.deepin.plugin.filemanager" FILE "smartdirectory.json")
 
     DPF_EVENT_NAMESPACE(DPSMARTDIR_NAMESPACE)
+    DPF_EVENT_REG_SIGNAL(signal_NewSmartDirRequested)
 
 public:
     virtual void initialize() override;

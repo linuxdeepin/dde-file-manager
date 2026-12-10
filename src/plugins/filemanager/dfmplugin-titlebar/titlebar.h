@@ -48,6 +48,7 @@ class TitleBar : public dpf::Plugin
     DPF_EVENT_REG_HOOK(hook_Crumb_RedirectUrl)
     DPF_EVENT_REG_HOOK(hook_Show_Addr)
     DPF_EVENT_REG_HOOK(hook_Copy_Addr)
+    DPF_EVENT_REG_HOOK(hook_TitleBar_SearchRequest)
 
     DPF_EVENT_REG_HOOK(hook_Tab_SetTabName)
     DPF_EVENT_REG_HOOK(hook_Tab_Closeable)

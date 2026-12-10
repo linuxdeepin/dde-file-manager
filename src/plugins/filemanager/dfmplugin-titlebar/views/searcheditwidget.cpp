@@ -236,6 +236,7 @@ void SearchEditWidget::onTextEdited(const QString &text)
 
     if (text.isEmpty()) {
         fmDebug() << "Search text is empty, stopping search and navigating back";
+        TitleBarHelper::handleSearchRequestCleared(this);
         stopSearch();
         quitSearch();
         return;

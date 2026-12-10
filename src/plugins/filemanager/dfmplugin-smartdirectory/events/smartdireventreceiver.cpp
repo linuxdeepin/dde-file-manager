@@ -4,9 +4,12 @@
 
 #include "smartdireventreceiver.h"
 #include "common/smartdirhelper.h"
+#include "storage/smartdirstorage.h"
+#include "views/smartdirhomeview.h"
 
 #include <dfm-base/dfm_event_defines.h>
 #include <dfm-base/dfm_global_defines.h>
+#include <dfm-base/widgets/filemanagerwindowsmanager.h>
 
 #include <dfm-framework/dpf.h>
 
@@ -15,6 +18,21 @@
 DFMBASE_USE_NAMESPACE
 DFMGLOBAL_USE_NAMESPACE
 using namespace dfmplugin_smartdirectory;
+
+namespace {
+
+QVariantMap pinnedProperties(const SmartDirDefinition &definition)
+{
+    return {
+        { QStringLiteral("Property_Key_Group"), QStringLiteral("Group_Common") },
+        { QStringLiteral("Property_Key_DisplayName"), definition.name },
+        { QStringLiteral("Property_Key_Icon"), QVariant::fromValue(SmartDirHelper::icon()) },
+        { QStringLiteral("Property_Key_ReportName"), QStringLiteral("SmartDirectory") },
+        { QStringLiteral("Property_Key_VisiableControl"), QStringLiteral("hidden_me") }
+    };
+}
+
+}   // namespace
 
 SmartDirEventReceiver *SmartDirEventReceiver::instance()
 {
@@ -90,4 +108,34 @@ bool SmartDirEventReceiver::redirectResultRootUrl(quint64 winId, const QUrl &url
 
     dpfSignalDispatcher->publish(GlobalEventType::kChangeCurrentUrl, winId, SmartDirHelper::homeRootUrl());
     return true;
+}
+
+bool SmartDirEventReceiver::handleSearchRequest(quint64 winId, const QString &text, bool *handled)
+{
+    auto window = FMWindowsIns.findWindowById(winId);
+    if (!window || !SmartDirHelper::isHomeUrl(window->currentUrl()))
+        return false;
+
+    SmartDirHomeView *view = SmartDirHomeView::viewForWindow(winId);
+    if (!view)
+        return false;
+
+    view->setNameFilter(text);
+    if (handled)
+        *handled = true;
+    return true;
+}
+
+void SmartDirEventReceiver::restorePinnedEntries()
+{
+    SmartDirStorage *storage = SmartDirStorage::instance();
+    const SmartDirDisplayState &display = storage->displayState();
+    for (const QString &id : display.pinnedIds) {
+        const SmartDirDefinition *definition = storage->definition(id);
+        if (!definition || definition->kind != SmartDirKind::User)
+            continue;
+
+        dpfSlotChannel->push("dfmplugin_sidebar", "slot_Item_Add",
+                             SmartDirHelper::resultUrl(id), pinnedProperties(*definition));
+    }
 }

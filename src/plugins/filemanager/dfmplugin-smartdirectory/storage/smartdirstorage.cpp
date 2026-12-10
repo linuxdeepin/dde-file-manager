@@ -435,6 +435,12 @@ bool SmartDirStorage::containsDefinition(const QString &id)
     return definition(id) != nullptr;
 }
 
+int SmartDirStorage::userRuleFileCount()
+{
+    ensureLoaded();
+    return countUserRuleFiles();
+}
+
 const QList<SmartDirLoadIssue> &SmartDirStorage::loadIssues()
 {
     ensureLoaded();

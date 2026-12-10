@@ -337,6 +337,13 @@ void TitleBarHelper::handleSearch(QWidget *sender, const QString &text)
         }
     }
 
+    bool handled = false;
+    if (dpfHookSequence->run("dfmplugin_titlebar", "hook_TitleBar_SearchRequest",
+                             winId, text, &handled)
+        && handled) {
+        return;
+    }
+
     if (!tryLoadSearchPlugin()) {
         fmWarning() << "Failed to load search plugin";
         return;
@@ -344,6 +351,17 @@ void TitleBarHelper::handleSearch(QWidget *sender, const QString &text)
 
     fmInfo() << "Starting search with keyword:" << text;
     TitleBarEventCaller::sendSearch(sender, text);
+}
+
+void TitleBarHelper::handleSearchRequestCleared(QWidget *sender)
+{
+    const quint64 winId = windowId(sender);
+    if (winId < 1)
+        return;
+
+    bool handled = false;
+    dpfHookSequence->run("dfmplugin_titlebar", "hook_TitleBar_SearchRequest",
+                         winId, QString(), &handled);
 }
 
 void TitleBarHelper::openCurrentUrlInNewTab(quint64 windowId)
