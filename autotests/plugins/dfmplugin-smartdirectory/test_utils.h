@@ -15,7 +15,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
-
 DPSMARTDIR_USE_NAMESPACE
 
 namespace smartdir_test {
