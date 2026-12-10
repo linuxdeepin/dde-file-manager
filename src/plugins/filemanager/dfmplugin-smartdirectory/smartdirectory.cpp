@@ -10,6 +10,7 @@
 #include "config/smartdirconfig.h"
 #include "storage/smartdirstorage.h"
 #include "views/smartdirhomeview.h"
+#include "views/smartdirrulebar.h"
 #include "events/smartdireventreceiver.h"
 
 #include <dfm-base/dfm_event_defines.h>
@@ -21,8 +22,20 @@
 
 #include <QVariantMap>
 
+#include <functional>
+
 DFMBASE_USE_NAMESPACE
 DFMGLOBAL_USE_NAMESPACE
+
+namespace {
+
+using CreateTopWidgetCallback = std::function<QWidget *()>;
+using ShowTopWidgetCallback = std::function<bool(QWidget *, const QUrl &)>;
+
+}   // namespace
+
+Q_DECLARE_METATYPE(CreateTopWidgetCallback)
+Q_DECLARE_METATYPE(ShowTopWidgetCallback)
 
 namespace dfmplugin_smartdirectory {
 DFM_LOG_REGISTER_CATEGORY(DPSMARTDIR_NAMESPACE)
@@ -67,6 +80,26 @@ bool SmartDirectory::start()
     resultProps[ViewCustomKeys::kDefaultViewMode] = static_cast<int>(Global::ViewMode::kListMode);
     dpfSlotChannel->push("dfmplugin_workspace", "slot_View_SetCustomViewProperty",
                          SmartDirHelper::resultScheme(), resultProps);
+
+    // result rule bar (condition tags + refresh/alert)
+    CreateTopWidgetCallback createTopWidget { []() { return new SmartDirRuleBar; } };
+    ShowTopWidgetCallback showTopWidget { SmartDirRuleBar::showForUrl };
+    QVariantMap topWidgetMap {
+        { QStringLiteral("Property_Key_Scheme"), SmartDirHelper::resultScheme() },
+        { QStringLiteral("Property_Key_KeepShow"), true },
+        { QStringLiteral("Property_Key_KeepTop"), true },
+        { QStringLiteral("Property_Key_CreateTopWidgetCallback"), QVariant::fromValue(createTopWidget) },
+        { QStringLiteral("Property_Key_ShowTopWidgetCallback"), QVariant::fromValue(showTopWidget) }
+    };
+    dpfSlotChannel->push("dfmplugin_workspace", "slot_RegisterCustomTopWidget", topWidgetMap);
+
+    // The result page has no in-result search; do not let titlebar search treat
+    // the virtual root as a normal local directory.
+    QVariantMap searchProps {
+        { QStringLiteral("Property_Key_DisableSearch"), true }
+    };
+    dpfSlotChannel->push("dfmplugin_search", "slot_Custom_Register",
+                         SmartDirHelper::resultScheme(), searchProps);
 
     return true;
 }
@@ -118,6 +151,7 @@ void SmartDirectory::updateEntryToSideBar()
         };
 
         dpfSlotChannel->push("dfmplugin_sidebar", "slot_Item_Update", SmartDirHelper::homeRootUrl(), map);
+        SmartDirEventReceiver::restorePinnedEntries();
     });
 }
 
@@ -125,6 +159,8 @@ void SmartDirectory::followEvents()
 {
     dpfHookSequence->follow("dfmplugin_titlebar", "hook_Crumb_Seprate",
                             SmartDirEventReceiver::instance(), &SmartDirEventReceiver::sepateTitlebarCrumb);
+    dpfHookSequence->follow("dfmplugin_titlebar", "hook_TitleBar_SearchRequest",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleSearchRequest);
     dpfHookSequence->follow("dfmplugin_workspace", "hook_SendChangeCurrentUrl",
                             SmartDirEventReceiver::instance(), &SmartDirEventReceiver::redirectResultRootUrl);
 }

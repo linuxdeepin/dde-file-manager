@@ -60,6 +60,7 @@ public:
     QString definitionName(const QString &id);
     QString definitionDescription(const QString &id);
     bool containsDefinition(const QString &id);
+    int userRuleFileCount();
 
     const QList<SmartDirLoadIssue> &loadIssues();
     const QHash<QString, SmartDirPresetAvailability> &presetAvailability();

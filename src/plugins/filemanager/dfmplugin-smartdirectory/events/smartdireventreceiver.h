@@ -29,10 +29,12 @@ class SmartDirEventReceiver : public QObject
 public:
     static SmartDirEventReceiver *instance();
     static void sidebarContextMenu(quint64 windowId, const QUrl &url, const QPoint &globalPos);
+    static void restorePinnedEntries();
 
 public slots:
     bool sepateTitlebarCrumb(const QUrl &url, QList<QVariantMap> *mapGroup);
     bool redirectResultRootUrl(quint64 winId, const QUrl &url);
+    bool handleSearchRequest(quint64 winId, const QString &text, bool *handled);
 
 private:
     explicit SmartDirEventReceiver(QObject *parent = nullptr);

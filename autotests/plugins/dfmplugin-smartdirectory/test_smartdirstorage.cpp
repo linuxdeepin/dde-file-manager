@@ -182,6 +182,22 @@ TEST(SmartDirStorageTest, PresetLoadedAndNamed)
     EXPECT_TRUE(storage.containsDefinition(QStringLiteral("preset-test")));
 }
 
+TEST(SmartDirStorageTest, UserRuleFileCountIncludesInvalidFiles)
+{
+    TestEnv env;
+    QDir().mkpath(env.rulesPath());
+
+    ASSERT_TRUE(writeJson(ruleFile(env, QStringLiteral("sd-good")),
+                          userRuleObject(QStringLiteral("sd-good"), env.paths.homePath)));
+    ASSERT_TRUE(writeRaw(ruleFile(env, QStringLiteral("sd-bad")), QByteArray("bad")));
+    ASSERT_TRUE(writeJson(ruleFile(env, QStringLiteral(".hidden")),
+                          userRuleObject(QStringLiteral("sd-hidden"), env.paths.homePath)));
+
+    SmartDirStorage storage(env.paths, env.config);
+    storage.reload();
+    EXPECT_EQ(storage.userRuleFileCount(), 2);
+}
+
 TEST(SmartDirStorageTest, DefinitionNameFallsBackForUnknown)
 {
     TestEnv env;

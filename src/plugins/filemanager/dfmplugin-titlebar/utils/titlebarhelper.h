@@ -29,6 +29,7 @@ public:
     static QList<CrumbData> tansToCrumbDataList(const QList<QVariantMap> &mapGroup);
     static void handleJumpToPressed(QWidget *sender, const QString &text);
     static void handleSearch(QWidget *sender, const QString &text);
+    static void handleSearchRequestCleared(QWidget *sender);
 
     static void openCurrentUrlInNewTab(quint64 windowId);
     static void showSettingsDialog(quint64 windowId);

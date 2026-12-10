@@ -50,6 +50,7 @@ inline void registerAllHookEvents(dpf::Event *evt = dpf::Event::instance()) {
     evt->registerEventType(S::kHook, "dfmplugin_titlebar", "hook_Crumb_RedirectUrl");
     evt->registerEventType(S::kHook, "dfmplugin_titlebar", "hook_Crumb_Seprate");
     evt->registerEventType(S::kHook, "dfmplugin_titlebar", "hook_Show_Addr");
+    evt->registerEventType(S::kHook, "dfmplugin_titlebar", "hook_TitleBar_SearchRequest");
     evt->registerEventType(S::kHook, "dfmplugin_titlebar", "hook_Tab_Closeable");
     evt->registerEventType(S::kHook, "dfmplugin_titlebar", "hook_Tab_EnterDir");
     evt->registerEventType(S::kHook, "dfmplugin_titlebar", "hook_Tab_FileDeleteNotCdComputer");

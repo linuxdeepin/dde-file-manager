@@ -52,6 +52,11 @@ bool SmartDirOperations::containsDefinition(const QString &id)
     return storage()->containsDefinition(id);
 }
 
+int SmartDirOperations::userRuleFileCount()
+{
+    return storage()->userRuleFileCount();
+}
+
 const QList<SmartDirLoadIssue> &SmartDirOperations::loadIssues()
 {
     return storage()->loadIssues();
