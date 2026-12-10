@@ -15,6 +15,7 @@
 #include <dfm-base/widgets/filemanagerwindowsmanager.h>
 #include <dfm-base/dbusservice/global_server_defines.h>
 #include <dfm-base/base/device/deviceproxymanager.h>
+#include <dfm-base/utils/modelgraveyard.h>
 
 #include <dfm-framework/dpf.h>
 
@@ -42,7 +43,12 @@ ComputerView::ComputerView(const QUrl &url, QWidget *parent)
     Q_UNUSED(url);
 
     if (!kCptModelIns)
-        kCptModelIns.reset(new ComputerModel);
+        // 与 SideBarWidget 同款防御：ComputerModel 由插件静态指针持有，退出期若被
+        // 删除，无障碍 cell 与孤儿持久索引将面对死 model（见 modelgraveyard.h），
+        // 改挂 dfm-base 进程级锚点，有意泄漏一份。
+        kCptModelIns = QSharedPointer<ComputerModel>(new ComputerModel, [](ComputerModel *m) {
+            dfmbase::ModelGraveyard::parkModel(m);
+        });
 
     initView();
     initConnect();

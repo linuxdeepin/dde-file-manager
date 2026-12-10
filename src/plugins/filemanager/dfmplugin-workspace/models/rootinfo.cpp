@@ -66,9 +66,48 @@ void FileWatcherWorker::doFileMoved(const QUrl &fromUrl, const QUrl &toUrl)
 {
     Q_ASSERT(qApp->thread() != QThread::currentThread());
     fmInfo() << "FileWatcherWorker::dofileMoved: from=" << fromUrl << "to=" << toUrl;
+    // Enter 闸门信号保持在函数顶部无条件发出（ShortcutHelper::renameProcessTimer 依赖）
+    emit rootptr->renameFileProcessStarted();
     if (rootptr->stopped)
         return;
-    emit rootptr->renameFileProcessStarted();
+
+    // 配对直通：同父目录 rename 且旧路径仍在监视列表中（即模型已知该文件），
+    // 原位 rekey 自身两份列表后发 watcherRenameFile，模型层据此做原位更新而非 remove+insert。
+    // 根 URL 不在 childrenUrlList（它只是 parent 键），fromIdx >= 0 已排除根自身与子树外路径
+    const QUrl fromParent = fromUrl.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    const QUrl toParent = toUrl.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+    const int fromIdx = rootptr->childrenUrlList.indexOf(fromUrl);
+    if (UniversalUtils::urlEquals(fromParent, toParent)
+            && !rootptr->childrenUrlList.contains(toUrl)
+            && fromIdx >= 0) {
+        auto info = rootptr->fileInfo(toUrl);
+        auto sort = info ? rootptr->sortFileInfo(info) : SortInfoPointer();
+        if (sort) {
+            // 自建新 SortInfoPointer 同位替换，绝不改写共享的旧指针（跨线程契约，
+            // FileSortWorker 侧对其持有的旧指针在排序线程内自行更新）
+            rootptr->childrenUrlList.replace(fromIdx, toUrl);
+            rootptr->sourceDataList.replace(fromIdx, sort);
+            // 直通跳过了 fallback 的 removeChildren，此处补齐等价副作用（不含
+            // requestCloseTab：被改名的目录自身 watcher 收到 DELETED 自会触发
+            // 根分支 closeTab，双发冗余）。目录旧路径下的子 watcher 缓存与旧
+            // URL 的 FileInfo 缓存不清理会成为残留。
+            if (sort->isDir())
+                WatcherCache::instance().removeCacheWatcherByParent(fromUrl);
+            emit InfoCacheController::instance().removeCacheFileInfo({ fromUrl });
+            // .hidden 被卷入 rename 的两个方向都要重算隐藏标记：改走（fromUrl，旧
+            // 列表作废须全目录取消隐藏）与改名进来（toUrl，新列表生效须对兄弟文件
+            // 打隐藏标记）；二者都是全目录级缓存刷新，仅靠 rename 原位更新覆盖不到。
+            // 旧 delete+create 合并路径分别由 removeChildren 尾部与 addChildren 的
+            // isContainHidd 兜住，直通后须在此显式补齐
+            if (UniversalUtils::urlEquals(fromUrl, rootptr->hiddenFileUrl)
+                    || UniversalUtils::urlEquals(toUrl, rootptr->hiddenFileUrl))
+                emit rootptr->watcherUpdateHideFile(rootptr->hiddenFileUrl);
+            emit rootptr->watcherRenameFile(fromUrl, toUrl);
+            return;
+        }
+    }
+
+    // fallback：保持现有 delete+create 合并路径（跨目录 / 未知文件 / 信息缺失）
     doFileDeleted(fromUrl);
     auto info = InfoCacheController::instance().getCacheInfo(toUrl);
     if (info)
@@ -757,6 +796,7 @@ void RootInfo::initConnection()
     connect(rootWorker.data(), &RootInfoWorker::watcherUpdateHideFile, this, &RootInfo::watcherUpdateHideFile, Qt::QueuedConnection);
     connect(rootWorker.data(), &RootInfoWorker::watcherUpdateFile, this, &RootInfo::watcherUpdateFile, Qt::QueuedConnection);
     connect(rootWorker.data(), &RootInfoWorker::watcherUpdateFiles, this, &RootInfo::watcherUpdateFiles, Qt::QueuedConnection);
+    connect(rootWorker.data(), &RootInfoWorker::watcherRenameFile, this, &RootInfo::watcherRenameFile, Qt::QueuedConnection);
     connect(rootWorker.data(), &RootInfoWorker::renameFileProcessStarted, this, &RootInfo::renameFileProcessStarted, Qt::QueuedConnection);
 
     connect(rootWorker.data(), &RootInfoWorker::requestCloseTab, this, &RootInfo::requestCloseTab, Qt::QueuedConnection);

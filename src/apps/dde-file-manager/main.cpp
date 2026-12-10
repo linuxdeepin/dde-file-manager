@@ -14,6 +14,7 @@
 #include <dfm-base/utils/loggerrules.h>
 #include <dfm-base/utils/windowutils.h>
 #include <dfm-base/utils/signalhandler.h>
+#include <dfm-base/utils/modelgraveyard.h>
 #include <dfm-base/utils/timezonewatcher.h>
 #include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 
@@ -424,7 +425,19 @@ int main(int argc, char *argv[])
     }
 
     qCInfo(logAppFileManager) << "main: Application started successfully, PID:" << a.applicationPid();
+
+    // 退出期持久索引孤儿防御的兜底层。~QApplication 先析构 widget 树再执行 post
+    // routines，~QAccessibleCache 里残留的无障碍 cell 持有指向已死 model 的
+    // QPersistentModelIndex，析构即 SEGV（.hidden 反复 rename+隐藏开关切换可
+    // 100% 复现）。主防线在 FileView 析构与 FileManagerWindow 析构（模型死亡前
+    // 的必经钩子，见 modelgraveyard.h），此处兜底覆盖不经过窗口析构的退出路径。
+    QObject::connect(&a, &QCoreApplication::aboutToQuit, &a, []() {
+        ModelGraveyard::parkAllViewModels();
+    });
+
     int ret { a.exec() };
+
+    ModelGraveyard::parkAllViewModels();
 
     mo->unRegisterDBus();
     a.closeServer();

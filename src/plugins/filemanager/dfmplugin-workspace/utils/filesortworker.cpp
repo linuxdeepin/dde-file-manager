@@ -636,6 +636,371 @@ void FileSortWorker::handleWatcherUpdateHideFile(const QUrl &hidUrl)
     filterAndSortFiles(parentUrl, true, false);
 }
 
+void FileSortWorker::handleWatcherRenameChildren(const QUrl &oldUrl, const QUrl &newUrl)
+{
+    if (isCanceled || !oldUrl.isValid() || !newUrl.isValid())
+        return;
+
+    fmDebug() << "Handling watcher rename children:" << oldUrl << "->" << newUrl;
+
+    // 同父前提由唯一信号源 doFileMoved 配对分支保证，此处不再重复校验
+    const QUrl parentUrl = makeParentUrl(oldUrl);
+
+    // 快照旧状态（rekey 前）
+    SortInfoPointer sortInfo;
+    FileItemDataPointer oldItem;
+    {
+        QReadLocker lk(&childrenDataLocker);
+        sortInfo = children.value(parentUrl).value(oldUrl);
+        oldItem = childrenDataMap.value(oldUrl);
+    }
+    const int8_t depth = oldItem ? oldItem->data(Global::ItemRoles::kItemTreeViewDepthRole).value<int8_t>()
+                                 : findDepth(parentUrl);
+
+    // oldUrl 不在模型中 → 仅 add 兜底
+    if (!oldItem || sortInfo.isNull()) {
+        fallbackRenameChildren(oldUrl, newUrl);
+        return;
+    }
+
+    // 树视图已展开目录 rename：子孙 URL 键与 depthMap 重建，结构性受限 → fallback；
+    // children 以 oldUrl 为父键的子表存在同样说明目录处于展开态（收起时 removeSubDir
+    // 已清键），一并兜住，使直通不依赖“收起必清理”的隐含约定
+    if (istree
+            && (visibleTreeChildren.contains(oldUrl)
+                || children.contains(oldUrl)
+                || oldItem->data(Global::ItemRoles::kItemTreeViewExpandedRole).toBool())) {
+        fallbackRenameChildren(oldUrl, newUrl);
+        return;
+    }
+
+    // 新 FileInfo 同步创建（同 addChild 线程惯例）；新文件已不存在 → 仅 remove 兜底
+    auto newInfo = InfoFactory::create<FileInfo>(newUrl);
+    if (!newInfo) {
+        handleWatcherRemoveChildren({ sortInfo });
+        return;
+    }
+
+    // 分组守卫：组键计算 + 组头增减/折叠/截断判定（rekey 前完成，fallback 需旧状态完整）
+    QString oldGroupKey, newGroupKey;
+    if (isCurrentGroupingEnabled
+            && !groupingGuardAllows(oldUrl, newUrl, parentUrl, newInfo, sortInfo, oldGroupKey, newGroupKey)) {
+        fallbackRenameChildren(oldUrl, newUrl);
+        return;
+    }
+
+    FileItemDataPointer newItem = rekeyForRename(oldUrl, newUrl, parentUrl, sortInfo, newInfo, depth);
+
+    dispatchRenameVisibility(oldUrl, newUrl, parentUrl, sortInfo, newItem, oldGroupKey, newGroupKey);
+}
+
+void FileSortWorker::dispatchRenameVisibility(const QUrl &oldUrl, const QUrl &newUrl, const QUrl &parentUrl,
+                                              const SortInfoPointer &sortInfo, const FileItemDataPointer &newItem,
+                                              const QString &oldGroupKey, const QString &newGroupKey)
+{
+    bool oldVisible = false;
+    int oldIdx = -1;
+    {
+        QReadLocker lk(&locker);
+        oldIdx = visibleChildren.indexOf(oldUrl);
+        oldVisible = oldIdx >= 0;
+    }
+
+    // 以新状态判定可见性（如改名为隐藏文件且未开隐藏显示）
+    const bool newVisible = checkFilters(sortInfo, true);
+
+    if (!newVisible) {
+        // rename 后不再通过过滤器 → 走现有 kRemoveRows 路径（分组模式经 doModelChanged 路由引擎）
+        if (oldVisible) {
+            doModelChanged(ModelChangeType::kRemoveRows, oldIdx, 1);
+            {
+                QWriteLocker lk(&locker);
+                visibleChildren.removeAt(oldIdx);
+            }
+            // 显示子列表同样要摘除（rekey 后旧/新 URL 都不应留在可见列表），
+            // 否则后续 resort 会把过滤出局的文件重新插回视图
+            if (visibleTreeChildren.contains(parentUrl)) {
+                auto subList = visibleTreeChildren.take(parentUrl);
+                subList.removeOne(oldUrl);
+                subList.removeOne(newUrl);
+                visibleTreeChildren.insert(parentUrl, subList);
+            }
+            doModelChanged(ModelChangeType::kRemoveFinished);
+        }
+        return;
+    }
+
+    if (!oldVisible) {
+        // 隐藏 → 可见：等价 add。children 已含 newUrl，先摘除以通过 addChild 去重；
+        // kSortScenariosWatcherOther 不触发 selectAndEditFile
+        {
+            QWriteLocker lk(&childrenDataLocker);
+            auto siblings = children.take(parentUrl);
+            siblings.remove(newUrl);
+            children.insert(parentUrl, siblings);
+            childrenDataMap.remove(newUrl);
+        }
+        addChild(sortInfo, SortScenarios::kSortScenariosWatcherOther);
+        return;
+    }
+
+    // 原位收尾（均可见）：visibleChildren 原位替换（行数不变，无 insert/remove 信号）
+    {
+        QWriteLocker lk(&locker);
+        visibleChildren[oldIdx] = newUrl;
+    }
+    if (isCurrentGroupingEnabled)
+        finalizeRenameInGroup(parentUrl, oldUrl, newUrl, oldGroupKey, newGroupKey, newItem);
+    else
+        finalizeRenameInFlat(parentUrl, oldUrl, newUrl, oldIdx);
+}
+
+bool FileSortWorker::groupingGuardAllows(const QUrl &oldUrl, const QUrl &newUrl, const QUrl &parentUrl,
+                                         const FileInfoPointer &newInfo, const SortInfoPointer &sortInfo,
+                                         QString &oldGroupKey, QString &newGroupKey)
+{
+    // 分组模式下树形子项的组隶属需按顶层祖先计算（GroupingEngine::getGroupKeyForFiles），
+    // 原位路径仅覆盖当前目录直系子项
+    if (!currentStrategy
+            || (istree && !UniversalUtils::urlEquals(parentUrl, current))) {
+        return false;
+    }
+
+    newGroupKey = currentStrategy->getGroupKey(newInfo, sortInfo);
+    oldGroupKey = groupedModelData.findGroupKeyOf(oldUrl);
+    const FileGroupData *oldGroup = groupedModelData.getGroup(oldGroupKey);
+    if (newGroupKey.isEmpty() || oldGroupKey.isEmpty() || !oldGroup) {
+        return false;
+    }
+
+    if (newGroupKey != oldGroupKey) {
+        // 组头增减（旧组被搬空 / 新组需新建）或目标组折叠 → 行数变化，moveRows 不可用
+        const FileGroupData *newGroup = groupedModelData.getGroup(newGroupKey);
+        const bool oldGroupSurvives = oldGroup->fileCount > 1 && groupedModelData.isGroupExpanded(oldGroupKey);
+        const bool newGroupReady = newGroup && groupedModelData.isGroupExpanded(newGroupKey);
+        if (!oldGroupSurvives || !newGroupReady) {
+            return false;
+        }
+    }
+
+    // 截断组内行号窗口不稳定（kGroupTruncateLimit），保守 fallback
+    if (groupedModelData.isTruncationEnabled()
+            && (groupedModelData.isGroupTruncated(oldGroupKey)
+                || groupedModelData.isGroupTruncated(newGroupKey))) {
+        return false;
+    }
+
+    return true;
+}
+
+FileItemDataPointer FileSortWorker::rekeyForRename(const QUrl &oldUrl, const QUrl &newUrl, const QUrl &parentUrl,
+                                                   const SortInfoPointer &sortInfo, const FileInfoPointer &newInfo,
+                                                   int8_t depth)
+{
+    {
+        QWriteLocker lk(&childrenDataLocker);
+        // children 哈希同指针换键（旧 SortInfoPointer 复用，统计字段随后原位更新）
+        auto siblings = children.take(parentUrl);
+        siblings.remove(oldUrl);
+        siblings.insert(newUrl, sortInfo);
+        children.insert(parentUrl, siblings);
+    }
+
+    // 原位更新共享 SortInfo（排序线程内合法；此时 children 已以 newUrl 命中，内部 setUrl(newUrl)）
+    sortInfoUpdateByFileInfo(newInfo);
+
+    FileItemDataPointer newItem;
+    {
+        QWriteLocker lk(&childrenDataLocker);
+        // childrenDataMap 整条替换：新 FileItemData(sortInfo)，info 留空走懒加载（同 addChild）。
+        // 必须在 sortInfo 更新之后创建——FileItemData 构造时捕获 sortInfo->fileUrl() 作为自身 url
+        childrenDataMap.remove(oldUrl);
+        newItem.reset(new FileItemData(sortInfo, rootdata.data()));
+        newItem->setDepth(depth);
+        childrenDataMap.insert(newUrl, newItem);
+    }
+
+    // 树形 depthMap 同步 rekey（未展开目录场景）
+    if (istree) {
+        const int8_t d = getDepth(oldUrl);
+        if (d > -2) {
+            depthMap.remove(d, oldUrl);
+            depthMap.insert(d, newUrl);
+        }
+    }
+
+    return newItem;
+}
+
+void FileSortWorker::fallbackRenameChildren(const QUrl &oldUrl, const QUrl &newUrl)
+{
+    // legacy 等价路径：remove(old) + add(new)（500ms 兜底重选等现状行为保持不变）；
+    // new 不可见时由 addChild 内部 checkFilters 拦截，old 不在模型时 remove 自然跳过
+    SortInfoPointer oldInfo;
+    {
+        QReadLocker lk(&childrenDataLocker);
+        oldInfo = children.value(makeParentUrl(oldUrl)).value(oldUrl);
+    }
+    if (oldInfo)
+        handleWatcherRemoveChildren({ oldInfo });
+
+    auto newInfo = InfoFactory::create<FileInfo>(newUrl);
+    if (!newInfo)
+        return;
+
+    // 自建新 SortInfoPointer（与 RootInfoWorker::sortFileInfo 字段一致）
+    auto newSort = SortInfoPointer(new SortFileInfo);
+    newSort->setUrl(newInfo->urlOf(UrlInfoType::kUrl));
+    newSort->setSize(newInfo->size());
+    newSort->setFile(newInfo->isAttributes(OptInfoType::kIsFile));
+    newSort->setDir(newInfo->isAttributes(OptInfoType::kIsDir));
+    newSort->setHide(newInfo->isAttributes(OptInfoType::kIsHidden));
+    newSort->setSymlink(newInfo->isAttributes(OptInfoType::kIsSymLink));
+    newSort->setReadable(newInfo->isAttributes(OptInfoType::kIsReadable));
+    newSort->setWriteable(newInfo->isAttributes(OptInfoType::kIsWritable));
+    newSort->setExecutable(newInfo->isAttributes(OptInfoType::kIsExecutable));
+    newSort->setLastReadTime(newInfo->timeOf(TimeInfoType::kLastRead).value<QDateTime>().toSecsSinceEpoch());
+    newSort->setLastModifiedTime(newInfo->timeOf(TimeInfoType::kLastModified).value<QDateTime>().toSecsSinceEpoch());
+    newSort->setCreateTime(newInfo->timeOf(TimeInfoType::kCreateTime).value<QDateTime>().toSecsSinceEpoch());
+    newSort->setInfoCompleted(true);
+
+    handleWatcherAddChildren({ newSort });
+}
+
+void FileSortWorker::finalizeRenameInFlat(const QUrl &parentUrl, const QUrl &oldUrl, const QUrl &newUrl, int oldIdx)
+{
+    // 树形子列表占位换键：所有路径都要做（computeInsertShowIndex 的 listContainsUrl 摘除逻辑
+    // 依赖 subVisibleList 已含 newUrl 而非 oldUrl）
+    if (visibleTreeChildren.contains(parentUrl)) {
+        auto subList = visibleTreeChildren.take(parentUrl);
+        const int subIdx = subList.indexOf(oldUrl);
+        if (subIdx >= 0)
+            subList.replace(subIdx, newUrl);
+        visibleTreeChildren.insert(parentUrl, subList);
+    }
+
+    // kItemDisplayRole 是不进行排序的：位置不变，仅刷新名称/图标
+    if (orgSortRole == Global::ItemRoles::kItemDisplayRole) {
+        Q_EMIT dataChanged(oldIdx, oldIdx);
+        return;
+    }
+
+    // 摘除自身后按 addChild 同款映射计算新位置（完全复用平铺索引数学，避免 off-by-one）
+    {
+        QWriteLocker lk(&locker);
+        visibleChildren.takeAt(oldIdx);
+    }
+    const int newPos = computeInsertShowIndex(parentUrl, newUrl, true);
+    {
+        QWriteLocker lk(&locker);
+        insertToList(visibleChildren, newPos, newUrl);
+    }
+
+    if (newPos != oldIdx)
+        Q_EMIT moveRows(oldIdx, 1, newPos);
+    Q_EMIT dataChanged(newPos, newPos);
+}
+
+void FileSortWorker::finalizeRenameInGroup(const QUrl &parentUrl, const QUrl &oldUrl, const QUrl &newUrl,
+                                           const QString &oldKey, const QString &newKey,
+                                           const FileItemDataPointer &newItem)
+{
+    if (!newItem)
+        return;
+
+    // 行号一律用模型行（含组头，findFileStartPos）；组数据变更前记下旧行
+    const int oldRow = groupedModelData.findFileStartPos(oldUrl).value_or(-1);
+
+    FileGroupData *oldGroup = groupedModelData.getGroup(oldKey);
+    if (!oldGroup)
+        return;
+
+    const int oldFileIdx = oldGroup->findFileIndex(oldUrl).value_or(-1);
+    if (oldFileIdx < 0)
+        return;
+
+    // 1. 平铺列表原位重排：复用 finalizeRenameInFlat 的树感知索引数学，同时维护
+    //    visibleTreeChildren / visibleChildren，保持"组内列表 = visibleChildren 同组子序列"不变量
+    if (visibleTreeChildren.contains(parentUrl)) {
+        auto subList = visibleTreeChildren.take(parentUrl);
+        const int subIdx = subList.indexOf(oldUrl);
+        if (subIdx >= 0)
+            subList.replace(subIdx, newUrl);
+        visibleTreeChildren.insert(parentUrl, subList);
+    }
+
+    int oldIdx = -1;
+    {
+        QReadLocker lk(&locker);
+        oldIdx = visibleChildren.indexOf(newUrl);
+        if (oldIdx < 0)
+            oldIdx = visibleChildren.indexOf(oldUrl);
+    }
+
+    int newPos = oldIdx;
+    if (orgSortRole != Global::ItemRoles::kItemDisplayRole && oldIdx >= 0) {
+        {
+            QWriteLocker lk(&locker);
+            visibleChildren.takeAt(oldIdx);
+        }
+        newPos = computeInsertShowIndex(parentUrl, newUrl, true);
+        {
+            QWriteLocker lk(&locker);
+            insertToList(visibleChildren, newPos, newUrl);
+        }
+    }
+
+    // 2. 组内数据重排：展开目录的子项插在目录行之后，组内列表不是单调序列，
+    //    二分查找会落到子树内部；改为按 visibleChildren 的最终平铺位置数出前序同组文件数
+    QHash<QUrl, int> flatIndex;
+    {
+        QReadLocker lk(&locker);
+        flatIndex.reserve(visibleChildren.size());
+        for (int i = 0; i < visibleChildren.size(); ++i)
+            flatIndex.insert(visibleChildren.at(i), i);
+    }
+
+    // 同组时先摘除再重插；跨组时从旧组搬到目标组（入口守卫已保证两组组头均保留）
+    oldGroup->removeFile(oldUrl);
+
+    FileGroupData *targetGroup = (newKey == oldKey) ? oldGroup : groupedModelData.getGroup(newKey);
+    if (!targetGroup) {
+        groupedModelData.rebuildFlattenedItems();
+        return;
+    }
+
+    int insertPos = targetGroup->files.size();
+    if (orgSortRole != Global::ItemRoles::kItemDisplayRole) {
+        insertPos = 0;
+        for (const auto &file : std::as_const(targetGroup->files)) {
+            if (!file)
+                continue;
+            const auto it = flatIndex.constFind(file->data(Global::ItemRoles::kItemUrlRole).toUrl());
+            if (it != flatIndex.constEnd() && it.value() < newPos)
+                ++insertPos;
+        }
+    } else if (newKey == oldKey) {
+        // 不排序角色：同组保持原槽位
+        insertPos = qMin(oldFileIdx, targetGroup->files.size());
+    }
+
+    targetGroup->insertFile(insertPos, newItem);
+
+    groupedModelData.rebuildFlattenedItems();
+
+    const int newRow = groupedModelData.findFileStartPos(newUrl).value_or(-1);
+    if (newRow >= 0) {
+        if (oldRow >= 0 && newRow != oldRow)
+            Q_EMIT moveRows(oldRow, 1, newRow);
+        const int first = oldRow >= 0 ? qMin(oldRow, newRow) : newRow;
+        const int last = oldRow >= 0 ? qMax(oldRow, newRow) : newRow;
+        Q_EMIT dataChanged(first, last);
+    } else if (oldRow >= 0) {
+        // 搬出可见窗口（截断/折叠边界），旧槽位由其它文件补位，刷新该行
+        Q_EMIT dataChanged(oldRow, oldRow);
+    }
+}
+
 void FileSortWorker::handleResort(const Qt::SortOrder order, const ItemRoles sortRole, const bool isMixDirAndFile)
 {
     if (isCanceled) {
@@ -1456,38 +1821,8 @@ bool FileSortWorker::addChild(const SortInfoPointer &sortInfo,
     if (isCanceled)
         return false;
 
-    int showIndex = findStartPos(parentUrl);
-
-    // 插入到每个目录下的显示目录
-    auto subVisibleList = visibleTreeChildren.take(parentUrl);
-    auto offset = subVisibleList.length();
-    if (orgSortRole != Global::ItemRoles::kItemDisplayRole)
-        offset = insertSortList(sortInfo->fileUrl(), subVisibleList);
-    auto subIndex = offset;
-    // 根目录下的offset计算不一样
-    if (UniversalUtils::urlEquals(parentUrl, current)) {
-        if (offset >= subVisibleList.length() || offset == 0) {
-            offset = offset >= subVisibleList.length() ? childrenCountInternal() : 0;
-        } else {
-            auto tmpUrl = offset >= subVisibleList.length() ? QUrl() : subVisibleList.at(offset);
-            offset = getChildShowIndexInternal(tmpUrl);
-            if (offset < 0)
-                offset = childrenCountInternal();
-        }
-    }
-
-    insertToList(subVisibleList, subIndex, sortInfo->fileUrl());
-    visibleTreeChildren.insert(parentUrl, subVisibleList);
-
-    // kItemDisplayRole 是不进行排序的
-    showIndex += offset;
-
-    // 不为子目录中第一项的情况下，需要判断前面的项是否有展开
-    if (subIndex != 0) {
-        QUrl preItemUrl = subVisibleList.at(subIndex - 1);
-        // 前一项展开的情况下，实际插入的位置应该在所有展开子项之后
-        showIndex = findRealShowIndex(preItemUrl);
-    }
+    // 平铺索引映射（findStartPos + insertSortList + 根目录 offset 修正 + findRealShowIndex）
+    const int showIndex = computeInsertShowIndex(parentUrl, sortInfo->fileUrl(), false);
 
     if (isCanceled)
         return false;
@@ -1503,6 +1838,48 @@ bool FileSortWorker::addChild(const SortInfoPointer &sortInfo,
         Q_EMIT selectAndEditFile(sortInfo->fileUrl());
 
     return true;
+}
+
+int FileSortWorker::computeInsertShowIndex(const QUrl &parentUrl, const QUrl &url, bool listContainsUrl)
+{
+    // 复用 addChild 的平铺索引映射数学：listContainsUrl 为 true 时先从显示子列表摘除自身，
+    // 使二分定位（insertSortList）与 offset 修正均运行在"不含自身"的列表空间，rename 原位重排可安全复用
+    int showIndex = findStartPos(parentUrl);
+
+    // 插入到每个目录下的显示目录
+    auto subVisibleList = visibleTreeChildren.take(parentUrl);
+    if (listContainsUrl)
+        subVisibleList.removeOne(url);
+    auto offset = subVisibleList.length();
+    if (orgSortRole != Global::ItemRoles::kItemDisplayRole)
+        offset = insertSortList(url, subVisibleList);
+    auto subIndex = offset;
+    // 根目录下的offset计算不一样
+    if (UniversalUtils::urlEquals(parentUrl, current)) {
+        if (offset >= subVisibleList.length() || offset == 0) {
+            offset = offset >= subVisibleList.length() ? childrenCountInternal() : 0;
+        } else {
+            auto tmpUrl = offset >= subVisibleList.length() ? QUrl() : subVisibleList.at(offset);
+            offset = getChildShowIndexInternal(tmpUrl);
+            if (offset < 0)
+                offset = childrenCountInternal();
+        }
+    }
+
+    insertToList(subVisibleList, subIndex, url);
+    visibleTreeChildren.insert(parentUrl, subVisibleList);
+
+    // kItemDisplayRole 是不进行排序的
+    showIndex += offset;
+
+    // 不为子目录中第一项的情况下，需要判断前面的项是否有展开
+    if (subIndex != 0) {
+        QUrl preItemUrl = subVisibleList.at(subIndex - 1);
+        // 前一项展开的情况下，实际插入的位置应该在所有展开子项之后
+        showIndex = findRealShowIndex(preItemUrl);
+    }
+
+    return showIndex;
 }
 
 bool FileSortWorker::sortInfoUpdateByFileInfo(const FileInfoPointer fileInfo)

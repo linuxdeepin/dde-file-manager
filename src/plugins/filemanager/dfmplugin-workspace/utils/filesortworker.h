@@ -118,6 +118,10 @@ signals:
     void selectAndEditFile(const QUrl &url);
     void dataChanged(int first, int last);
 
+    // 原位行平移（rename 不改变行数场景）：first 起的 count 行移动到 destinationChild（移动前坐标系），
+    // model 侧以 beginMoveRows/endMoveRows 原子处理，持久索引（选区/currentIndex）由框架重映射
+    void moveRows(int first, int count, int destinationChild);
+
     void requestSetIdel(int visiableCount, int totalCount);
     void updateRow(int row);
 
@@ -164,6 +168,11 @@ public slots:
     void handleWatcherUpdateFiles(const QList<SortInfoPointer> &children);
     void handleWatcherUpdateHideFile(const QUrl &hidUrl);
 
+    // 同目录 rename 配对事件（RootInfo::watcherRenameFile 转发，Queued）：
+    // 模型原位 rekey + 按视图模式收尾（非分组平铺重排 / 分组组内重排或跨组搬迁），
+    // 结构性受限场景（展开目录、组头增减、跨父目录等）内部走 legacy remove+add
+    void handleWatcherRenameChildren(const QUrl &oldUrl, const QUrl &newUrl);
+
     void handleResort(const Qt::SortOrder order, const Global::ItemRoles sortRole, const bool isMixDirAndFile);
     void handleReGrouping(const Qt::SortOrder order, const QString &strategy, const QVariantHash &expansionStates);
     void onAppAttributeChanged(Application::ApplicationAttribute aa, const QVariant &value);
@@ -206,6 +215,33 @@ private:
     bool addChild(const SortInfoPointer &sortInfo,
                   const SortScenarios sort);
     bool sortInfoUpdateByFileInfo(const FileInfoPointer fileInfo);
+
+    // addChild 的平铺索引映射数学（findStartPos + insertSortList + 根目录 offset 修正 + findRealShowIndex）。
+    // listContainsUrl 为 true 时表示 url 已存在于 parentUrl 的显示子列表中，先摘除再按新增定位，
+    // 供 rename 原位重排复用，避免两套 off-by-one
+    int computeInsertShowIndex(const QUrl &parentUrl, const QUrl &url, bool listContainsUrl);
+
+    // rename 兜底：等价 legacy remove(old) + add(new)
+    void fallbackRenameChildren(const QUrl &oldUrl, const QUrl &newUrl);
+    // rename 收尾：非分组（普通/树形）平铺重排
+    void finalizeRenameInFlat(const QUrl &parentUrl, const QUrl &oldUrl, const QUrl &newUrl, int oldIdx);
+    // rename 收尾：分组模式组内重排 / 跨组搬迁（行号一律为含组头的模型行，
+    // 组内定位按 visibleChildren 平铺顺序，兼容树形展开子项造成的非单调组列表）
+    void finalizeRenameInGroup(const QUrl &parentUrl, const QUrl &oldUrl, const QUrl &newUrl,
+                               const QString &oldKey, const QString &newKey,
+                               const FileItemDataPointer &newItem);
+    // rename 分组守卫：组键计算 + 组头增减/折叠/截断判定，通过时输出新旧组键（rekey 前调用，fallback 需旧状态完整）
+    bool groupingGuardAllows(const QUrl &oldUrl, const QUrl &newUrl, const QUrl &parentUrl,
+                             const FileInfoPointer &newInfo, const SortInfoPointer &sortInfo,
+                             QString &oldGroupKey, QString &newGroupKey);
+    // rename 原位 rekey：children/childrenDataMap 换键 + SortInfo 原位更新 + 树形 depthMap 同步，返回新 FileItemData
+    FileItemDataPointer rekeyForRename(const QUrl &oldUrl, const QUrl &newUrl, const QUrl &parentUrl,
+                                       const SortInfoPointer &sortInfo, const FileInfoPointer &newInfo,
+                                       int8_t depth);
+    // rename 可见性分派：过滤出局→remove；隐藏→可见→add；均可见→原位收尾（finalizeRenameInFlat/InGroup）
+    void dispatchRenameVisibility(const QUrl &oldUrl, const QUrl &newUrl, const QUrl &parentUrl,
+                                  const SortInfoPointer &sortInfo, const FileItemDataPointer &newItem,
+                                  const QString &oldGroupKey, const QString &newGroupKey);
 
     void switchTreeView();
     void switchListView();

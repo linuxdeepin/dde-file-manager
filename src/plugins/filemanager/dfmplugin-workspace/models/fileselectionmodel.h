@@ -37,6 +37,7 @@ public:
 
 private:
     void onRowsAboutToBeRemoved(const QModelIndex &parent, int first, int last);
+    void invalidateSelectedListCache();
     void connectModel(QAbstractItemModel *model);
 
     QScopedPointer<FileSelectionModelPrivate> d;
