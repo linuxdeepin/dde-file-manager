@@ -1,0 +1,12 @@
+{
+    "schemaVersion": 1,
+    "kind": "preset",
+    "id": "preset-document",
+    "order": 20,
+    "name": "Documents",
+    "description": "Word, text and other documents",
+    "rootSpec": { "kind": "home" },
+    "targets": ["fileName", "content"],
+    "extensions": ["doc", "docx", "docm", "odt", "rtf", "txt", "md", "wps"],
+    "excludePaths": ["$HOME/.cache", "$HOME/.local/share/Trash"]
+}

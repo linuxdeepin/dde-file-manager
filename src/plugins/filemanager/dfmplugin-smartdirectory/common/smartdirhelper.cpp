@@ -4,6 +4,8 @@
 
 #include "smartdirhelper.h"
 
+#include "storage/smartdirstorage.h"
+
 #include <QVariantMap>
 
 DPSMARTDIR_USE_NAMESPACE
@@ -57,17 +59,30 @@ QString SmartDirHelper::iconName()
     return kIconName;
 }
 
-QString SmartDirHelper::ruleName(const QUrl &url)
+QString SmartDirHelper::ruleId(const QUrl &url)
 {
     if (url.scheme() != kResultScheme)
         return QString();
 
-    // P0: the rule name is displayed as the URL segment, e.g. "smartdirectory:///sd-test" -> "sd-test".
-    // It will be replaced with the stored rule name once storage lands in P1.
-    QString name = url.path();
-    if (name.startsWith('/'))
-        name.remove(0, 1);
-    return name;
+    QString path = url.path();
+    while (path.startsWith(QLatin1Char('/')))
+        path.remove(0, 1);
+    if (path.isEmpty())
+        return QString();
+
+    return path.section(QLatin1Char('/'), 0, 0);
+}
+
+QString SmartDirHelper::ruleName(const QUrl &url)
+{
+    const QString id = ruleId(url);
+    if (id.isEmpty())
+        return QString();
+
+    // Stored rules take precedence; fall back to the URL segment so a stale
+    // pinned entry or a hand-written URL still renders something stable.
+    const QString name = SmartDirStorage::instance()->definitionName(id);
+    return name.isEmpty() ? id : name;
 }
 
 bool SmartDirHelper::isHomeUrl(const QUrl &url)

@@ -1,0 +1,12 @@
+{
+    "schemaVersion": 1,
+    "kind": "preset",
+    "id": "preset-pdf",
+    "order": 40,
+    "name": "PDF documents",
+    "description": "PDF documents",
+    "rootSpec": { "kind": "home" },
+    "targets": ["fileName", "content"],
+    "extensions": ["pdf"],
+    "excludePaths": ["$HOME/.cache", "$HOME/.local/share/Trash"]
+}

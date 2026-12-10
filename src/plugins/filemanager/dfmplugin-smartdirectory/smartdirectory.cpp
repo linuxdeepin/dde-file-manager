@@ -7,6 +7,8 @@
 #include "common/smartdirfileinfo.h"
 #include "common/smartdiriterator.h"
 #include "common/smartdirwatcher.h"
+#include "config/smartdirconfig.h"
+#include "storage/smartdirstorage.h"
 #include "views/smartdirhomeview.h"
 #include "events/smartdireventreceiver.h"
 
@@ -27,6 +29,10 @@ DFM_LOG_REGISTER_CATEGORY(DPSMARTDIR_NAMESPACE)
 
 void SmartDirectory::initialize()
 {
+    // Registering the config is cheap and must happen early; actually reading
+    // rules/presets is deferred to start() so first launch stays fast.
+    SmartDirConfig::instance()->initialize();
+
     UrlRoute::regScheme(SmartDirHelper::homeScheme(), "/", SmartDirHelper::icon(), true, tr("Smart Directory"));
     UrlRoute::regScheme(SmartDirHelper::resultScheme(), "/", SmartDirHelper::icon(), true, tr("Smart Directory"));
 
@@ -45,6 +51,10 @@ void SmartDirectory::initialize()
 
 bool SmartDirectory::start()
 {
+    // Load definitions/presets before the workspace registers the result view,
+    // so SmartDirFileInfo::exists() and breadcrumb names are ready.
+    SmartDirStorage::instance()->reload();
+
     // register the standard FileView for the result scheme (workspace is
     // ready when start() runs)
     dpfSlotChannel->push("dfmplugin_workspace", "slot_RegisterFileView", SmartDirHelper::resultScheme());
