@@ -383,10 +383,16 @@ void SmartDirHomeView::rebuildCards()
 
 void SmartDirHomeView::layoutCards()
 {
-    const int viewportWidth = scrollArea && scrollArea->viewport()
+    // The columns must fit the content area, not the outer widget: a visible
+    // vertical scrollbar narrows the viewport and can push the 600/900
+    // thresholds over a boundary.
+    int viewportWidth = scrollArea && scrollArea->viewport()
             ? scrollArea->viewport()->width()
-            : width();
-    const int columns = SmartDirHomeFilter::columnCountForWidth(qMax(viewportWidth, width()));
+            : 0;
+    if (viewportWidth <= 0)
+        viewportWidth = width();
+
+    const int columns = SmartDirHomeFilter::columnCountForWidth(viewportWidth);
     currentColumns = columns;
 
     // Clearing the grid does not touch the card widgets; they are reused and
@@ -529,6 +535,9 @@ void SmartDirHomeView::showCardMenu(SmartDirCard *card, const QPoint &globalPos)
                                                   : tr("Pin to quick access"));
         connect(pin, &QAction::triggered, this,
                 [this, data]() { pinCard(data, !data.pinned); });
+
+        QAction *edit = menu.addAction(tr("Edit"));
+        connect(edit, &QAction::triggered, this, [this, data]() { requestEdit(data); });
     }
 
     if (data.kind == SmartDirCardKind::Preset) {
@@ -569,6 +578,17 @@ void SmartDirHomeView::showContainerMenu(const QPoint &globalPos)
     activeMenu = &menu;
     menu.exec(globalPos);
     activeMenu = nullptr;
+}
+
+void SmartDirHomeView::requestEdit(const SmartDirCardData &data)
+{
+    if (data.id.isEmpty())
+        return;
+    if (windowId == 0)
+        registerWindow();
+
+    dpfSignalDispatcher->publish("dfmplugin_smartdirectory",
+                                 "signal_EditSmartDirRequested", windowId, data.id);
 }
 
 void SmartDirHomeView::pinCard(const SmartDirCardData &data, bool pinned)
@@ -653,11 +673,11 @@ bool SmartDirHomeView::confirmDelete(const SmartDirCardData &data)
 {
     const QString title = tr("Delete smart directory?");
     const QString body = data.pinned
-            ? tr("Delete \"%1\" and its rule? It will also be removed from Quick Access. "
-                 "Original files and other smart directories are not affected.")
+            ? tr("\"%1\" and its rule will be deleted, and its Quick Access entry will be "
+                 "removed. Original files and other smart directories are not affected.")
                       .arg(data.displayName)
-            : tr("Delete \"%1\" and its rule? Original files and other smart directories "
-                 "are not affected.")
+            : tr("\"%1\" and its rule will be deleted. Original files and other smart "
+                 "directories are not affected.")
                       .arg(data.displayName);
 
     DDialog dialog(title, body, window());

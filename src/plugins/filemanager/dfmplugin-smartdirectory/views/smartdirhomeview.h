@@ -71,6 +71,7 @@ private:
     void openCard(const SmartDirCardData &data);
     void showCardMenu(SmartDirCard *card, const QPoint &globalPos);
     void showContainerMenu(const QPoint &globalPos);
+    void requestEdit(const SmartDirCardData &data);
     void pinCard(const SmartDirCardData &data, bool pinned);
     void deleteCard(const SmartDirCardData &data);
     void hidePreset(const SmartDirCardData &data);

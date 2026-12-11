@@ -6,6 +6,7 @@
 
 #include "common/smartdirhelper.h"
 #include "query/smartdirquerycoordinator.h"
+#include "query/smartdirtypeextensions.h"
 #include "storage/smartdirstorage.h"
 
 #include <dfm-base/dfm_event_defines.h>
@@ -17,6 +18,7 @@
 #include <DToolButton>
 
 #include <QAction>
+#include <QDateTime>
 #include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QIcon>
@@ -31,6 +33,16 @@ namespace {
 constexpr int kRuleBarHeight { 40 };
 constexpr int kTagMaxWidth { 180 };
 constexpr int kControlSize { 24 };
+
+// The type rules file is read once per process; when it is unavailable the
+// tags simply keep category names instead of expanding their extensions.
+const SmartDirTypeExtensions &sharedTypeExtensions()
+{
+    static SmartDirTypeExtensions extensions;
+    static const bool loaded = extensions.load();
+    Q_UNUSED(loaded)
+    return extensions;
+}
 
 }   // namespace
 
@@ -77,6 +89,17 @@ SmartDirRuleBar::SmartDirRuleBar(QWidget *parent)
     connect(refreshButton, &DToolButton::clicked, this, &SmartDirRuleBar::refresh);
     mainLayout->addWidget(refreshButton);
 
+    editButton = new DToolButton(this);
+    editButton->setAutoRaise(true);
+    editButton->setIcon(QIcon::fromTheme(QStringLiteral("document-edit-symbolic")));
+    editButton->setIconSize(QSize(16, 16));
+    editButton->setFixedSize(kControlSize, kControlSize);
+    editButton->setToolTip(tr("Edit rule"));
+    editButton->setAccessibleName(tr("Edit rule"));
+    editButton->hide();
+    connect(editButton, &DToolButton::clicked, this, &SmartDirRuleBar::editRule);
+    mainLayout->addWidget(editButton);
+
     spinner = new DSpinner(refreshButton);
     spinner->setFixedSize(16, 16);
     spinner->move(4, 4);
@@ -105,6 +128,9 @@ void SmartDirRuleBar::setUrl(const QUrl &url)
     ruleId = SmartDirHelper::ruleId(url);
 
     const SmartDirDefinition *definition = SmartDirStorage::instance()->definition(ruleId);
+    userRule = definition && definition->kind == SmartDirKind::User;
+    editButton->setVisible(userRule);
+
     if (!definition) {
         rebuildTags(SmartDirDefinition {});
         alertButton->hide();
@@ -135,7 +161,12 @@ void SmartDirRuleBar::rebuildTags(const SmartDirDefinition &definition)
     while (QLayoutItem *item = tagsLayout->takeAt(0))
         delete item;
 
-    tags = SmartDirRuleTagBuilder::build(definition);
+    tags = SmartDirRuleTagBuilder::build(
+            definition, QDateTime::currentDateTime(),
+            [](const QString &type) {
+                const SmartDirTypeExtensions &extensions = sharedTypeExtensions();
+                return extensions.isLoaded() ? extensions.extensionsFor(type) : QStringList {};
+            });
     const QFontMetrics metrics(font());
 
     for (const SmartDirRuleTag &tag : tags) {
@@ -163,8 +194,9 @@ void SmartDirRuleBar::relayoutTags()
         button->hide();
     moreButton->hide();
 
-    const int rightWidth = (alertButton->isVisible() ? alertButton->width() : 0)
-            + refreshButton->width() + mainLayout->spacing() * 2;
+    const int rightWidth = refreshButton->width()
+            + (alertButton->isVisible() ? alertButton->width() + mainLayout->spacing() : 0)
+            + (editButton->isVisible() ? editButton->width() + mainLayout->spacing() : 0);
     const int available = qMax(0, width() - rightWidth - 16
                                       - static_cast<QWidget *>(moreButton)->sizeHint().width());
 
@@ -229,11 +261,46 @@ void SmartDirRuleBar::applyState(const SmartDirQueryState &state)
 void SmartDirRuleBar::showMoreMenu()
 {
     QMenu menu(this);
+
+    // Every dimension contributes one line per complete condition; the +N
+    // popup must show what the 180px label had to fold away.
+    bool firstGroup = true;
     for (const SmartDirRuleTag &tag : tags) {
-        QAction *action = menu.addAction(QIcon::fromTheme(tag.iconName), tag.text);
-        action->setEnabled(false);
+        const QStringList lines = tag.details.isEmpty()
+                ? QStringList { tag.text }
+                : tag.details;
+        if (lines.isEmpty())
+            continue;
+
+        if (!firstGroup)
+            menu.addSeparator();
+        firstGroup = false;
+
+        const QIcon icon = QIcon::fromTheme(tag.iconName);
+        for (const QString &line : lines) {
+            QAction *action = menu.addAction(icon, line);
+            action->setEnabled(false);
+        }
     }
+
+    if (userRule) {
+        menu.addSeparator();
+        QAction *edit = menu.addAction(QIcon::fromTheme(QStringLiteral("document-edit-symbolic")),
+                                       tr("Edit rule"));
+        connect(edit, &QAction::triggered, this, &SmartDirRuleBar::editRule);
+    }
+
     menu.exec(moreButton->mapToGlobal(QPoint(0, moreButton->height())));
+}
+
+void SmartDirRuleBar::editRule()
+{
+    const quint64 winId = FMWindowsIns.findWindowId(this);
+    if (winId == 0 || ruleId.isEmpty())
+        return;
+
+    dpfSignalDispatcher->publish("dfmplugin_smartdirectory",
+                                 "signal_EditSmartDirRequested", winId, ruleId);
 }
 
 void SmartDirRuleBar::showAlertMenu()

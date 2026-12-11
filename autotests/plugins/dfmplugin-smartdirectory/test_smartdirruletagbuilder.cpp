@@ -44,21 +44,58 @@ TEST(SmartDirRuleTagBuilderTest, BuildsTagsInStableOrder)
     EXPECT_TRUE(tags.at(0).text.contains(QStringLiteral("+1")));
     EXPECT_TRUE(tags.at(0).tooltip.contains(QStringLiteral("tax")));
     EXPECT_TRUE(tags.at(0).tooltip.contains(QStringLiteral("Search in")));
+    EXPECT_EQ(tags.at(0).details.size(), 4);   // three keywords + search scope
+    EXPECT_TRUE(tags.at(0).details.contains(QStringLiteral("tax")));
 
+    // Types and extensions share the two-item budget: the third and fourth
+    // entries are folded into +N, but stay available in tooltip/details.
     EXPECT_TRUE(tags.at(1).text.contains(QStringLiteral("Word")));
     EXPECT_TRUE(tags.at(1).text.contains(QStringLiteral("Images")));
-    EXPECT_TRUE(tags.at(1).text.contains(QStringLiteral("OFD")));
-    EXPECT_TRUE(tags.at(1).text.contains(QStringLiteral("XLSX")));
+    EXPECT_TRUE(tags.at(1).text.contains(QStringLiteral("+2")));
+    EXPECT_FALSE(tags.at(1).text.contains(QStringLiteral("OFD")));
+    EXPECT_FALSE(tags.at(1).text.contains(QStringLiteral("XLSX")));
+    EXPECT_TRUE(tags.at(1).tooltip.contains(QStringLiteral("OFD")));
+    EXPECT_TRUE(tags.at(1).tooltip.contains(QStringLiteral("XLSX")));
+    EXPECT_EQ(tags.at(1).details.size(), 4);
+    EXPECT_TRUE(tags.at(1).details.contains(QStringLiteral("OFD")));
+    EXPECT_TRUE(tags.at(1).details.contains(QStringLiteral("XLSX")));
 
     EXPECT_TRUE(tags.at(2).text.contains(QStringLiteral("30")));
     EXPECT_TRUE(tags.at(2).text.contains(QStringLiteral("modified")));
+    EXPECT_EQ(tags.at(2).details.size(), 4);   // phrase + range + mode + field
 
     EXPECT_TRUE(tags.at(3).text.contains(QStringLiteral("alpha")));
     EXPECT_TRUE(tags.at(3).text.contains(QStringLiteral("beta")));
     EXPECT_TRUE(tags.at(3).tooltip.contains(QStringLiteral("Current folder only")));
+    EXPECT_EQ(tags.at(3).details.size(), 3);   // two roots + current-folder note
 
     EXPECT_TRUE(tags.at(4).text.contains(QStringLiteral("500")));
     EXPECT_TRUE(tags.at(4).text.contains(QStringLiteral("MB")));
+    EXPECT_EQ(tags.at(4).details.size(), 1);
+}
+
+TEST(SmartDirRuleTagBuilderTest, ExpandsTypeExtensionsOnlyInDetails)
+{
+    SmartDirDefinition definition;
+    definition.fileTypes = { QStringLiteral("word") };
+    definition.extensions = { QStringLiteral("ofd") };
+
+    const auto resolver = [](const QString &type) {
+        return type == QStringLiteral("word")
+                ? QStringList { QStringLiteral("doc"), QStringLiteral("docx") }
+                : QStringList {};
+    };
+    const QList<SmartDirRuleTag> tags = SmartDirRuleTagBuilder::build(
+            definition, QDateTime(QDate(2026, 12, 10), QTime(12, 0)), resolver);
+
+    ASSERT_EQ(tags.size(), 1);
+    // The 180px label keeps the configured items; the contained extensions are
+    // only expanded in the tooltip/+N details.
+    EXPECT_TRUE(tags.first().text.contains(QStringLiteral("Word")));
+    EXPECT_TRUE(tags.first().text.contains(QStringLiteral("OFD")));
+    EXPECT_FALSE(tags.first().text.contains(QStringLiteral("DOC")));
+    EXPECT_TRUE(tags.first().details.contains(QStringLiteral("Word (DOC, DOCX)")));
+    EXPECT_TRUE(tags.first().details.contains(QStringLiteral("OFD")));
 }
 
 TEST(SmartDirRuleTagBuilderTest, EmptyOptionalDimensionsProduceNoTags)

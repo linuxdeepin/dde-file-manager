@@ -17,6 +17,7 @@ class SmartDirectory : public dpf::Plugin
 
     DPF_EVENT_NAMESPACE(DPSMARTDIR_NAMESPACE)
     DPF_EVENT_REG_SIGNAL(signal_NewSmartDirRequested)
+    DPF_EVENT_REG_SIGNAL(signal_EditSmartDirRequested)
 
 public:
     virtual void initialize() override;

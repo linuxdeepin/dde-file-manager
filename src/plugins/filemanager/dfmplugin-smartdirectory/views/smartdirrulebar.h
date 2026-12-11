@@ -46,6 +46,7 @@ private:
     void applyState(const SmartDirQueryState &state);
     void showMoreMenu();
     void showAlertMenu();
+    void editRule();
     void refresh();
 
     QUrl currentUrl;
@@ -58,8 +59,10 @@ private:
     DTK_WIDGET_NAMESPACE::DToolButton *moreButton { nullptr };
     DTK_WIDGET_NAMESPACE::DToolButton *alertButton { nullptr };
     DTK_WIDGET_NAMESPACE::DToolButton *refreshButton { nullptr };
+    DTK_WIDGET_NAMESPACE::DToolButton *editButton { nullptr };
     DTK_WIDGET_NAMESPACE::DSpinner *spinner { nullptr };
     SmartDirQueryState lastState;
+    bool userRule { false };
     bool querying { false };
 };
 
