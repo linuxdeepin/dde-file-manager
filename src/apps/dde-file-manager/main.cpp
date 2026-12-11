@@ -347,6 +347,10 @@ int main(int argc, char *argv[])
 
     SingleApplication a(argc, argv);
 
+    // Ignore SIGPIPE early to prevent broken-pipe kills when
+    // the inherited stdout/stderr fd is a dead pipe (BUG-385965).
+    SignalHandler::instance()->ignoreSignal(SIGPIPE);
+
     // BUG-278055
     initLogSetting();
 
@@ -413,7 +417,6 @@ int main(int argc, char *argv[])
             a.quit();
         });
         signalHandler->watchSignal(SIGTERM);
-        signalHandler->ignoreSignal(SIGPIPE);
     } else {
         qCInfo(logAppFileManager) << "main: Detected existing instance, forwarding to primary instance";
         a.handleNewClient(uniqueKey);

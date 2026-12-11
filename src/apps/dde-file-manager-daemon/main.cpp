@@ -127,6 +127,7 @@ int main(int argc, char *argv[])
         a.quit();
     });
     signalHandler->watchSignal(SIGTERM);
+    signalHandler->ignoreSignal(SIGPIPE);
 
     DPF_NAMESPACE::backtrace::installStackTraceHandler();
 
