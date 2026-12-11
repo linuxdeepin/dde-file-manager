@@ -19,6 +19,30 @@
 
 DAEMONPFILEMANAGER1_USE_NAMESPACE
 
+/*!
+ * \brief Launch a detached process with stdout/stderr redirected to /dev/null.
+ *
+ * When the daemon's stdout/stderr is a broken pipe (e.g. redirected to a FIFO
+ * whose reader has exited), child processes launched via the static
+ * QProcess::startDetached() inherit those dead fds.  The first write to such
+ * an fd raises SIGPIPE and kills the child before it can open a window
+ * (BUG-385965).
+ *
+ * This helper uses a QProcess instance and redirects stdout/stderr to
+ * /dev/null so the child never inherits the broken-pipe fd.
+ *
+ * \return true if the process was started successfully.
+ */
+static bool startDetachedWithClosedFds(const QString &program, const QStringList &args)
+{
+    QProcess process;
+    process.setProgram(program);
+    process.setArguments(args);
+    process.setStandardOutputFile(QProcess::nullDevice());
+    process.setStandardErrorFile(QProcess::nullDevice());
+    return process.startDetached();
+}
+
 FileManager1DBus::FileManager1DBus(QObject *parent)
     : QObject(parent)
 {
@@ -40,12 +64,12 @@ void FileManager1DBus::ShowFolders(const QStringList &URIs, const QString &Start
     if (!StartupId.isEmpty())
         args << "--activation-token" << StartupId;
 
-    if (QProcess::startDetached("file-manager.sh", args)) {
+    if (startDetachedWithClosedFds("file-manager.sh", args)) {
         fmDebug() << "[FileManager1DBus] ShowFolders launched via file-manager.sh";
         return;
     }
 
-    if (QProcess::startDetached(DFM_FILE_MANAGER_BINARY, args)) {
+    if (startDetachedWithClosedFds(DFM_FILE_MANAGER_BINARY, args)) {
         fmDebug() << "[FileManager1DBus] ShowFolders launched via dde-file-manager binary";
     } else {
         fmWarning() << "[FileManager1DBus] Failed to launch file manager for ShowFolders request";
@@ -65,12 +89,12 @@ void FileManager1DBus::ShowItemProperties(const QStringList &URIs, const QString
     if (!StartupId.isEmpty())
         args << "--activation-token" << StartupId;
 
-    if (QProcess::startDetached("file-manager.sh", args)) {
+    if (startDetachedWithClosedFds("file-manager.sh", args)) {
         fmDebug() << "[FileManager1DBus] ShowItemProperties launched via file-manager.sh";
         return;
     }
 
-    if (QProcess::startDetached(DFM_FILE_MANAGER_BINARY, args)) {
+    if (startDetachedWithClosedFds(DFM_FILE_MANAGER_BINARY, args)) {
         fmDebug() << "[FileManager1DBus] ShowItemProperties launched via dde-file-manager binary";
     } else {
         fmWarning() << "[FileManager1DBus] Failed to launch file manager for ShowItemProperties request";
@@ -93,12 +117,12 @@ void FileManager1DBus::ShowItems(const QStringList &URIs, const QString &Startup
     if (!StartupId.isEmpty())
         args << "--activation-token" << StartupId;
 
-    if (QProcess::startDetached("file-manager.sh", args)) {
+    if (startDetachedWithClosedFds("file-manager.sh", args)) {
         fmDebug() << "[FileManager1DBus] ShowItems launched via file-manager.sh";
         return;
     }
 
-    if (QProcess::startDetached(DFM_FILE_MANAGER_BINARY, args)) {
+    if (startDetachedWithClosedFds(DFM_FILE_MANAGER_BINARY, args)) {
         fmDebug() << "[FileManager1DBus] ShowItems launched via dde-file-manager binary";
     } else {
         fmWarning() << "[FileManager1DBus] Failed to launch file manager for ShowItems request";
@@ -119,14 +143,14 @@ void FileManager1DBus::Trash(const QStringList &URIs)
     argsObj.insert("params", paramObj);
 
     QJsonDocument doc(argsObj);
-    if (QProcess::startDetached("file-manager.sh",
+    if (startDetachedWithClosedFds("file-manager.sh",
                                 QStringList() << "--event"
                                               << doc.toJson())) {
         fmDebug() << "[FileManager1DBus] Trash operation launched via file-manager.sh";
         return;
     }
 
-    if (QProcess::startDetached(DFM_FILE_MANAGER_BINARY,
+    if (startDetachedWithClosedFds(DFM_FILE_MANAGER_BINARY,
                                 QStringList() << "--event"
                                               << doc.toJson())) {
         fmDebug() << "[FileManager1DBus] Trash operation launched via dde-file-manager binary";
@@ -156,12 +180,12 @@ void FileManager1DBus::Open(const QStringList &URIs)
         }
     }
 
-    if (QProcess::startDetached("file-manager.sh", processedArgs)) {
+    if (startDetachedWithClosedFds("file-manager.sh", processedArgs)) {
         fmDebug() << "[FileManager1DBus] Open operation launched via file-manager.sh";
         return;
     }
 
-    if (QProcess::startDetached(DFM_FILE_MANAGER_BINARY, processedArgs)) {
+    if (startDetachedWithClosedFds(DFM_FILE_MANAGER_BINARY, processedArgs)) {
         fmDebug() << "[FileManager1DBus] Open operation launched via dde-file-manager binary";
     } else {
         fmWarning() << "[FileManager1DBus] Failed to launch file manager for Open request";
