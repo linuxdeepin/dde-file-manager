@@ -82,24 +82,21 @@ QString timeText(const SmartDirTimeCondition &condition, const QDateTime &now)
     return field;
 }
 
-QString timeTooltip(const SmartDirTimeCondition &condition, const QDateTime &now)
+QStringList timeDetails(const SmartDirTimeCondition &condition, const QDateTime &now)
 {
-    QString tooltip = timeText(condition, now);
+    QStringList details { timeText(condition, now) };
     const auto range = SmartDirTimeEvaluator::resolve(condition, now);
     if (range.has_value()) {
-        tooltip += QLatin1Char('\n')
-                + QStringLiteral("%1 – %2").arg(range->start.toString(Qt::ISODate),
-                                                range->end.toString(Qt::ISODate));
-        tooltip += QLatin1Char('\n')
-                + (condition.semantic == SmartDirTimeSemantic::Fixed
-                           ? tr("Fixed range")
-                           : tr("Recalculated on refresh"));
+        details.append(QStringLiteral("%1 – %2").arg(range->start.toString(Qt::ISODate),
+                                                     range->end.toString(Qt::ISODate)));
+        details.append(condition.semantic == SmartDirTimeSemantic::Fixed
+                               ? tr("Fixed range")
+                               : tr("Recalculated on refresh"));
     }
-    if (condition.field == SmartDirTimeField::Created)
-        tooltip += QLatin1Char('\n') + tr("Creation time");
-    else
-        tooltip += QLatin1Char('\n') + tr("Modification time");
-    return tooltip;
+    details.append(condition.field == SmartDirTimeField::Created
+                           ? tr("Creation time")
+                           : tr("Modification time"));
+    return details;
 }
 
 QString typeText(const QString &type)
@@ -168,26 +165,26 @@ QString sizeText(const SmartDirSize &size)
                                        sizeValue(size.max.value()));
 }
 
-QString locationTooltip(const SmartDirDefinition &definition)
+QStringList locationDetails(const SmartDirDefinition &definition)
 {
-    QStringList paths;
+    QStringList details;
     bool currentOnly = false;
     for (const SmartDirRoot &root : definition.roots) {
-        paths.append(root.url.toLocalFile());
+        details.append(root.url.toLocalFile());
         if (!root.recursive)
             currentOnly = true;
     }
 
-    QString tooltip = paths.join(QLatin1Char('\n'));
     if (currentOnly)
-        tooltip += QLatin1Char('\n') + tr("Current folder only");
-    return tooltip;
+        details.append(tr("Current folder only"));
+    return details;
 }
 
 }   // namespace
 
 QList<SmartDirRuleTag> SmartDirRuleTagBuilder::build(const SmartDirDefinition &definition,
-                                                     const QDateTime &now)
+                                                     const QDateTime &now,
+                                                     const TypeExtensionResolver &typeResolver)
 {
     QList<SmartDirRuleTag> tags;
 
@@ -196,41 +193,60 @@ QList<SmartDirRuleTag> SmartDirRuleTagBuilder::build(const SmartDirDefinition &d
         if (definition.keywords.size() > 2)
             visible.append(QStringLiteral("+%1").arg(definition.keywords.size() - 2));
 
-        QString tooltip = definition.keywords.join(QLatin1Char('\n'));
+        QStringList details = definition.keywords;
         const QString scope = targetScope(definition.targets);
         if (!scope.isEmpty())
-            tooltip += QLatin1Char('\n') + scope;
+            details.append(scope);
 
         tags.append({ QStringLiteral("system-search-symbolic"),
-                      visible.join(QStringLiteral(" ")), tooltip });
+                      visible.join(QStringLiteral(" ")),
+                      details.join(QLatin1Char('\n')),
+                      details });
     }
 
     if (!definition.fileTypes.isEmpty() || !definition.extensions.isEmpty()) {
-        QStringList visible;
-        for (const QString &type : definition.fileTypes.mid(0, 2))
-            visible.append(typeText(type));
-        for (const QString &extension : definition.extensions.mid(0, 2))
-            visible.append(extension.toUpper());
+        // Types and extensions share one ordered list so the label never grows
+        // past two items; everything else is folded into +N. The details list
+        // expands each selected category to its contained extensions.
+        QStringList all;
+        QStringList details;
+        for (const QString &type : definition.fileTypes) {
+            const QString name = typeText(type);
+            all.append(name);
 
-        const int total = definition.fileTypes.size() + definition.extensions.size();
-        if (total > visible.size())
-            visible.append(QStringLiteral("+%1").arg(total - visible.size()));
+            QStringList contained;
+            if (typeResolver)
+                contained = typeResolver(type);
+            for (QString &extension : contained)
+                extension = extension.toUpper();
+            contained.removeDuplicates();
 
-        QStringList tooltipParts;
-        for (const QString &type : definition.fileTypes)
-            tooltipParts.append(typeText(type));
-        for (const QString &extension : definition.extensions)
-            tooltipParts.append(extension.toUpper());
+            details.append(contained.isEmpty()
+                                   ? name
+                                   : QStringLiteral("%1 (%2)").arg(name, contained.join(QStringLiteral(", "))));
+        }
+        for (const QString &extension : definition.extensions) {
+            const QString name = extension.toUpper();
+            all.append(name);
+            details.append(name);
+        }
+
+        QStringList visible = all.mid(0, 2);
+        if (all.size() > visible.size())
+            visible.append(QStringLiteral("+%1").arg(all.size() - visible.size()));
 
         tags.append({ QStringLiteral("text-x-generic-symbolic"),
                       visible.join(QStringLiteral(", ")),
-                      tooltipParts.join(QLatin1Char('\n')) });
+                      details.join(QLatin1Char('\n')),
+                      details });
     }
 
     for (const SmartDirTimeCondition &condition : definition.timeConditions) {
+        const QStringList details = timeDetails(condition, now);
         tags.append({ QStringLiteral("appointment-new-symbolic"),
-                      timeText(condition, now),
-                      timeTooltip(condition, now) });
+                      details.first(),
+                      details.join(QLatin1Char('\n')),
+                      details });
     }
 
     if (!definition.roots.isEmpty()) {
@@ -242,15 +258,17 @@ QList<SmartDirRuleTag> SmartDirRuleTagBuilder::build(const SmartDirDefinition &d
         if (definition.roots.size() > 2)
             visible.append(QStringLiteral("+%1").arg(definition.roots.size() - 2));
 
+        const QStringList details = locationDetails(definition);
         tags.append({ QStringLiteral("folder-symbolic"),
                       visible.join(QStringLiteral(", ")),
-                      locationTooltip(definition) });
+                      details.join(QLatin1Char('\n')),
+                      details });
     }
 
     if (!definition.size.isUnbounded()) {
+        const QString text = sizeText(definition.size);
         tags.append({ QStringLiteral("drive-harddisk-symbolic"),
-                      sizeText(definition.size),
-                      sizeText(definition.size) });
+                      text, text, QStringList { text } });
     }
 
     return tags;
