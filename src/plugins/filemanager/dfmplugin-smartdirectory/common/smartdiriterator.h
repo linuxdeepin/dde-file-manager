@@ -6,6 +6,7 @@
 #define SMARTDIRITERATOR_H
 
 #include "dfmplugin_smartdirectory_global.h"
+#include "query/smartdirquerytypes.h"
 #include "storage/smartdirdefinition.h"
 
 #include <dfm-base/interfaces/abstractdiriterator.h>
@@ -16,16 +17,24 @@ DFMBASE_USE_NAMESPACE
 namespace dfmplugin_smartdirectory {
 
 class SmartDirQueryController;
+class SmartDirSearchBackend;
+class SmartDirStorage;
+struct SmartDirQueryContext;
 
 class SmartDirIterator : public AbstractDirIterator
 {
     Q_OBJECT
 
 public:
+    // backend/queryContext/storage are injection seams for unit tests;
+    // production construction keeps the singletons via the nullptr defaults.
     explicit SmartDirIterator(const QUrl &url,
                               const QStringList &nameFilters = QStringList(),
                               QDir::Filters filters = QDir::NoFilter,
-                              QDirIterator::IteratorFlags flags = QDirIterator::NoIteratorFlags);
+                              QDirIterator::IteratorFlags flags = QDirIterator::NoIteratorFlags,
+                              SmartDirSearchBackend *backend = nullptr,
+                              const SmartDirQueryContext *queryContext = nullptr,
+                              SmartDirStorage *storage = nullptr);
     ~SmartDirIterator() override;
 
     virtual QUrl next() override;
@@ -40,11 +49,22 @@ public:
     virtual bool isWaitingForUpdates() const override;
 
 private:
+    // The walk path is consumed only by IteratorSearcher (in-result search);
+    // the workspace view keeps loading this iterator in bulk mode through
+    // sortFileInfoList(). The query runs lazily on the first hasNext() call,
+    // so the blocking rule query stays on the search worker thread.
+    void ensureWalkHits() const;
+
     QUrl iteratorUrl;
     SmartDirDefinition currentDefinition;
     QStringList currentExclusions;
     bool definitionValid { false };
     QScopedPointer<SmartDirQueryController> queryController;
+
+    // hasNext() is const in the AbstractDirIterator interface
+    mutable QList<SmartDirSearchHit> walkHits;
+    mutable int walkCursor { 0 };
+    mutable bool walkQueryDone { false };
 };
 
 }

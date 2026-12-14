@@ -95,13 +95,10 @@ bool SmartDirectory::start()
     };
     dpfSlotChannel->push("dfmplugin_workspace", "slot_RegisterCustomTopWidget", topWidgetMap);
 
-    // The result page has no in-result search; do not let titlebar search treat
-    // the virtual root as a normal local directory.
-    QVariantMap searchProps {
-        { QStringLiteral("Property_Key_DisableSearch"), true }
-    };
-    dpfSlotChannel->push("dfmplugin_search", "slot_Custom_Register",
-                         SmartDirHelper::resultScheme(), searchProps);
+    // In-result search reuses the generic titlebar search flow: the search
+    // plugin falls back to IteratorSearcher for non-file schemes, which walks
+    // SmartDirIterator and matches file names against the keyword, the same
+    // way the recent page searches.
 
     return true;
 }
