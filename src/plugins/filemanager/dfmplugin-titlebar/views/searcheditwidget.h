@@ -75,6 +75,7 @@ private:
     void handleInputMethodEvent(QInputMethodEvent *e);
 
     void updateSearchWidgetLayout();
+    void clearConsumerSearchState();
     void quitSearch();
     void stopSearch();
 

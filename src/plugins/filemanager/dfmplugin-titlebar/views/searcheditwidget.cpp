@@ -322,6 +322,7 @@ bool SearchEditWidget::eventFilter(QObject *watched, QEvent *event)
                     // A consumer (e.g. home-page card name filter) owns this
                     // search box; just clear it instead of running quitSearch(),
                     // which would CD back to the previous url.
+                    clearConsumerSearchState();
                     searchEdit->clearEdit();
                     TitleBarHelper::handleSearchRequestCleared(this);
                 } else {
@@ -405,6 +406,13 @@ void SearchEditWidget::initConnect()
     connect(searchButton, &DIconButton::clicked, this, &SearchEditWidget::expandSearchEdit);
     connect(searchEdit, &DSearchEdit::textEdited, this, &SearchEditWidget::onTextEdited, Qt::QueuedConnection);
     connect(searchEdit, &DSearchEdit::searchAborted, this, [this]() {
+        // Emitted when the built-in clear button is clicked. dtkwidget clears
+        // the text programmatically there, so no textEdited() arrives and
+        // quitSearch() alone is a no-op for pages that filter in place (the
+        // smart-directory home page keeps its cards filtered forever). Drop the
+        // pending state and explicitly tell the consumer the request is gone.
+        clearConsumerSearchState();
+        TitleBarHelper::handleSearchRequestCleared(this);
         quitSearch();
         quitSearchActive = false;
     });
@@ -561,6 +569,21 @@ void SearchEditWidget::applyLayoutDirectly(int targetWidth, bool showSearchEdit,
     searchButton->setVisible(showSearchButton);
     advancedButton->setVisible(showAdvancedButton);
     setFixedWidth(targetWidth);
+}
+
+void SearchEditWidget::clearConsumerSearchState()
+{
+    // A consumer-owned search box (e.g. the smart-directory home-page card
+    // filter) filters the current page in place: no URL change happens, and the
+    // clear button clears the text without textEdited(). Reset the delayed
+    // search and the "already executed" guard, otherwise a pending search would
+    // re-apply the filter on an empty box and re-typing the same keyword would
+    // be swallowed by performSearch().
+    pendingSearchText.clear();
+    lastSearchTime = 0;
+    lastExecutedSearchText.clear();
+    if (delayTimer && delayTimer->isActive())
+        delayTimer->stop();
 }
 
 void SearchEditWidget::quitSearch()
