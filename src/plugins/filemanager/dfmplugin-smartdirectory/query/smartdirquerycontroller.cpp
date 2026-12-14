@@ -393,6 +393,10 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
         const SmartDirSearchHit hit = hitMap.value(path);
         if (userExcluded.contains(path))
             continue;
+        // Filter-only rules (e.g. chat receive roots) enumerate the engine's
+        // sub-directory hits too; a smart directory only ever lists files.
+        if (hit.isDir)
+            continue;
         if (!pathAllowedByRoots(path, definition.roots))
             continue;
         if (!sizeMatches(hit.size, definition.size))

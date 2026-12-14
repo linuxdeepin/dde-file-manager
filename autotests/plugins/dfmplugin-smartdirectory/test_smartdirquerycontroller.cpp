@@ -210,6 +210,34 @@ TEST(SmartDirQueryControllerTest, UserExclusionsFilterExactPath)
     EXPECT_EQ(outcome.hits.first().path, kept);
 }
 
+TEST(SmartDirQueryControllerTest, DirectoryHitsAreFiltered)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    const QString subdir = root + QStringLiteral("/2026-12");
+    const QString file = root + QStringLiteral("/2026-12/a.pdf");
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        SmartDirSearchResult result;
+        SmartDirSearchHit dirHit = makeHit(subdir);
+        dirHit.isDir = true;
+        result.hits.append(dirHit);
+        result.hits.append(makeHit(file));
+        return result;
+    };
+
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    ASSERT_EQ(outcome.hits.size(), 1);
+    EXPECT_EQ(outcome.hits.first().path, file);
+}
+
 TEST(SmartDirQueryControllerTest, ContentUnavailableDegrades)
 {
     QTemporaryDir dir;
