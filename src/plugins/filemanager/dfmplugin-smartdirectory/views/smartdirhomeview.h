@@ -19,6 +19,7 @@
 #include <QWidget>
 
 class QButtonGroup;
+class QKeyEvent;
 class QMenu;
 class QGridLayout;
 class QLabel;
@@ -53,6 +54,7 @@ public:
     static SmartDirHomeView *viewForWindow(quint64 winId);
 
 protected:
+    void keyPressEvent(QKeyEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void hideEvent(QHideEvent *event) override;
     void showEvent(QShowEvent *event) override;
@@ -60,6 +62,7 @@ protected:
 
 private:
     void buildUi();
+    void registerShortcuts();
     void layoutToolbar();
     void reloadFromStorage();
     void rebuildCards();
@@ -68,6 +71,11 @@ private:
     void updateNewButton();
     void selectCard(SmartDirCard *card);
     void moveFocus(int key);
+    void focusCardOrFirst();
+    void navigateBack();
+    void navigateForward();
+    void cdUp();
+    void openSelected();
     void openCard(const SmartDirCardData &data);
     void showCardMenu(SmartDirCard *card, const QPoint &globalPos);
     void showContainerMenu(const QPoint &globalPos);

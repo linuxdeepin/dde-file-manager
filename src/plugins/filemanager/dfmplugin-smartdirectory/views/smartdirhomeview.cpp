@@ -13,6 +13,7 @@
 
 #include <dfm-base/utils/dialogmanager.h>
 #include <dfm-base/widgets/filemanagerwindowsmanager.h>
+#include <dfm-base/dfm_global_defines.h>
 
 #include <dfm-framework/dpf.h>
 
@@ -22,11 +23,14 @@
 #include <DFrame>
 #include <DPushButton>
 #include <QAction>
+#include <QApplication>
 #include <QButtonGroup>
 #include <QFileInfo>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QHideEvent>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QLabel>
 #include <QMenu>
 #include <QPushButton>
@@ -36,6 +40,7 @@
 #include <QVBoxLayout>
 
 DFMBASE_USE_NAMESPACE
+DFMGLOBAL_USE_NAMESPACE
 using namespace DPSMARTDIR_NAMESPACE;
 
 namespace {
@@ -86,7 +91,12 @@ SmartDirHomeView::SmartDirHomeView(const QUrl &url, QWidget *parent)
     : QWidget(parent)
     , currentRootUrl(url)
 {
+    // The page must be able to hold keyboard focus on itself: the navigation
+    // shortcuts are WidgetWithChildrenShortcut actions owned by this widget,
+    // and on entry no card is focused or selected — the page is the receiver.
+    setFocusPolicy(Qt::StrongFocus);
     buildUi();
+    registerShortcuts();
     registerWindow();
     reloadFromStorage();
 }
@@ -352,6 +362,12 @@ void SmartDirHomeView::reloadFromStorage()
 
 void SmartDirHomeView::rebuildCards()
 {
+    // Rebuilding deletes the focused card, which would silently drop focus (and
+    // with it the page's keyboard shortcuts) to the window; remember it and
+    // hand it back to a card below.
+    auto *focusedCard = qobject_cast<SmartDirCard *>(QApplication::focusWidget());
+    const bool hadCardFocus = focusedCard && cards.contains(focusedCard);
+
     for (SmartDirCard *card : cards) {
         card->hide();
         card->deleteLater();
@@ -379,6 +395,9 @@ void SmartDirHomeView::rebuildCards()
 
     updateEmptyState();
     layoutCards();
+
+    if (hadCardFocus)
+        focusCardOrFirst();
 }
 
 void SmartDirHomeView::layoutCards()
@@ -503,6 +522,90 @@ void SmartDirHomeView::moveFocus(int key)
     index = qBound(0, index, cards.size() - 1);
     cards.at(index)->setFocus(Qt::OtherFocusReason);
     selectCard(cards.at(index));
+}
+
+void SmartDirHomeView::registerShortcuts()
+{
+    // The workspace's ShortcutHelper is bound to FileView, so the home page has
+    // to own the navigation keys it is expected to support. They are QActions
+    // with WidgetWithChildrenShortcut (the mechanism ShortcutHelper itself uses)
+    // because QAbstractScrollArea consumes arrow keys: with a card focused, a
+    // plain arrow keyPressEvent never bubbles past the scroll area to
+    // FileManagerWindow, so window-level Ctrl+Left/Right never fire.
+    auto addShortcut = [this](const QKeySequence &sequence, void (SmartDirHomeView::*slot)()) {
+        auto action = new QAction(this);
+        action->setShortcut(sequence);
+        action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+        addAction(action);
+        connect(action, &QAction::triggered, this, slot);
+    };
+
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_Left), &SmartDirHomeView::navigateBack);
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_Right), &SmartDirHomeView::navigateForward);
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_Up), &SmartDirHomeView::cdUp);
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_Down), &SmartDirHomeView::openSelected);
+    // Alt+Left/Right are the other back/forward binding of
+    // FileManagerWindowPrivate::processKeyPressEvent; they would be consumed by
+    // the scroll area as well, so they are mirrored here.
+    addShortcut(QKeySequence(Qt::ALT | Qt::Key_Left), &SmartDirHomeView::navigateBack);
+    addShortcut(QKeySequence(Qt::ALT | Qt::Key_Right), &SmartDirHomeView::navigateForward);
+}
+
+void SmartDirHomeView::navigateBack()
+{
+    // The history stack lives in the title bar, so ask it to move instead of
+    // keeping a second stack here; this is the same call the mouse back button
+    // and FileView use.
+    if (windowId == 0)
+        registerWindow();
+    if (windowId != 0)
+        dpfSlotChannel->push("dfmplugin_titlebar", "slot_Navigator_Backward", windowId);
+}
+
+void SmartDirHomeView::navigateForward()
+{
+    if (windowId == 0)
+        registerWindow();
+    if (windowId != 0)
+        dpfSlotChannel->push("dfmplugin_titlebar", "slot_Navigator_Forward", windowId);
+}
+
+void SmartDirHomeView::cdUp()
+{
+    // Home is the root of the smart directory tree and its FileInfo declares no
+    // parent, so "up" falls back to the computer root, the same way
+    // FileView::cdUp handles a root URL that has no parent.
+    QUrl computerRoot;
+    computerRoot.setScheme(Global::Scheme::kComputer);
+    computerRoot.setPath("/");
+    requestCdTo(computerRoot);
+}
+
+void SmartDirHomeView::openSelected()
+{
+    // Mirror FileView's Ctrl+Down (open the selection). With nothing selected
+    // yet, focus the first card instead of opening it, so a single keystroke
+    // never navigates away from the page unasked.
+    if (!selectedCard) {
+        focusCardOrFirst();
+        return;
+    }
+
+    openCard(selectedCard->cardData());
+}
+
+void SmartDirHomeView::focusCardOrFirst()
+{
+    if (selectedCard) {
+        selectedCard->setFocus(Qt::OtherFocusReason);
+        return;
+    }
+
+    if (cards.isEmpty())
+        return;
+
+    // setFocus() fires the card's focusInEvent, which selects it.
+    cards.first()->setFocus(Qt::OtherFocusReason);
 }
 
 void SmartDirHomeView::openCard(const SmartDirCardData &data)
@@ -712,6 +815,28 @@ void SmartDirHomeView::clearNameFilter()
     nameFilter.clear();
 }
 
+void SmartDirHomeView::keyPressEvent(QKeyEvent *event)
+{
+    // The page itself holding focus is the "no card entered yet" state: a
+    // plain arrow starts card navigation from the first card, matching
+    // FileView where the first Down selects the first item. Modified arrows
+    // are owned by the QAction shortcuts above and are consumed before they
+    // reach this handler; the guard keeps that ownership explicit in case the
+    // bindings change. When a card holds focus it consumes the arrows itself,
+    // so this handler only ever sees the page-level state.
+    const bool plainArrow = (event->key() == Qt::Key_Left
+                             || event->key() == Qt::Key_Right
+                             || event->key() == Qt::Key_Up
+                             || event->key() == Qt::Key_Down)
+            && !(event->modifiers() & ~Qt::KeypadModifier);
+    if (plainArrow && QApplication::focusWidget() == this && !cards.isEmpty()) {
+        focusCardOrFirst();
+        event->accept();
+        return;
+    }
+    QWidget::keyPressEvent(event);
+}
+
 void SmartDirHomeView::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
@@ -741,4 +866,14 @@ void SmartDirHomeView::showEvent(QShowEvent *event)
 {
     registerWindow();
     QWidget::showEvent(event);
+
+    // Keep the page keyboard-reachable without selecting a card: the
+    // WidgetWithChildrenShortcut actions only fire while the focus widget is
+    // inside this page, and focusing the page itself (the widget that owns
+    // the actions) is enough. WorkspaceWidget::focusInEvent hands focus to
+    // FileView the same way — the view holds focus, no item is selected.
+    // A plain arrow key or Ctrl+Down starts card navigation on demand.
+    QWidget *focus = QApplication::focusWidget();
+    if (!focus || !isAncestorOf(focus))
+        setFocus(Qt::OtherFocusReason);
 }
