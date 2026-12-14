@@ -251,6 +251,14 @@ void SmartDirCard::keyPressEvent(QKeyEvent *event)
     case Qt::Key_Right:
     case Qt::Key_Up:
     case Qt::Key_Down:
+        // Modified arrows are navigation, not focus movement: Ctrl/Alt+Left/
+        // Right are back/forward (FileManagerWindowPrivate::processKeyPressEvent)
+        // and the home view owns Ctrl+Up/Ctrl+Down. Accepting them here would
+        // swallow those shortcuts before they can reach their owner, the same
+        // class of bug as BUG370967 in FileView.
+        if (event->modifiers() & ~Qt::KeypadModifier)
+            break;
+
         Q_EMIT moveRequested(event->key());
         event->accept();
         return;

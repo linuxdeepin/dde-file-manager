@@ -25,6 +25,15 @@ bool SmartDirFileInfo::exists() const
         return true;
 
     if (url.scheme() == SmartDirHelper::resultScheme()) {
+        // The bare result root is a virtual landing page: navigating to it is
+        // redirected to the home page (SmartDirEventReceiver::
+        // redirectResultRootUrl), so it has to report existence. Otherwise
+        // "up" from a result page is aborted by FileOperatorHelper::
+        // openFilesByMode's existence check before that redirect can run, and
+        // HistoryStack drops it as an invalid entry.
+        if (SmartDirHelper::isResultRootUrl(url))
+            return true;
+
         const QString id = SmartDirHelper::ruleId(url);
         if (id.isEmpty())
             return false;
