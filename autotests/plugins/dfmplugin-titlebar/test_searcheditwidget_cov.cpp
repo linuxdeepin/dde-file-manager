@@ -6,7 +6,7 @@
 //   - SearchEditWidget ctor lambda #1                  -> covered by construction in fixture
 //   - isAdvancedButtonChecked / setAdvancedButtonChecked -> AdvancedButtonCheckState_SetAndGet
 //   - onAdvancedButtonClicked                          -> AdvancedButtonClicked_FilterViewSent
-//   - onTextEdited                                     -> TextEdited_Empty/StopsAndQuits + TextEdited_NonEmpty_TimerPath
+//   - onTextEdited                                     -> TextEdited_Empty_ClearsConsumerFilterWithoutQuit + TextEdited_NonEmpty_TimerPath
 //   - onUrlChanged + lambda                            -> UrlChanged_ValidUrl_StateUpdated
 //   - initUI lambdas / initConnect lambdas             -> covered indirectly by construction and interaction
 //   - handleFocusInEvent (+lambda)                     -> FocusInEvent_EditActivated
@@ -16,11 +16,15 @@
 //   - quitSearch                                       -> QuitSearch_EmitsSearchQuit
 //   - stopSearch                                       -> StopSearch_NoQuitSignalEmitted
 //   - shouldDelaySearch                                -> ShouldDelaySearch_ShortOrWildcard_True
-// Branches of onTextEdited: empty -> stop+quit; non-empty -> immediate search when long gap, else delayed timer.
+// Branches of onTextEdited: empty -> notify consumer, no quit; non-empty -> immediate search when long gap, else delayed timer.
+// The DSearchEdit clear button emits searchAborted() instead (see SearchAborted_*).
 
 #include "stubext.h"
 #include "views/searcheditwidget.h"
 #include "events/titlebareventcaller.h"
+#include "utils/titlebarhelper.h"
+
+#include <DSearchEdit>
 
 #include <gtest/gtest.h>
 #include <QSignalSpy>
@@ -87,16 +91,24 @@ TEST_F(UT_SearchEditWidgetCov, AdvancedButtonClicked_FilterViewSent)
     EXPECT_NE(widget->findChildren<QLineEdit *>().size(), 0);
 }
 
-TEST_F(UT_SearchEditWidgetCov, TextEdited_Empty_StopsAndQuits)
+TEST_F(UT_SearchEditWidgetCov, TextEdited_Empty_ClearsConsumerFilterWithoutQuit)
 {
-    // Arrange
+    // Arrange: clearing the text from the edit must not run quitSearch(), which
+    // would CD back to the previous url instead of only dropping a consumer
+    // filter (e.g. the smart-directory home page card filter).
+    int clearedCalls = 0;
+    stub.set_lamda(&TitleBarHelper::handleSearchRequestCleared, [&clearedCalls](QWidget *) {
+        __DBG_STUB_INVOKE__
+        ++clearedCalls;
+    });
     QSignalSpy quitSpy(widget, &SearchEditWidget::searchQuit);
 
     // Act
     widget->onTextEdited(QString(""));
 
     // Assert
-    EXPECT_EQ(quitSpy.count(), 1);
+    EXPECT_EQ(clearedCalls, 1);
+    EXPECT_EQ(quitSpy.count(), 0);
     if (lineEdit) {
         EXPECT_TRUE(lineEdit->text().isEmpty());
     }
@@ -206,6 +218,30 @@ TEST_F(UT_SearchEditWidgetCov, QuitSearch_EmitsSearchQuit)
     // Assert
     EXPECT_EQ(quitSpy.count(), 1);
     EXPECT_TRUE(widget->isEnabled());
+}
+
+TEST_F(UT_SearchEditWidgetCov, SearchAborted_ClearsConsumerFilter_AndEmitsQuit)
+{
+    // Arrange: the built-in clear button of DSearchEdit clears the text
+    // programmatically (no textEdited) and emits searchAborted(). A consumer
+    // that filters in place (smart-directory home cards) must still be told to
+    // drop its filter, otherwise the page never returns to its full content.
+    int clearedCalls = 0;
+    stub.set_lamda(&TitleBarHelper::handleSearchRequestCleared, [&clearedCalls](QWidget *) {
+        __DBG_STUB_INVOKE__
+        ++clearedCalls;
+    });
+    QSignalSpy quitSpy(widget, &SearchEditWidget::searchQuit);
+    auto *searchEdit = widget->findChild<DTK_WIDGET_NAMESPACE::DSearchEdit *>();
+    ASSERT_NE(searchEdit, nullptr);
+    searchEdit->setText(QString("abc"));
+
+    // Act
+    Q_EMIT searchEdit->searchAborted();
+
+    // Assert
+    EXPECT_EQ(clearedCalls, 1);
+    EXPECT_EQ(quitSpy.count(), 1);
 }
 
 TEST_F(UT_SearchEditWidgetCov, StopSearch_NoQuitSignalEmitted)
