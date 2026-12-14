@@ -376,12 +376,24 @@ void FileOperatorProxy::openFilesByApp(const CanvasView *view)
 
 void FileOperatorProxy::moveToTrash(const CanvasView *view)
 {
-    dpfSignalDispatcher->publish(GlobalEventType::kMoveToTrash, view->winId(), view->selectionModel()->selectedUrls(), AbstractJobHandler::JobFlag::kNoHint, nullptr);
+    auto urls = view->selectionModel()->selectedUrls();
+    if (urls.isEmpty()) {
+        fmDebug() << "No files selected to move to trash";
+        return;
+    }
+
+    dpfSignalDispatcher->publish(GlobalEventType::kMoveToTrash, view->winId(), urls, AbstractJobHandler::JobFlag::kNoHint, nullptr);
 }
 
 void FileOperatorProxy::deleteFiles(const CanvasView *view)
 {
-    dpfSignalDispatcher->publish(GlobalEventType::kDeleteFiles, view->winId(), view->selectionModel()->selectedUrls(), AbstractJobHandler::JobFlag::kNoHint, nullptr);
+    auto urls = view->selectionModel()->selectedUrls();
+    if (urls.isEmpty()) {
+        fmDebug() << "No files selected to delete";
+        return;
+    }
+
+    dpfSignalDispatcher->publish(GlobalEventType::kDeleteFiles, view->winId(), urls, AbstractJobHandler::JobFlag::kNoHint, nullptr);
 }
 
 void FileOperatorProxy::showFilesProperty(const CanvasView *view)

@@ -106,7 +106,8 @@ bool ShortcutOper::keyPressed(QKeyEvent *event)
             view->refresh(false);
             return true;
         case Qt::Key_Delete:
-            FileOperatorProxyIns->moveToTrash(view);
+            if (!event->isAutoRepeat())
+                FileOperatorProxyIns->moveToTrash(view);
             return true;
         default:
             break;
@@ -114,7 +115,8 @@ bool ShortcutOper::keyPressed(QKeyEvent *event)
     } else if (modifiers == Qt::ShiftModifier) {
         switch (key) {
         case Qt::Key_Delete:
-            FileOperatorProxyIns->deleteFiles(view);
+            if (!event->isAutoRepeat())
+                FileOperatorProxyIns->deleteFiles(view);
             return true;
         case Qt::Key_T:
             // open terminal. but no need to do it.
@@ -152,7 +154,8 @@ bool ShortcutOper::keyPressed(QKeyEvent *event)
             FileOperatorProxyIns->undoFiles(view);
             return true;
         case Qt::Key_D:
-            FileOperatorProxyIns->moveToTrash(view);
+            if (!event->isAutoRepeat())
+                FileOperatorProxyIns->moveToTrash(view);
             return true;
         case Qt::Key_Y:
             FileOperatorProxyIns->redoFiles(view);

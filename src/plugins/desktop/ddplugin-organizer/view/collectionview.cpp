@@ -2000,11 +2000,13 @@ void CollectionView::keyPressEvent(QKeyEvent *event)
         case Qt::Key_Space:
             if (!event->isAutoRepeat())
                 d->previewFiles();
+            break;
         case Qt::Key_F5:
             // use canvas refresh
             return QAbstractItemView::keyPressEvent(event);
         case Qt::Key_Delete:
-            d->moveToTrash();
+            if (!event->isAutoRepeat())
+                d->moveToTrash();
             return;
         default:
             break;
@@ -2018,7 +2020,8 @@ void CollectionView::keyPressEvent(QKeyEvent *event)
         break;
     case Qt::ShiftModifier: {
         if (event->key() == Qt::Key_Delete) {
-            d->deleteFiles();
+            if (!event->isAutoRepeat())
+                d->deleteFiles();
             return;
         }
     } break;
