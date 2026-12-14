@@ -92,7 +92,8 @@ bool ShortcutHelper::normalKeyPressEventHandle(const QKeyEvent *event)
     }
     case Qt::Key_Delete: {
         fmDebug() << "Delete key pressed - moving to trash";
-        moveToTrash();
+        if (!event->isAutoRepeat())
+            moveToTrash();
         break;
     }
     case Qt::Key_End: {
@@ -211,7 +212,8 @@ bool ShortcutHelper::processKeyPressEvent(QKeyEvent *event)
         }
         case Qt::Key_D: {
             fmDebug() << "Ctrl+D pressed - move to trash";
-            moveToTrash();
+            if (!event->isAutoRepeat())
+                moveToTrash();
             return true;
         }
         case Qt::Key_Y: {
@@ -227,7 +229,8 @@ bool ShortcutHelper::processKeyPressEvent(QKeyEvent *event)
     case Qt::ShiftModifier:
         if (event->key() == Qt::Key_Delete) {
             fmDebug() << "Shift+Delete pressed - delete files permanently";
-            deleteFiles();
+            if (!event->isAutoRepeat())
+                deleteFiles();
             return true;
         } else if (event->key() == Qt::Key_T) {
             fmDebug() << "Shift+T pressed - open in terminal";
