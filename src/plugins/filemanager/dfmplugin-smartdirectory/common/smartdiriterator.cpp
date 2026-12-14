@@ -8,6 +8,8 @@
 #include "query/smartdirquerycoordinator.h"
 #include "storage/smartdirstorage.h"
 
+#include <dfm-base/file/local/syncfileinfo.h>
+
 #include <QFileInfo>
 
 DFMBASE_USE_NAMESPACE
@@ -17,10 +19,14 @@ namespace dfmplugin_smartdirectory {
 SmartDirIterator::SmartDirIterator(const QUrl &url,
                                    const QStringList &nameFilters,
                                    QDir::Filters filters,
-                                   QDirIterator::IteratorFlags flags)
+                                   QDirIterator::IteratorFlags flags,
+                                   SmartDirSearchBackend *backend,
+                                   const SmartDirQueryContext *queryContext,
+                                   SmartDirStorage *storage)
     : AbstractDirIterator(url, nameFilters, filters, flags)
     , iteratorUrl(url)
-    , queryController(new SmartDirQueryController)
+    , queryController(new SmartDirQueryController(
+              backend, queryContext ? *queryContext : SmartDirQueryContext::current()))
 {
     Q_UNUSED(nameFilters)
     Q_UNUSED(filters)
@@ -28,10 +34,11 @@ SmartDirIterator::SmartDirIterator(const QUrl &url,
 
     const QString ruleId = SmartDirHelper::ruleId(url);
     if (!ruleId.isEmpty()) {
-        const SmartDirDefinition *definition = SmartDirStorage::instance()->definition(ruleId);
+        SmartDirStorage *sourceStorage = storage ? storage : SmartDirStorage::instance();
+        const SmartDirDefinition *definition = sourceStorage->definition(ruleId);
         if (definition) {
             currentDefinition = *definition;
-            currentExclusions = SmartDirStorage::instance()->exclusions(ruleId);
+            currentExclusions = sourceStorage->exclusions(ruleId);
             definitionValid = true;
         }
     }
@@ -45,30 +52,58 @@ SmartDirIterator::~SmartDirIterator()
 {
 }
 
+void SmartDirIterator::ensureWalkHits() const
+{
+    if (walkQueryDone)
+        return;
+    walkQueryDone = true;
+
+    if (!definitionValid || !queryController)
+        return;
+
+    const SmartDirQueryOutcome outcome = queryController->query(
+            currentDefinition, currentExclusions, iteratorUrl);
+    if (!outcome.cancelled)
+        walkHits = outcome.hits;
+}
+
 QUrl SmartDirIterator::next()
 {
-    // bulk mode does not walk the iterator
-    return QUrl();
+    ensureWalkHits();
+    if (walkCursor >= walkHits.size())
+        return QUrl();
+
+    return QUrl::fromLocalFile(walkHits.at(walkCursor++).path);
 }
 
 bool SmartDirIterator::hasNext() const
 {
-    return false;
+    ensureWalkHits();
+    return walkCursor < walkHits.size();
 }
 
 QString SmartDirIterator::fileName() const
 {
-    return QString();
+    if (walkCursor == 0)
+        return QString();
+    return QFileInfo(walkHits.value(walkCursor - 1).path).fileName();
 }
 
 QUrl SmartDirIterator::fileUrl() const
 {
-    return QUrl();
+    if (walkCursor == 0)
+        return QUrl();
+    return QUrl::fromLocalFile(walkHits.value(walkCursor - 1).path);
 }
 
 const FileInfoPointer SmartDirIterator::fileInfo() const
 {
-    return nullptr;
+    if (walkCursor == 0)
+        return nullptr;
+    const int index = walkCursor - 1;
+    if (index >= walkHits.size())
+        return nullptr;
+    return FileInfoPointer(new SyncFileInfo(QUrl::fromLocalFile(walkHits.at(index).path)));
 }
 
 QUrl SmartDirIterator::url() const
