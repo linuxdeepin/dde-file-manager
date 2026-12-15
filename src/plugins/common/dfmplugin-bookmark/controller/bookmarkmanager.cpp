@@ -292,15 +292,28 @@ void BookMarkManager::initData()
     }
 
     // from pre define infos
+    // 预定义项按 DefaultIndex 分两区插入，避免两类 index 语义互相干扰：
+    // - 落在默认项区块内/之前（index < 默认项数量，如智能目录、最近使用）：
+    //   index 表示最终绝对位置，需升序插入（defPreDefInitOrder 已按 index 从大到小排序，
+    //   故逆序补插），否则先插入的项会占据靠前位置导致后续项错位；
+    // - 落在默认项区块之后（index >= 默认项数量，如回收站）：沿用原有从大到小的
+    //   插入/尾插逻辑，其位置不受前置区项的影响。
     const QList<BookmarkData> &defPreDefInitOrder { DefaultItemManager::instance()->defaultPreDefInitOrder() };
+    const int defItemCnt { static_cast<int>(sortedUrls.size()) };
+    QList<BookmarkData> frontPreDefItems;
     for (const auto &data : defPreDefInitOrder) {
         quickAccessDataMap[data.url] = data;
 
-        if (sortedUrls.size() < data.index || data.index < 0)
+        if (data.index >= 0 && data.index < defItemCnt) {
+            frontPreDefItems.append(data);
+        } else if (sortedUrls.size() < data.index || data.index < 0) {
             sortedUrls.append(data.url);
-        else
+        } else {
             sortedUrls.insert(data.index, data.url);
+        }
     }
+    for (auto it = frontPreDefItems.rbegin(); it != frontPreDefItems.rend(); ++it)
+        sortedUrls.insert(it->index, it->url);
 }
 
 bool BookMarkManager::bookMarkRename(const QUrl &url, const QString &newName)
