@@ -29,6 +29,10 @@ class QVBoxLayout;
 
 DFMBASE_USE_NAMESPACE
 
+namespace dfmbase {
+class BasicStatusBar;
+}
+
 namespace dfmplugin_smartdirectory {
 
 class SmartDirCard;
@@ -102,6 +106,7 @@ private:
     QWidget *cardWall { nullptr };
     QGridLayout *cardsLayout { nullptr };
     QLabel *emptyLabel { nullptr };
+    DFMBASE_NAMESPACE::BasicStatusBar *statusBar { nullptr };
 
     QList<SmartDirCardData> allCards;
     QList<SmartDirCardData> hiddenPresets;

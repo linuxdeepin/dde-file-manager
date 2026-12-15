@@ -12,6 +12,7 @@
 #include "views/smartdircard.h"
 
 #include <dfm-base/utils/dialogmanager.h>
+#include <dfm-base/widgets/dfmstatusbar/basicstatusbar.h>
 #include <dfm-base/widgets/filemanagerwindowsmanager.h>
 #include <dfm-base/dfm_global_defines.h>
 
@@ -270,6 +271,11 @@ void SmartDirHomeView::buildUi()
             [this](const QPoint &pos) { showContainerMenu(emptyLabel->mapToGlobal(pos)); });
 
     mainLayout->addWidget(scrollArea, 1);
+
+    // The bottom status bar reports how many cards are displayed, mirroring
+    // the status bar of the computer page.
+    statusBar = new BasicStatusBar(this);
+    mainLayout->addWidget(statusBar);
 }
 
 void SmartDirHomeView::layoutToolbar()
@@ -441,6 +447,11 @@ void SmartDirHomeView::layoutCards()
 
     cardsLayout->invalidate();
     emptyLabel->setVisible(cell == 0);
+
+    // `cell` is the number of cards actually laid out; every path that changes
+    // it (filter tabs, name search, storage reloads) goes through here, so the
+    // status bar count stays in step with what is on screen.
+    statusBar->itemCounted(cell);
 }
 
 void SmartDirHomeView::updateEmptyState()
