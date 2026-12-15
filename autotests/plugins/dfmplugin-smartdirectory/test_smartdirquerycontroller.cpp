@@ -67,6 +67,7 @@ SmartDirQueryContext queryContext(const QString &root)
     context.index.contentIndexAvailable = true;
     context.index.ocrIndexAvailable = true;
     context.index.isInFileNameIndex = [](const QString &) { return true; };
+    context.index.isHiddenPathOrInHiddenDir = [](const QString &) { return false; };
     context.index.isInContentIndex = [](const QString &) { return true; };
     context.index.isInOcrTextIndex = [](const QString &) { return true; };
     return context;
@@ -449,6 +450,52 @@ TEST(SmartDirQueryControllerTest, FileNameIndexUnavailableUsesRealtimeAndDegrade
 
     EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
     EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("fileName")));
+    EXPECT_EQ(outcome.hits.size(), 1);
+}
+
+TEST(SmartDirQueryControllerTest, HiddenRootUsesRealtimeAndDegrades)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        EXPECT_EQ(request.options.method(), DFMSEARCH::SearchMethod::Realtime);
+        return resultWith({ root + QStringLiteral("/a.pdf") });
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.index.isHiddenPathOrInHiddenDir = [](const QString &) { return true; };
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
+    EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("fileName")));
+    EXPECT_EQ(outcome.hits.size(), 1);
+}
+
+TEST(SmartDirQueryControllerTest, IndexableRootUsesIndexed)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        EXPECT_EQ(request.options.method(), DFMSEARCH::SearchMethod::Indexed);
+        return resultWith({ root + QStringLiteral("/a.pdf") });
+    };
+
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Ok);
     EXPECT_EQ(outcome.hits.size(), 1);
 }
 

@@ -4,7 +4,6 @@
 
 #include "smartdirindexstatus.h"
 
-#include <dfm-base/base/application/application.h>
 #include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 #include <dfm-base/base/device/deviceproxymanager.h>
 
@@ -39,20 +38,6 @@ QString targetName(SmartDirTarget target)
     return QString();
 }
 
-// Mirrors the home-directory guard in DFMSearcher::getSearchMethod(): the
-// filename index does not cover top-level hidden entries of the home
-// directory, so showing hidden files forces realtime for scopes covering home.
-bool coversHome(const QString &path)
-{
-    static const QString homePath = QDir::homePath();
-    if (homePath.isEmpty() || path.isEmpty())
-        return false;
-    return path == homePath
-            || homePath.startsWith(path.endsWith(QLatin1Char('/'))
-                                           ? path
-                                           : path + QLatin1Char('/'));
-}
-
 }   // namespace
 
 SmartDirIndexSnapshot SmartDirIndexSnapshot::current()
@@ -64,11 +49,11 @@ SmartDirIndexSnapshot SmartDirIndexSnapshot::current()
             .toBool();
     snapshot.contentIndexAvailable = DFMSEARCH::Global::isContentIndexAvailable();
     snapshot.ocrIndexAvailable = DFMSEARCH::Global::isOcrTextIndexAvailable();
-    snapshot.showHiddenFiles = Application::instance()
-            ->genericAttribute(Application::kShowedHiddenFiles)
-            .toBool();
     snapshot.isExternalMount = [](const QString &path) {
         return DevProxyMng->isFileOfExternalMounts(path);
+    };
+    snapshot.isHiddenPathOrInHiddenDir = [](const QString &path) {
+        return DFMSEARCH::Global::isHiddenPathOrInHiddenDir(path);
     };
     snapshot.isInFileNameIndex = [](const QString &path) {
         return DFMSEARCH::Global::isPathInFileNameIndexDirectory(path);
@@ -103,7 +88,7 @@ SmartDirTargetRoots SmartDirIndexStatus::resolve(SmartDirTarget target,
             for (const QString &root : validRoots) {
                 const QString canonical = QFileInfo(root).canonicalFilePath();
                 if (!containsPath(snapshot.isInFileNameIndex, root)
-                    || (snapshot.showHiddenFiles && coversHome(root))
+                    || containsPath(snapshot.isHiddenPathOrInHiddenDir, root)
                     || (snapshot.isExternalMount && snapshot.isExternalMount(root))
                     || (!canonical.isEmpty()
                         && !containsPath(snapshot.isInFileNameIndex, canonical))) {

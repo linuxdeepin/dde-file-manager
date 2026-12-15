@@ -26,9 +26,9 @@ struct SmartDirIndexSnapshot
     bool contentIndexAvailable { false };
     bool ocrIndexAvailable { false };
     // Same extra guards the normal search uses when choosing Indexed vs
-    // Realtime (hidden-file display, external mounts).
-    bool showHiddenFiles { false };
+    // Realtime (hidden paths, external mounts).
     std::function<bool(const QString &)> isExternalMount;
+    std::function<bool(const QString &)> isHiddenPathOrInHiddenDir;
     std::function<bool(const QString &)> isInFileNameIndex;
     std::function<bool(const QString &)> isInContentIndex;
     std::function<bool(const QString &)> isInOcrTextIndex;
