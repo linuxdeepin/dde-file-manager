@@ -98,6 +98,11 @@ void DefaultItemManager::initPreDefineItems()
             d->defaultItemPreDefOrder.append(quickAccessInfo);
         }
     });
+    // 排序使得顺序为 index 的从大到小，与主插件 dfmplugin-bookmark 的处理顺序保持一致，
+    // 使插入位置只依赖 index 而不依赖插件枚举顺序
+    std::sort(d->defaultItemPreDefOrder.begin(), d->defaultItemPreDefOrder.end(), [](const BookmarkData &a, const BookmarkData &b) {
+        return a.index > b.index;
+    });
 }
 
 QList<BookmarkData> DefaultItemManager::defaultItemInitOrder()

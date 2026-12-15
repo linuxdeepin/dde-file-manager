@@ -113,13 +113,27 @@ QVariantList BookMarkUpgradeUnit::initData() const
     }
 
     const QList<BookmarkData> &defPreDefInitOrder { DefaultItemManager::instance()->defaultPreDefInitOrder() };
+    // 与主插件 dfmplugin-bookmark 的插入逻辑保持一致：落在默认项区块内/之前
+    // （index < 默认项数量）的项以最终绝对位置解释，按 index 从大到小收集后逆序
+    // （即升序）补插；其余项按原有逻辑插入/尾插。保证升级生成的快捷访问顺序与
+    // 文件管理器内首次生成的顺序一致。
+    const int defItemCnt { quickAccessItemList.size() };
+    QList<BookmarkData> frontPreDefItems;
     for (const BookmarkData &data : defPreDefInitOrder) {
+        if (data.index >= 0 && data.index < defItemCnt) {
+            frontPreDefItems.append(data);
+            continue;
+        }
         BookmarkData temData = data;
         const QVariantMap &item = temData.serialize();
         if (data.index >= 0 && data.index <= quickAccessItemList.size())
             quickAccessItemList.insert(data.index, item);
         else
             quickAccessItemList.append(item);
+    }
+    for (auto it = frontPreDefItems.rbegin(); it != frontPreDefItems.rend(); ++it) {
+        BookmarkData temData = *it;
+        quickAccessItemList.insert(it->index, temData.serialize());
     }
 
     const QVariant &bookmarkOrderFromConfig = configObject.value(kBookmarkOrder).toObject().value(kBookmark).toArray().toVariantList();
