@@ -9,12 +9,16 @@
 #include "views/smartdirhomeview.h"
 #include "views/smartdirrulebar.h"
 
+#include <dfm-base/widgets/dfmstatusbar/basicstatusbar.h>
+
+#include <DTipLabel>
 #include <QApplication>
 #include <QKeyEvent>
 
 #include <gtest/gtest.h>
 
 DPSMARTDIR_USE_NAMESPACE
+DFMBASE_USE_NAMESPACE
 
 TEST(SmartDirHomeViewTest, ConstructsAndFiltersWithoutQuerying)
 {
@@ -66,6 +70,31 @@ TEST(SmartDirHomeViewTest, PlainArrowOnPageFocusesFirstCard)
     ASSERT_FALSE(cards.isEmpty());
     EXPECT_TRUE(cards.first()->hasFocus());
     EXPECT_EQ(view.selectedUrlList().value(0), cards.first()->cardData().resultUrl);
+}
+
+// The status bar at the bottom of the page reports how many cards are
+// displayed, mirroring the computer page's status bar: filtering everything
+// out must show a zero count, and clearing the filter must restore the
+// displayed card count.
+TEST(SmartDirHomeViewTest, StatusBarReportsDisplayedCardCount)
+{
+    SmartDirHomeView view(SmartDirHelper::homeRootUrl());
+
+    BasicStatusBar *statusBar = view.findChild<BasicStatusBar *>();
+    ASSERT_TRUE(statusBar);
+    DTK_WIDGET_NAMESPACE::DTipLabel *tip = statusBar->findChild<DTK_WIDGET_NAMESPACE::DTipLabel *>();
+    ASSERT_TRUE(tip);
+
+    view.setNameFilter(QStringLiteral("no-such-card"));
+    EXPECT_EQ(tip->text(), QStringLiteral("0 items"));
+
+    view.setNameFilter(QString());
+    // Purge deleteLater'd cards from the filtered rebuild so the live card
+    // widgets match what the page displays.
+    QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    const QList<SmartDirCard *> cards = view.findChildren<SmartDirCard *>();
+    ASSERT_FALSE(cards.isEmpty());
+    EXPECT_EQ(tip->text(), QStringLiteral("%1 items").arg(cards.size()));
 }
 
 TEST(SmartDirRuleBarTest, BuildsForMissingRuleWithoutCrash)
