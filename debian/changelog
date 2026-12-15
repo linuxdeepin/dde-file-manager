@@ -1,3 +1,19 @@
+dde-file-manager (6.6.15) unstable; urgency=medium
+
+  * test: update joliet path-length UT for master change
+  * fix: correct buffer scale for preview transition on HiDPI screens
+  * feat(framework): add crash hook to backtrace and chain blacklist filters
+  * feat(safemode): blacklist plugins that repeatedly crash the file manager
+  * fix(safemode): guard against missing session bus interface
+  * test(safemode): add unit tests for crash blacklist
+  * fix(safemode): correct blacklist recovery edge cases
+  * fix: clear expanded item widget on file dialog reopen
+  * fix: prevent SIGPIPE from killing file manager launched by daemon
+  * fix: prevent file deletion flood from Delete key autoRepeat across plugins
+  * fix: prevent use-after-free in crumb bar context menu
+
+ -- liuzhangjian <liuzhangjian@uniontech.com>  Tue, 15 Dec 2026 20:36:13 +0800
+
 dde-file-manager (6.6.14) unstable; urgency=medium
 
   * fix: centre the task dialog on screen on Treeland
