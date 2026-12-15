@@ -377,7 +377,7 @@ TEST_F(UrlPushButtonTest, PopupVisible_NoPopup_ReturnsFalse)
 
 TEST_F(UrlPushButtonTest, PopupVisible_WithMenu_ReturnsTrue)
 {
-    button->d->menu.reset(new QMenu());
+    button->d->menu = new QMenu(button);
 
     bool result = button->d->popupVisible();
 
@@ -547,7 +547,7 @@ TEST_F(UrlPushButtonTest, LeaveEvent_NoPopup_ClearsHoverFlag)
 TEST_F(UrlPushButtonTest, LeaveEvent_WithPopup_KeepsHoverFlag)
 {
     button->d->hoverFlag = true;
-    button->d->menu.reset(new QMenu());
+    button->d->menu = new QMenu(button);
 
     QEvent event(QEvent::Leave);
     button->leaveEvent(&event);
@@ -659,6 +659,87 @@ TEST_F(UrlPushButtonTest, OnCustomContextMenu_EmptyCrumbDatas_ReturnsEarly)
     EXPECT_NO_THROW(childButton->d->onCustomContextMenu(QPoint(0, 0)));
 
     delete crumbBar;
+}
+
+TEST_F(UrlPushButtonTest, OnCustomContextMenu_NormalClose_RestoresState)
+{
+    CrumbBar *crumbBar = new CrumbBar();
+    UrlPushButton *childButton = new UrlPushButton(crumbBar);
+    QList<CrumbData> datas;
+    datas.append(CrumbData(QUrl("file:///home/test"), "test", ""));
+    childButton->setCrumbDatas(datas);
+    childButton->d->hoverFlag = true;
+
+    stub.set_lamda(&CrumbBar::customMenu, [](CrumbBar *, const QUrl &, QMenu *) {
+        __DBG_STUB_INVOKE__
+    });
+
+    bool execCalled = false;
+    stub.set_lamda(static_cast<QAction *(QMenu::*)(const QPoint &, QAction *)>(&QMenu::exec),
+                   [&](QMenu *, const QPoint &, QAction *) -> QAction * {
+                       __DBG_STUB_INVOKE__
+                       execCalled = true;
+                       return nullptr;
+                   });
+
+    EXPECT_NO_THROW(childButton->d->onCustomContextMenu(QPoint(0, 0)));
+    EXPECT_TRUE(execCalled);
+    EXPECT_FALSE(childButton->d->hoverFlag);
+    EXPECT_TRUE(childButton->d->menu.isNull());
+
+    delete crumbBar;
+}
+
+TEST_F(UrlPushButtonTest, OnCustomContextMenu_ButtonDestroyedDuringExec_DoesNotCrash)
+{
+    CrumbBar *crumbBar = new CrumbBar();
+    UrlPushButton *childButton = new UrlPushButton(crumbBar);
+    QList<CrumbData> datas;
+    datas.append(CrumbData(QUrl("file:///home/test"), "test", ""));
+    childButton->setCrumbDatas(datas);
+
+    stub.set_lamda(&CrumbBar::customMenu, [](CrumbBar *, const QUrl &, QMenu *) {
+        __DBG_STUB_INVOKE__
+    });
+
+    bool execCalled = false;
+    stub.set_lamda(static_cast<QAction *(QMenu::*)(const QPoint &, QAction *)>(&QMenu::exec),
+                   [&](QMenu *, const QPoint &, QAction *) -> QAction * {
+                       __DBG_STUB_INVOKE__
+                       execCalled = true;
+                       delete childButton;
+                       return nullptr;
+                   });
+
+    EXPECT_NO_THROW(childButton->d->onCustomContextMenu(QPoint(0, 0)));
+    EXPECT_TRUE(execCalled);
+
+    delete crumbBar;
+}
+
+TEST_F(UrlPushButtonTest, OnCustomContextMenu_CrumbBarDestroyedDuringExec_DoesNotCrash)
+{
+    CrumbBar *crumbBar = new CrumbBar();
+    UrlPushButton *childButton = new UrlPushButton(crumbBar);
+    QList<CrumbData> datas;
+    datas.append(CrumbData(QUrl("file:///home/test"), "test", ""));
+    childButton->setCrumbDatas(datas);
+
+    stub.set_lamda(&CrumbBar::customMenu, [](CrumbBar *, const QUrl &, QMenu *) {
+        __DBG_STUB_INVOKE__
+    });
+
+    bool execCalled = false;
+    stub.set_lamda(static_cast<QAction *(QMenu::*)(const QPoint &, QAction *)>(&QMenu::exec),
+                   [&](QMenu *, const QPoint &, QAction *) -> QAction * {
+                       __DBG_STUB_INVOKE__
+                       execCalled = true;
+                       delete crumbBar;
+                       return nullptr;
+                   });
+
+    EXPECT_NO_THROW(childButton->d->onCustomContextMenu(QPoint(0, 0)));
+    EXPECT_TRUE(execCalled);
 }
 
 TEST_F(UrlPushButtonTest, OnSelectSubDirs_NullParent_ReturnsEarly)

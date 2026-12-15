@@ -21,6 +21,7 @@
 #include <QPainter>
 #include <QMouseEvent>
 #include <QMenu>
+#include <QScopedPointer>
 #include <QTimer>
 #include <QEventLoop>
 
@@ -194,18 +195,32 @@ void UrlPushButtonPrivate::onCustomContextMenu(const QPoint &point)
         return;
     }
 
+    QPointer<UrlPushButtonPrivate> selfGuard(this);
+    QPointer<UrlPushButton> buttonGuard(q);
+    QPointer<CrumbBar> crumbBarGuard(crumbBar);
+
     crumbBar->setPopupVisible(true);
     // 创建并显示自定义上下文菜单
-    menu.reset(new QMenu(q));
-    crumbBar->customMenu(crumbDatas.last().url, menu.data());
-    menu->exec(QCursor::pos());
+    // 菜单不能挂在按钮下：exec() 嵌套事件循环期间按钮可能被销毁，
+    // 由栈上变量管理菜单生命周期，并在按钮或 CrumbBar 销毁时关闭菜单。
+    QScopedPointer<QMenu> menuOwner(new QMenu);
+    QMenu *contextMenu = menuOwner.data();
+    menu = contextMenu;
+    connect(q, &QObject::destroyed, contextMenu, &QMenu::close);
+    connect(crumbBar, &QObject::destroyed, contextMenu, &QMenu::close);
+    crumbBar->customMenu(crumbDatas.last().url, contextMenu);
+    contextMenu->exec(QCursor::pos());
 
-    crumbBar->setPopupVisible(false);
-    menu.reset();
-    if (hoverFlag) {
-        hoverFlag = false;
+    if (selfGuard) {
+        menu = nullptr;
+        if (hoverFlag) {
+            hoverFlag = false;
+        }
     }
-    q->update();
+    if (crumbBarGuard)
+        crumbBarGuard->setPopupVisible(false);
+    if (buttonGuard)
+        buttonGuard->update();
 }
 
 void UrlPushButtonPrivate::onSelectSubDirs()
