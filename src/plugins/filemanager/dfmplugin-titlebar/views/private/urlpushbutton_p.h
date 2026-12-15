@@ -8,7 +8,7 @@
 #include "dfmplugin_titlebar_global.h"
 
 #include <DPushButton>
-#include <QScopedPointer>
+#include <QPointer>
 
 class QUrl;
 class QEvent;
@@ -31,7 +31,7 @@ class UrlPushButtonPrivate : public QObject
     bool subDirVisible { true };   // 是否先生子目录
     QList<CrumbData> crumbDatas;   // 面包屑数据列表
     QString subDir;   // 活动子目录
-    QScopedPointer<QMenu> menu;   // 上下文菜单
+    QPointer<QMenu> menu;   // 上下文菜单
     QFont font;
 
     CrumbInterface *crumbController { nullptr };

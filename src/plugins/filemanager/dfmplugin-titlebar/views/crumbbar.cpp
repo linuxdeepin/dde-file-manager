@@ -389,7 +389,7 @@ void CrumbBar::customMenu(const QUrl &url, QMenu *menu)
         editIcon = QIcon::fromTheme("entry-edit");
     }
 
-    menu->addAction(copyIcon, QObject::tr("Copy path"), [this, url]() {
+    menu->addAction(copyIcon, QObject::tr("Copy path"), this, [this, url]() {
         QUrl u(url);
         if (dpfHookSequence->run("dfmplugin_titlebar", "hook_Copy_Addr", &u))
             d->writeUrlToClipboard(u);
@@ -473,15 +473,20 @@ void CrumbBar::contextMenuEvent(QContextMenuEvent *event)
     }
 
     // 设置弹出菜单可见状态
+    QPointer<CrumbBar> selfGuard(this);
     setPopupVisible(true);
 
     // 创建并显示菜单
-    QMenu menu(this);
+    // 菜单不设置父对象，避免 CrumbBar 在 exec() 嵌套事件循环期间销毁时
+    // 连带删除栈上的 QMenu；CrumbBar 销毁时主动关闭菜单。
+    QMenu menu;
+    connect(this, &QObject::destroyed, &menu, &QMenu::close);
     customMenu(urlToShow, &menu);
     menu.exec(event->globalPos());
 
     // 恢复状态
-    setPopupVisible(false);
+    if (selfGuard)
+        selfGuard->setPopupVisible(false);
 }
 
 void CrumbBar::resizeEvent(QResizeEvent *event)
