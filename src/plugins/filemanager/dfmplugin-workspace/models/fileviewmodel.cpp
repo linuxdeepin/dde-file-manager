@@ -1056,6 +1056,18 @@ void FileViewModel::executeLoad()
         dirRootUrl = urlToLoad;
         refreshHighlightKeywords(dirRootUrl);
 
+        // The sort worker is reused to preserve the old rows until the first
+        // batch arrives, but its root URL must follow the new target now;
+        // otherwise the first-batch sort request for the new URL is treated as
+        // a foreign directory and splices old and new rows together.
+        if (filterSortWorker) {
+            filterSortWorker->setCurrentUrl(dirRootUrl);
+            auto rootInfo = InfoFactory::create<FileInfo>(dirRootUrl);
+            if (!rootInfo.isNull())
+                rootInfo->updateAttributes();
+            filterSortWorker->setRootData(FileItemDataPointer(new FileItemData(dirRootUrl, rootInfo)));
+        }
+
         // 获取目标URL的RootInfo，准备数据获取
         RootInfo *newRoot = FileDataManager::instance()->fetchRoot(dirRootUrl, currentKey);
         newRoot->setFirstBatch(true);

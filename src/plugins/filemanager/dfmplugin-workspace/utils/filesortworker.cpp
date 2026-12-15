@@ -225,6 +225,18 @@ void FileSortWorker::setRootData(const FileItemDataPointer data)
     rootdata = data;
 }
 
+void FileSortWorker::setCurrentUrl(const QUrl &url)
+{
+    if (!url.isValid())
+        return;
+    QUrl normalized(url);
+    auto path = normalized.path();
+    if (!path.isEmpty() && path != QDir::separator() && path.endsWith(QDir::separator()))
+        path.chop(1);
+    normalized.setPath(path);
+    current = normalized;
+}
+
 FileItemDataPointer FileSortWorker::rootData() const
 {
     return rootdata;
@@ -1213,6 +1225,7 @@ bool FileSortWorker::handleAddChildren(const QString &key,
         visibleChildren.clear();
 
         this->children.clear();
+        depthMap.clear();
     }
 
     // 获取相对于已有的新增加的文件
@@ -1305,6 +1318,11 @@ void FileSortWorker::filterAndSortFiles(const QUrl &dir, const bool fileter, con
     QList<QUrl> visibleList;
     auto startPos = findStartPos(dir);
     int endPos = -1;
+    if (startPos < 0 && !fileter && !reverse && !UniversalUtils::urlEquals(dir, current)) {
+        // A stale sort request from a previous root (e.g. an old URL in
+        // preserve-load mode) must not splice into the current list.
+        return;
+    }
     // 找到父目录了
     if (!(fileter || UniversalUtils::urlEquals(dir, current) || reverse)) {
         endPos = findEndPos(dir);

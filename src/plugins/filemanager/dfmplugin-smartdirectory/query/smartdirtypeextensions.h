@@ -33,6 +33,7 @@ public:
     bool containsType(const QString &type) const;
 
     static QStringList knownTypes();
+    static QString typeForRuleId(const QString &ruleId);
     static QStringList defaultRuleFilePaths();
 
 private:

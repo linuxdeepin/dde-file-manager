@@ -211,6 +211,34 @@ TEST(SmartDirQueryControllerTest, UserExclusionsFilterExactPath)
     EXPECT_EQ(outcome.hits.first().path, kept);
 }
 
+TEST(SmartDirQueryControllerTest, HiddenHitsAreFiltered)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    SmartDirSearchHit visibleHit = makeHit(root + QStringLiteral("/visible.pdf"));
+    SmartDirSearchHit hiddenHit = makeHit(root + QStringLiteral("/.hidden.pdf"));
+    hiddenHit.isHidden = true;
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        SmartDirSearchResult result;
+        result.hits.append(hiddenHit);
+        result.hits.append(visibleHit);
+        return result;
+    };
+
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    ASSERT_EQ(outcome.hits.size(), 1);
+    EXPECT_EQ(outcome.hits.first().path, visibleHit.path);
+    EXPECT_EQ(outcome.state.resultCount, 1);
+}
+
 TEST(SmartDirQueryControllerTest, DirectoryHitsAreFiltered)
 {
     QTemporaryDir dir;

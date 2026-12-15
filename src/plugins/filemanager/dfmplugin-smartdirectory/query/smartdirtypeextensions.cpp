@@ -86,6 +86,16 @@ QStringList SmartDirTypeExtensions::knownTypes()
     return typeRuleIds().keys();
 }
 
+QString SmartDirTypeExtensions::typeForRuleId(const QString &ruleId)
+{
+    const auto &rules = typeRuleIds();
+    for (auto it = rules.constBegin(); it != rules.constEnd(); ++it) {
+        if (it.value() == ruleId)
+            return it.key();
+    }
+    return QString();
+}
+
 QStringList SmartDirTypeExtensions::defaultRuleFilePaths()
 {
     const QString base = QStringLiteral("deepin/dfm-search/semantic/rules");

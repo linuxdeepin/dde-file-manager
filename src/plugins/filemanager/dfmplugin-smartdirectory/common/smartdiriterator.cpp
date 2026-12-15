@@ -4,6 +4,7 @@
 
 #include "smartdiriterator.h"
 #include "smartdirhelper.h"
+#include "query/smartdirpreviewregistry.h"
 #include "query/smartdirquerycontroller.h"
 #include "query/smartdirquerycoordinator.h"
 #include "storage/smartdirstorage.h"
@@ -32,14 +33,22 @@ SmartDirIterator::SmartDirIterator(const QUrl &url,
     Q_UNUSED(filters)
     Q_UNUSED(flags)
 
-    const QString ruleId = SmartDirHelper::ruleId(url);
-    if (!ruleId.isEmpty()) {
-        SmartDirStorage *sourceStorage = storage ? storage : SmartDirStorage::instance();
-        const SmartDirDefinition *definition = sourceStorage->definition(ruleId);
-        if (definition) {
-            currentDefinition = *definition;
-            currentExclusions = sourceStorage->exclusions(ruleId);
+    if (SmartDirHelper::isPreviewUrl(url)) {
+        SmartDirDefinition preview;
+        if (SmartDirPreviewRegistry::instance()->definition(url, &preview)) {
+            currentDefinition = preview;
             definitionValid = true;
+        }
+    } else {
+        const QString ruleId = SmartDirHelper::ruleId(url);
+        if (!ruleId.isEmpty()) {
+            SmartDirStorage *sourceStorage = storage ? storage : SmartDirStorage::instance();
+            const SmartDirDefinition *definition = sourceStorage->definition(ruleId);
+            if (definition) {
+                currentDefinition = *definition;
+                currentExclusions = sourceStorage->exclusions(ruleId);
+                definitionValid = true;
+            }
         }
     }
 

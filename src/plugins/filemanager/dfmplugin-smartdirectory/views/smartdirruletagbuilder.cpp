@@ -32,6 +32,8 @@ QString calendarText(SmartDirCalendar calendar)
         return tr("today");
     case SmartDirCalendar::Yesterday:
         return tr("yesterday");
+    case SmartDirCalendar::DayBeforeYesterday:
+        return tr("the day before yesterday");
     case SmartDirCalendar::ThisWeek:
         return tr("this week");
     case SmartDirCalendar::LastWeek:

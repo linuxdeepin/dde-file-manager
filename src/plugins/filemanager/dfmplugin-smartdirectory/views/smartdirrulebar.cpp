@@ -5,6 +5,7 @@
 #include "smartdirrulebar.h"
 
 #include "common/smartdirhelper.h"
+#include "query/smartdirpreviewregistry.h"
 #include "query/smartdirquerycoordinator.h"
 #include "query/smartdirtypeextensions.h"
 #include "storage/smartdirstorage.h"
@@ -69,6 +70,7 @@ SmartDirRuleBar::SmartDirRuleBar(QWidget *parent)
     connect(moreButton, &DToolButton::clicked, this, &SmartDirRuleBar::showMoreMenu);
 
     alertButton = new DToolButton(this);
+    alertButton->setObjectName(QStringLiteral("smartDirRuleBarAlert"));
     alertButton->setAutoRaise(true);
     alertButton->setIcon(QIcon::fromTheme(QStringLiteral("dialog-warning-symbolic")));
     alertButton->setIconSize(QSize(16, 16));
@@ -80,6 +82,7 @@ SmartDirRuleBar::SmartDirRuleBar(QWidget *parent)
     mainLayout->addWidget(alertButton);
 
     refreshButton = new DToolButton(this);
+    refreshButton->setObjectName(QStringLiteral("smartDirRuleBarRefresh"));
     refreshButton->setAutoRaise(true);
     refreshButton->setIcon(QIcon::fromTheme(QStringLiteral("view-refresh-symbolic")));
     refreshButton->setIconSize(QSize(16, 16));
@@ -90,6 +93,7 @@ SmartDirRuleBar::SmartDirRuleBar(QWidget *parent)
     mainLayout->addWidget(refreshButton);
 
     editButton = new DToolButton(this);
+    editButton->setObjectName(QStringLiteral("smartDirRuleBarEdit"));
     editButton->setAutoRaise(true);
     editButton->setIcon(QIcon::fromTheme(QStringLiteral("document-edit-symbolic")));
     editButton->setIconSize(QSize(16, 16));
@@ -126,10 +130,27 @@ void SmartDirRuleBar::setUrl(const QUrl &url)
 {
     currentUrl = url;
     ruleId = SmartDirHelper::ruleId(url);
+    previewMode = SmartDirHelper::isPreviewUrl(url);
+
+    if (previewMode) {
+        // Preview reads the draft rule from the editor registry. It keeps the
+        // condition tags but never offers refresh/edit controls (guide 4.4).
+        SmartDirDefinition preview;
+        if (SmartDirPreviewRegistry::instance()->definition(url, &preview))
+            rebuildTags(preview);
+        else
+            rebuildTags(SmartDirDefinition {});
+        userRule = false;
+        editButton->setVisible(false);
+        refreshButton->setVisible(false);
+        alertButton->hide();
+        return;
+    }
 
     const SmartDirDefinition *definition = SmartDirStorage::instance()->definition(ruleId);
     userRule = definition && definition->kind == SmartDirKind::User;
     editButton->setVisible(userRule);
+    refreshButton->setVisible(true);
 
     if (!definition) {
         rebuildTags(SmartDirDefinition {});
@@ -194,9 +215,13 @@ void SmartDirRuleBar::relayoutTags()
         button->hide();
     moreButton->hide();
 
-    const int rightWidth = refreshButton->width()
-            + (alertButton->isVisible() ? alertButton->width() + mainLayout->spacing() : 0)
-            + (editButton->isVisible() ? editButton->width() + mainLayout->spacing() : 0);
+    int rightWidth = 0;
+    if (refreshButton->isVisible())
+        rightWidth += refreshButton->width() + mainLayout->spacing();
+    if (alertButton->isVisible())
+        rightWidth += alertButton->width() + mainLayout->spacing();
+    if (editButton->isVisible())
+        rightWidth += editButton->width() + mainLayout->spacing();
     const int available = qMax(0, width() - rightWidth - 16
                                       - static_cast<QWidget *>(moreButton)->sizeHint().width());
 
@@ -225,6 +250,17 @@ void SmartDirRuleBar::relayoutTags()
 void SmartDirRuleBar::applyState(const SmartDirQueryState &state)
 {
     lastState = state;
+
+    if (previewMode) {
+        // Re-read the draft so the tags follow condition edits; the preview
+        // has no refresh/alert controls in the rule bar.
+        SmartDirDefinition preview;
+        if (SmartDirPreviewRegistry::instance()->definition(currentUrl, &preview))
+            rebuildTags(preview);
+        else
+            relayoutTags();
+        return;
+    }
 
     if (state.status == SmartDirQueryStatus::Querying) {
         querying = true;

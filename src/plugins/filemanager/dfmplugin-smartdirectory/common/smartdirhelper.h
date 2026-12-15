@@ -21,9 +21,12 @@ public:
     static QUrl homeRootUrl();
     static QUrl resultRootUrl();
     static QUrl resultUrl(const QString &ruleId);
+    static QUrl previewUrl(const QString &previewId);
     static QIcon icon();
     static QString iconName();
     static QString ruleId(const QUrl &url);
+    static QString previewId(const QUrl &url);
+    static bool isPreviewUrl(const QUrl &url);
     static QString ruleName(const QUrl &url);
     static bool isHomeUrl(const QUrl &url);
     static bool isResultRootUrl(const QUrl &url);

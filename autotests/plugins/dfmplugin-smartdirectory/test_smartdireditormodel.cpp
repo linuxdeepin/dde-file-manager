@@ -1,0 +1,437 @@
+// SPDX-FileCopyrightText: 2026 UnionTech Software Technology Co., Ltd.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "test_utils.h"
+
+#include "views/smartdireditormodel.h"
+
+#include <QDir>
+#include <QTemporaryDir>
+
+#include <gtest/gtest.h>
+
+DPSMARTDIR_USE_NAMESPACE
+
+namespace {
+
+SmartDirEditorState validKeywordState()
+{
+    SmartDirEditorState state;
+    state.description = QStringLiteral("发票");
+    state.name = QStringLiteral("Invoices");
+    state.conditions.append(
+            SmartDirEditorCondition::makeKeyword({ QStringLiteral("invoice") }));
+    state.targets = SmartDirEditorModel::defaultTargets();
+    return state;
+}
+
+SmartDirEditorBuildOptions buildOptions(const QString &id = QStringLiteral("sd-test"))
+{
+    SmartDirEditorBuildOptions options;
+    options.id = id;
+    options.revision = 1;
+    options.createdAt = QDateTime::fromString(QStringLiteral("2026-12-10T00:00:00Z"),
+                                              Qt::ISODate);
+    options.updatedAt = options.createdAt;
+    return options;
+}
+
+}   // namespace
+
+TEST(SmartDirEditorModelTest, AutoNameFollowsDescriptionAndSummary)
+{
+    const QList<SmartDirEditorCondition> conditions {
+        SmartDirEditorCondition::makeKeyword({ QStringLiteral("invoice") })
+    };
+
+    EXPECT_EQ(SmartDirEditorModel::autoName(QStringLiteral("  Invoices  "), conditions),
+              QStringLiteral("Invoices"));
+    EXPECT_EQ(SmartDirEditorModel::autoName(QString(), conditions),
+              QStringLiteral("invoice"));
+    EXPECT_EQ(SmartDirEditorModel::autoName(QString(), {}),
+              QStringLiteral("Smart Directory"));
+
+    const QString longDescription(80, QLatin1Char('x'));
+    EXPECT_EQ(SmartDirEditorModel::autoName(longDescription, conditions).size(), 64);
+}
+
+TEST(SmartDirEditorModelTest, ConditionCompletenessCoversEveryDimension)
+{
+    EXPECT_FALSE(SmartDirEditorModel::conditionComplete(
+            SmartDirEditorCondition::makeKeyword()));
+    EXPECT_TRUE(SmartDirEditorModel::conditionComplete(
+            SmartDirEditorCondition::makeKeyword({ QStringLiteral("invoice") })));
+
+    EXPECT_FALSE(SmartDirEditorModel::conditionComplete(
+            SmartDirEditorCondition::makeFileType()));
+    EXPECT_TRUE(SmartDirEditorModel::conditionComplete(
+            SmartDirEditorCondition::makeFileType({}, { QStringLiteral("ofd") })));
+
+    auto emptyTime = SmartDirEditorCondition::makeEmptyTime(SmartDirTimeField::Modified);
+    EXPECT_FALSE(SmartDirEditorModel::conditionComplete(emptyTime));
+    SmartDirTimeCondition relative;
+    relative.semantic = SmartDirTimeSemantic::Relative;
+    relative.durationValue = 30;
+    relative.durationUnit = SmartDirTimeUnit::Day;
+    EXPECT_TRUE(SmartDirEditorModel::conditionComplete(
+            SmartDirEditorCondition::makeTime(relative)));
+    SmartDirTimeCondition badFixed;
+    badFixed.semantic = SmartDirTimeSemantic::Fixed;
+    badFixed.start = QDateTime(QDate(2026, 12, 10), QTime(0, 0));
+    badFixed.end = QDateTime(QDate(2026, 12, 9), QTime(0, 0));
+    EXPECT_FALSE(SmartDirEditorModel::conditionComplete(
+            SmartDirEditorCondition::makeTime(badFixed)));
+
+    EXPECT_FALSE(SmartDirEditorModel::conditionComplete(
+            SmartDirEditorCondition::makeLocation()));
+    EXPECT_TRUE(SmartDirEditorModel::conditionComplete(
+            SmartDirEditorCondition::makeLocation(
+                    { SmartDirRoot { QUrl::fromLocalFile(QDir::tempPath()), true } })));
+
+    auto size = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::GreaterThan);
+    EXPECT_FALSE(SmartDirEditorModel::conditionComplete(size));
+    size.sizeMin = 1024;
+    EXPECT_TRUE(SmartDirEditorModel::conditionComplete(size));
+
+    auto range = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    range.sizeMin = 1024;
+    range.sizeMax = 512;
+    EXPECT_FALSE(SmartDirEditorModel::conditionComplete(range));
+}
+
+TEST(SmartDirEditorModelTest, ValidationChecksNameTargetsAndIntercept)
+{
+    SmartDirEditorState state = validKeywordState();
+    QString error;
+    EXPECT_TRUE(SmartDirEditorModel::validateState(state, 4096, &error)) << error.toStdString();
+
+    SmartDirEditorState empty;
+    empty.name = QStringLiteral("Name");
+    EXPECT_FALSE(SmartDirEditorModel::validateState(empty, 4096, &error));
+
+    state.name = QString(64, QLatin1Char('a'));
+    EXPECT_TRUE(SmartDirEditorModel::validateState(state, 4096, &error));
+    state.name = QString(65, QLatin1Char('a'));
+    EXPECT_FALSE(SmartDirEditorModel::validateState(state, 4096, &error));
+    state.name = QStringLiteral("   ");
+    EXPECT_FALSE(SmartDirEditorModel::validateState(state, 4096, &error));
+
+    state = validKeywordState();
+    state.targets.clear();
+    EXPECT_FALSE(SmartDirEditorModel::validateState(state, 4096, &error));
+
+    SmartDirEditorState incomplete = validKeywordState();
+    incomplete.conditions.append(SmartDirEditorCondition::makeKeyword());
+    EXPECT_FALSE(SmartDirEditorModel::validateState(incomplete, 4096, &error));
+}
+
+TEST(SmartDirEditorModelTest, DuplicateTimeFieldsAreRejected)
+{
+    SmartDirEditorState state = validKeywordState();
+    SmartDirTimeCondition time;
+    time.field = SmartDirTimeField::Modified;
+    time.semantic = SmartDirTimeSemantic::Calendar;
+    time.calendar = SmartDirCalendar::Today;
+    state.conditions.append(SmartDirEditorCondition::makeTime(time));
+    state.conditions.append(SmartDirEditorCondition::makeTime(time));
+
+    QString error;
+    EXPECT_FALSE(SmartDirEditorModel::validateState(state, 4096, &error));
+}
+
+TEST(SmartDirEditorModelTest, BuildDefinitionUsesHomeRootAndAllFields)
+{
+    QTemporaryDir root;
+    ASSERT_TRUE(root.isValid());
+
+    SmartDirEditorState state;
+    state.description = QStringLiteral("近 30 天的发票 PDF");
+    state.name = QStringLiteral("Recent invoices");
+    state.targets = { QStringLiteral("fileName"), QStringLiteral("content") };
+    state.conditions.append(
+            SmartDirEditorCondition::makeKeyword({ QStringLiteral("发票") }));
+    state.conditions.append(
+            SmartDirEditorCondition::makeFileType({ QStringLiteral("pdf") },
+                                                  { QStringLiteral("OFD") }));
+    SmartDirTimeCondition relative;
+    relative.field = SmartDirTimeField::Modified;
+    relative.semantic = SmartDirTimeSemantic::Relative;
+    relative.durationValue = 30;
+    relative.durationUnit = SmartDirTimeUnit::Day;
+    state.conditions.append(SmartDirEditorCondition::makeTime(relative));
+    state.conditions.append(SmartDirEditorCondition::makeLocation(
+            { SmartDirRoot { QUrl::fromLocalFile(root.path()), false } }));
+    auto size = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    size.sizeMin = 1014 * 1024;
+    size.sizeMax = 10 * 1024 * 1024;
+    size.sizeMinInclusive = true;
+    size.sizeMaxInclusive = true;
+    state.conditions.append(size);
+
+    bool ok = false;
+    const SmartDirDefinition definition =
+            SmartDirEditorModel::buildDefinition(state, buildOptions(), nullptr, &ok);
+    ASSERT_TRUE(ok);
+    EXPECT_EQ(definition.id, QStringLiteral("sd-test"));
+    EXPECT_EQ(definition.kind, SmartDirKind::User);
+    EXPECT_EQ(definition.name, QStringLiteral("Recent invoices"));
+    EXPECT_EQ(definition.keywords, QStringList { QStringLiteral("发票") });
+    EXPECT_EQ(definition.fileTypes, QStringList { QStringLiteral("pdf") });
+    EXPECT_EQ(definition.extensions, QStringList { QStringLiteral("ofd") });
+    EXPECT_EQ(definition.targets,
+              (QStringList { QStringLiteral("fileName"), QStringLiteral("content") }));
+    ASSERT_EQ(definition.roots.size(), 1);
+    EXPECT_EQ(definition.roots.first().url, QUrl::fromLocalFile(root.path()));
+    EXPECT_FALSE(definition.roots.first().recursive);
+    ASSERT_EQ(definition.timeConditions.size(), 1);
+    EXPECT_EQ(definition.timeConditions.first().durationValue, 30);
+    EXPECT_TRUE(definition.size.min.has_value());
+    EXPECT_TRUE(definition.size.max.has_value());
+    EXPECT_EQ(definition.size.min.value(), 1014 * 1024);
+
+    // No location condition falls back to the home directory.
+    SmartDirEditorState noLocation = validKeywordState();
+    const SmartDirDefinition homeDefinition = SmartDirEditorModel::buildDefinition(
+            noLocation, buildOptions(), nullptr, &ok);
+    ASSERT_TRUE(ok);
+    ASSERT_EQ(homeDefinition.roots.size(), 1);
+    EXPECT_EQ(homeDefinition.roots.first().url,
+              QUrl::fromLocalFile(QDir::homePath()));
+}
+
+TEST(SmartDirEditorModelTest, PreviewBuildIgnoresIncompleteConditions)
+{
+    SmartDirEditorState state = validKeywordState();
+    state.conditions.append(SmartDirEditorCondition::makeKeyword());
+
+    bool ok = false;
+    const QList<SmartDirEditorCondition> complete =
+            SmartDirEditorModel::completeConditions(state.conditions);
+    const SmartDirDefinition definition =
+            SmartDirEditorModel::buildDefinition(state, buildOptions(), &complete, &ok);
+    ASSERT_TRUE(ok);
+    EXPECT_EQ(definition.keywords, QStringList { QStringLiteral("invoice") });
+}
+
+TEST(SmartDirEditorModelTest, QuerySignatureIgnoresMetadata)
+{
+    SmartDirEditorState state = validKeywordState();
+    bool ok = false;
+    SmartDirDefinition first =
+            SmartDirEditorModel::buildDefinition(state, buildOptions(), nullptr, &ok);
+    ASSERT_TRUE(ok);
+    SmartDirDefinition second = first;
+    second.name = QStringLiteral("Another name");
+    second.description = QStringLiteral("another description");
+    second.id = QStringLiteral("sd-other");
+    second.updatedAt = second.updatedAt.addSecs(60);
+    EXPECT_EQ(SmartDirEditorModel::querySignature(first),
+              SmartDirEditorModel::querySignature(second));
+
+    second.keywords = { QStringLiteral("contract") };
+    EXPECT_NE(SmartDirEditorModel::querySignature(first),
+              SmartDirEditorModel::querySignature(second));
+}
+
+TEST(SmartDirEditorModelTest, FromDefinitionRestoresEditableState)
+{
+    QTemporaryDir root;
+    ASSERT_TRUE(root.isValid());
+
+    SmartDirDefinition definition;
+    definition.kind = SmartDirKind::User;
+    definition.id = QStringLiteral("sd-roundtrip");
+    definition.name = QStringLiteral("Roundtrip");
+    definition.description = QStringLiteral("desc");
+    definition.nameFollowsDescription = false;
+    definition.revision = 2;
+    definition.createdAt = QDateTime::fromString(QStringLiteral("2026-12-10T00:00:00Z"),
+                                                 Qt::ISODate);
+    definition.updatedAt = definition.createdAt;
+    definition.keywords = { QStringLiteral("invoice") };
+    definition.fileTypes = { QStringLiteral("pdf") };
+    definition.extensions = { QStringLiteral("ofd") };
+    definition.targets = { QStringLiteral("fileName"), QStringLiteral("content") };
+    definition.roots = { { QUrl::fromLocalFile(root.path()), true } };
+    SmartDirTimeCondition time;
+    time.field = SmartDirTimeField::Created;
+    time.semantic = SmartDirTimeSemantic::Calendar;
+    time.calendar = SmartDirCalendar::ThisMonth;
+    definition.timeConditions = { time };
+    definition.size.min = 1024;
+    definition.size.minInclusive = false;
+
+    const SmartDirEditorState state = SmartDirEditorModel::fromDefinition(definition);
+    EXPECT_EQ(state.description, QStringLiteral("desc"));
+    EXPECT_EQ(state.name, QStringLiteral("Roundtrip"));
+    EXPECT_TRUE(state.nameManuallyEdited);
+    EXPECT_EQ(state.targets, definition.targets);
+    ASSERT_EQ(state.conditions.size(), 5);
+
+    EXPECT_EQ(state.conditions.at(0).dimension, SmartDirEditorDimension::Keyword);
+    EXPECT_EQ(state.conditions.at(1).dimension, SmartDirEditorDimension::FileType);
+    EXPECT_EQ(state.conditions.at(1).fileTypes, QStringList { QStringLiteral("pdf") });
+    EXPECT_EQ(state.conditions.at(1).extensions, QStringList { QStringLiteral("ofd") });
+    EXPECT_EQ(state.conditions.at(2).dimension, SmartDirEditorDimension::Time);
+    EXPECT_EQ(state.conditions.at(2).time.calendar, SmartDirCalendar::ThisMonth);
+    EXPECT_EQ(state.conditions.at(3).dimension, SmartDirEditorDimension::Location);
+    EXPECT_EQ(state.conditions.at(4).dimension, SmartDirEditorDimension::Size);
+    EXPECT_EQ(state.conditions.at(4).sizeOperator, SmartDirSizeOperator::GreaterThan);
+    EXPECT_EQ(state.conditions.at(4).sizeMin.value(), 1024);
+    EXPECT_FALSE(state.conditions.at(4).sizeMinInclusive);
+}
+
+
+TEST(SmartDirEditorModelTest, PartialTypeExtensionsBuildExtensionFilter)
+{
+    SmartDirEditorCondition condition = SmartDirEditorCondition::makeFileType();
+    condition.typeExtensionSelections.insert(
+            QStringLiteral("document"),
+            { QStringLiteral("doc"), QStringLiteral("docx") });
+    EXPECT_TRUE(SmartDirEditorModel::conditionComplete(condition));
+
+    SmartDirEditorState state = validKeywordState();
+    state.conditions.append(condition);
+    SmartDirEditorBuildOptions options = buildOptions();
+    bool ok = false;
+    const SmartDirDefinition definition =
+            SmartDirEditorModel::buildDefinition(state, options, nullptr, &ok);
+    ASSERT_TRUE(ok);
+    EXPECT_TRUE(definition.fileTypes.isEmpty());
+    EXPECT_EQ(definition.extensions,
+              (QStringList { QStringLiteral("doc"), QStringLiteral("docx") }));
+
+    const SmartDirEditorState loaded = SmartDirEditorModel::fromDefinition(definition);
+    const SmartDirEditorCondition *loadedType = nullptr;
+    for (const SmartDirEditorCondition &item : loaded.conditions) {
+        if (item.dimension == SmartDirEditorDimension::FileType)
+            loadedType = &item;
+    }
+    ASSERT_NE(loadedType, nullptr);
+    EXPECT_EQ(loadedType->extensions,
+              (QStringList { QStringLiteral("doc"), QStringLiteral("docx") }));
+    EXPECT_TRUE(loadedType->customExtensionsEnabled);
+}
+
+namespace {
+
+const SmartDirEditorCondition *findMappedCondition(const SmartDirMappedIntent &mapped,
+                                                   SmartDirEditorDimension dimension)
+{
+    for (const SmartDirEditorCondition &condition : mapped.conditions) {
+        if (condition.dimension == dimension)
+            return &condition;
+    }
+    return nullptr;
+}
+
+bool mappedNoticesContain(const SmartDirMappedIntent &mapped, const QString &fragment)
+{
+    for (const QString &notice : mapped.notices) {
+        if (notice.contains(fragment, Qt::CaseInsensitive))
+            return true;
+    }
+    return false;
+}
+
+}   // namespace
+
+TEST(SmartDirIntentMappingTest, SemanticDescriptionProducesThreeGroups)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("近30天的发票PDF"));
+
+    ASSERT_EQ(mapped.conditions.size(), 3);
+    EXPECT_EQ(mapped.conditions.at(0).dimension, SmartDirEditorDimension::Keyword);
+    EXPECT_EQ(mapped.conditions.at(0).keywords, QStringList { QStringLiteral("发票") });
+    EXPECT_EQ(mapped.conditions.at(1).dimension, SmartDirEditorDimension::FileType);
+    EXPECT_EQ(mapped.conditions.at(1).fileTypes, QStringList { QStringLiteral("pdf") });
+    EXPECT_EQ(mapped.conditions.at(2).dimension, SmartDirEditorDimension::Time);
+    EXPECT_EQ(mapped.conditions.at(2).time.field, SmartDirTimeField::Modified);
+    EXPECT_EQ(mapped.conditions.at(2).time.semantic, SmartDirTimeSemantic::Relative);
+    EXPECT_EQ(mapped.conditions.at(2).time.durationValue, 30);
+    EXPECT_EQ(mapped.conditions.at(2).time.durationUnit, SmartDirTimeUnit::Day);
+    EXPECT_EQ(mapped.targets,
+              (QStringList { QStringLiteral("fileName"), QStringLiteral("content") }));
+    EXPECT_TRUE(mapped.notices.isEmpty());
+}
+
+TEST(SmartDirIntentMappingTest, WhitespaceInputFallsBackToMultipleKeywords)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("近 30 天的发票 PDF"));
+
+    ASSERT_EQ(mapped.conditions.size(), 1);
+    EXPECT_EQ(mapped.conditions.first().dimension, SmartDirEditorDimension::Keyword);
+    EXPECT_EQ(mapped.conditions.first().keywords,
+              (QStringList { QStringLiteral("近"), QStringLiteral("30"),
+                             QStringLiteral("天的发票"), QStringLiteral("PDF") }));
+    EXPECT_EQ(mapped.targets, SmartDirEditorModel::defaultTargets());
+    EXPECT_TRUE(mapped.notices.isEmpty());
+}
+
+TEST(SmartDirIntentMappingTest, HiddenAttributeDegradesToKeyword)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("隐藏文件"));
+
+    const SmartDirEditorCondition *keyword =
+            findMappedCondition(mapped, SmartDirEditorDimension::Keyword);
+    ASSERT_NE(keyword, nullptr);
+    EXPECT_TRUE(keyword->keywords.join(QStringLiteral(" ")).contains(QStringLiteral("隐藏")));
+    EXPECT_TRUE(mappedNoticesContain(mapped, QStringLiteral("hidden")));
+    EXPECT_EQ(mapped.targets, SmartDirEditorModel::defaultTargets());
+}
+
+TEST(SmartDirIntentMappingTest, AccessTimePhraseIsIgnoredWithNotice)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("昨天打开过的合同"));
+
+    EXPECT_EQ(findMappedCondition(mapped, SmartDirEditorDimension::Time), nullptr);
+    const SmartDirEditorCondition *keyword =
+            findMappedCondition(mapped, SmartDirEditorDimension::Keyword);
+    ASSERT_NE(keyword, nullptr);
+    EXPECT_TRUE(keyword->keywords.contains(QStringLiteral("合同")));
+    EXPECT_TRUE(mappedNoticesContain(mapped, QStringLiteral("access time")));
+}
+
+TEST(SmartDirIntentMappingTest, SizeAndVideoTypeAreMapped)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("大于500M的视频"));
+
+    const SmartDirEditorCondition *type =
+            findMappedCondition(mapped, SmartDirEditorDimension::FileType);
+    ASSERT_NE(type, nullptr);
+    EXPECT_TRUE(type->fileTypes.contains(QStringLiteral("video")));
+
+    const SmartDirEditorCondition *size =
+            findMappedCondition(mapped, SmartDirEditorDimension::Size);
+    ASSERT_NE(size, nullptr);
+    ASSERT_TRUE(size->sizeMin.has_value());
+    EXPECT_EQ(size->sizeMin.value(), 500LL * 1024LL * 1024LL);
+}
+
+TEST(SmartDirIntentMappingTest, PresetTimeDefaultsToModified)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("昨天的发票"));
+
+    const SmartDirEditorCondition *time =
+            findMappedCondition(mapped, SmartDirEditorDimension::Time);
+    ASSERT_NE(time, nullptr);
+    EXPECT_TRUE(time->timeSelected);
+    EXPECT_EQ(time->time.field, SmartDirTimeField::Modified);
+    EXPECT_EQ(time->time.semantic, SmartDirTimeSemantic::Calendar);
+    EXPECT_EQ(time->time.calendar, SmartDirCalendar::Yesterday);
+}
+
+TEST(SmartDirIntentMappingTest, InvalidDateIsNotSemanticallyParsed)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("2月30号的测试备忘"));
+
+    EXPECT_EQ(findMappedCondition(mapped, SmartDirEditorDimension::Time), nullptr);
+}

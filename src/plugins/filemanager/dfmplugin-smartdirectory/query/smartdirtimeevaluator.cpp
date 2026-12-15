@@ -41,6 +41,10 @@ std::optional<SmartDirResolvedTimeRange> calendarRange(SmartDirCalendar calendar
         range.start = localMidnight(today.addDays(-1));
         range.end = localMidnight(today);
         break;
+    case SmartDirCalendar::DayBeforeYesterday:
+        range.start = localMidnight(today.addDays(-2));
+        range.end = localMidnight(today.addDays(-1));
+        break;
     case SmartDirCalendar::ThisWeek: {
         const QDate monday = mondayOfWeek(today);
         range.start = localMidnight(monday);

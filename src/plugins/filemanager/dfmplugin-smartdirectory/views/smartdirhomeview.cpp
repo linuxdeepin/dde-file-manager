@@ -52,31 +52,6 @@ QHash<quint64, QPointer<SmartDirHomeView>> &registeredViews()
     return views;
 }
 
-QVariantMap sidebarProperties(const SmartDirDefinition &definition)
-{
-    return {
-        { QStringLiteral("Property_Key_Group"), QStringLiteral("Group_Common") },
-        { QStringLiteral("Property_Key_DisplayName"), definition.name },
-        { QStringLiteral("Property_Key_Icon"), QVariant::fromValue(SmartDirHelper::icon()) },
-        { QStringLiteral("Property_Key_ReportName"), QStringLiteral("SmartDirectory") },
-        { QStringLiteral("Property_Key_VisiableControl"), QStringLiteral("hidden_me") }
-    };
-}
-
-bool addPinnedSidebarItem(const SmartDirDefinition &definition)
-{
-    return dpfSlotChannel->push("dfmplugin_sidebar", "slot_Item_Add",
-                                SmartDirHelper::resultUrl(definition.id),
-                                sidebarProperties(definition))
-            .toBool();
-}
-
-void removePinnedSidebarItem(const QString &id)
-{
-    dpfSlotChannel->push("dfmplugin_sidebar", "slot_Item_Remove",
-                         SmartDirHelper::resultUrl(id));
-}
-
 bool hasUserCards(const QList<SmartDirCardData> &cards)
 {
     for (const SmartDirCardData &card : cards) {
@@ -347,7 +322,6 @@ void SmartDirHomeView::reloadFromStorage()
         data.description = definition.description;
         data.sourceText = tr("My directory");
         data.resultUrl = SmartDirHelper::resultUrl(definition.id);
-        data.pinned = display.pinnedIds.contains(definition.id);
         allCards.append(data);
     }
 
@@ -645,11 +619,6 @@ void SmartDirHomeView::showCardMenu(SmartDirCard *card, const QPoint &globalPos)
     }
 
     if (data.kind == SmartDirCardKind::User) {
-        QAction *pin = menu.addAction(data.pinned ? tr("Unpin from quick access")
-                                                  : tr("Pin to quick access"));
-        connect(pin, &QAction::triggered, this,
-                [this, data]() { pinCard(data, !data.pinned); });
-
         QAction *edit = menu.addAction(tr("Edit"));
         connect(edit, &QAction::triggered, this, [this, data]() { requestEdit(data); });
     }
@@ -705,32 +674,6 @@ void SmartDirHomeView::requestEdit(const SmartDirCardData &data)
                                  "signal_EditSmartDirRequested", windowId, data.id);
 }
 
-void SmartDirHomeView::pinCard(const SmartDirCardData &data, bool pinned)
-{
-    const SmartDirDefinition *definition = SmartDirStorage::instance()->definition(data.id);
-    if (!definition)
-        return;
-
-    QString detail;
-    const SmartDirError error = SmartDirOperations::instance()->setPinned(data.id, pinned, &detail);
-    if (error != SmartDirError::NoError) {
-        notifyError(detail);
-        return;
-    }
-
-    if (pinned) {
-        if (!addPinnedSidebarItem(*definition)) {
-            SmartDirOperations::instance()->setPinned(data.id, false, &detail);
-            notifyError(tr("Could not add the quick access entry."));
-            return;
-        }
-    } else {
-        removePinnedSidebarItem(data.id);
-    }
-
-    reloadFromStorage();
-}
-
 void SmartDirHomeView::deleteCard(const SmartDirCardData &data)
 {
     if (!confirmDelete(data))
@@ -745,8 +688,6 @@ void SmartDirHomeView::deleteCard(const SmartDirCardData &data)
         return;
     }
 
-    if (data.pinned)
-        removePinnedSidebarItem(data.id);
     reloadFromStorage();
 }
 
@@ -786,13 +727,9 @@ void SmartDirHomeView::restoreAllPresets()
 bool SmartDirHomeView::confirmDelete(const SmartDirCardData &data)
 {
     const QString title = tr("Delete smart directory?");
-    const QString body = data.pinned
-            ? tr("\"%1\" and its rule will be deleted, and its Quick Access entry will be "
-                 "removed. Original files and other smart directories are not affected.")
-                      .arg(data.displayName)
-            : tr("\"%1\" and its rule will be deleted. Original files and other smart "
-                 "directories are not affected.")
-                      .arg(data.displayName);
+    const QString body = tr("\"%1\" and its rule will be deleted. Original files and other "
+                            "smart directories are not affected.")
+                                 .arg(data.displayName);
 
     DDialog dialog(title, body, window());
     dialog.setIcon(QIcon::fromTheme("dialog-warning"));

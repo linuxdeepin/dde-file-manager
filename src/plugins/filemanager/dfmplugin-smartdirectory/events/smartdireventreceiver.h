@@ -8,8 +8,10 @@
 #include "dfmplugin_smartdirectory_global.h"
 
 #include <functional>
+#include <QHash>
 #include <QObject>
 #include <QPoint>
+#include <QPointer>
 #include <QUrl>
 #include <QVariantMap>
 
@@ -22,6 +24,8 @@ Q_DECLARE_METATYPE(dfmplugin_smartdirectory::ContextMenuCallback);
 
 namespace dfmplugin_smartdirectory {
 
+class SmartDirEditorDialog;
+
 class SmartDirEventReceiver : public QObject
 {
     Q_OBJECT
@@ -29,15 +33,20 @@ class SmartDirEventReceiver : public QObject
 public:
     static SmartDirEventReceiver *instance();
     static void sidebarContextMenu(quint64 windowId, const QUrl &url, const QPoint &globalPos);
-    static void restorePinnedEntries();
 
 public slots:
     bool sepateTitlebarCrumb(const QUrl &url, QList<QVariantMap> *mapGroup);
     bool redirectResultRootUrl(quint64 winId, const QUrl &url);
     bool handleSearchRequest(quint64 winId, const QString &text, bool *handled);
+    void handleNewSmartDirRequested(quint64 winId);
+    void handleEditSmartDirRequested(quint64 winId, const QString &ruleId);
+    void handleWindowUrlChanged(quint64 winId, const QUrl &url);
 
 private:
     explicit SmartDirEventReceiver(QObject *parent = nullptr);
+    void openEditor(quint64 winId, int mode, const QString &ruleId);
+
+    QHash<quint64, QPointer<SmartDirEditorDialog>> editorDialogs;
 };
 
 }

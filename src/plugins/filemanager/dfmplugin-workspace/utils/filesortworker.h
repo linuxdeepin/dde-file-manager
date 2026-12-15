@@ -90,6 +90,7 @@ public:
     FileItemDataPointer childData(const QUrl &url);
     void setRootData(const FileItemDataPointer data);
     FileItemDataPointer rootData() const;
+    void setCurrentUrl(const QUrl &url);
     void cancel();
     int getChildShowIndex(const QUrl &url);
     QList<QUrl> getChildrenUrls();

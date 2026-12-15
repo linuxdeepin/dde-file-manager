@@ -4,6 +4,7 @@
 
 #include "smartdirfileinfo.h"
 #include "smartdirhelper.h"
+#include "query/smartdirpreviewregistry.h"
 #include "storage/smartdirstorage.h"
 
 #include <dfm-base/base/urlroute.h>
@@ -33,6 +34,9 @@ bool SmartDirFileInfo::exists() const
         // HistoryStack drops it as an invalid entry.
         if (SmartDirHelper::isResultRootUrl(url))
             return true;
+
+        if (SmartDirHelper::isPreviewUrl(url))
+            return SmartDirPreviewRegistry::instance()->contains(url);
 
         const QString id = SmartDirHelper::ruleId(url);
         if (id.isEmpty())

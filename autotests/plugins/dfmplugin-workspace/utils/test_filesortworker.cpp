@@ -1006,3 +1006,86 @@ TEST_F(FileSortWorkerTest, BUG320215_CheckFilters_IncompleteSortInfo_NoCrash)
     EXPECT_NO_THROW(worker->checkFilters(incomplete, true));
     Q_UNUSED(ret)
 }
+
+// Preserve-mode URL switch: the reused worker must follow the new root URL so
+// the first-batch sort does not splice the new list into itself.
+TEST_F(FileSortWorkerTest, PreserveSwitch_NewRootSortDoesNotDuplicateChildren)
+{
+    auto makeInfo = [](const QString &path) {
+        SortInfoPointer info(new SortFileInfo);
+        info->setUrl(QUrl::fromLocalFile(path));
+        info->setFile(true);
+        info->setReadable(true);
+        info->setWriteable(true);
+        info->setExecutable(true);
+        info->setInfoCompleted(true);
+        return info;
+    };
+
+    const QUrl oldRoot(QStringLiteral("smartdirectory:///sd-old"));
+    const QUrl newRoot(QStringLiteral("smartdirectory:///preview-new"));
+    worker->setSortArguments(Qt::AscendingOrder,
+                             DFMBASE_NAMESPACE::Global::ItemRoles::kItemFileDisplayNameRole,
+                             false);
+    worker->setCurrentUrl(oldRoot);
+    worker->handleIteratorLocalChildren(
+            testKey,
+            QList<SortInfoPointer> { makeInfo(QStringLiteral("/tmp/old-a.txt")),
+                                     makeInfo(QStringLiteral("/tmp/old-b.txt")) },
+            DFMIO::DEnumerator::SortRoleCompareFlag::kSortRoleCompareFileName,
+            Qt::AscendingOrder, false, false);
+    ASSERT_EQ(worker->childrenCount(), 2);
+
+    worker->setCurrentUrl(newRoot);
+    worker->handleIteratorLocalChildren(
+            testKey,
+            QList<SortInfoPointer> { makeInfo(QStringLiteral("/tmp/new-b.txt")),
+                                     makeInfo(QStringLiteral("/tmp/new-a.txt")) },
+            DFMIO::DEnumerator::SortRoleCompareFlag::kSortRoleCompareFileName,
+            Qt::AscendingOrder, false, true);
+    worker->handleSortDir(testKey, newRoot);
+
+    EXPECT_EQ(worker->childrenCount(), 2);
+    // A stale sort request from the old root must not modify the list.
+    worker->handleSortDir(testKey, oldRoot);
+    EXPECT_EQ(worker->childrenCount(), 2);
+}
+
+// User advanced-search filter callback must remain effective for view entries.
+TEST_F(FileSortWorkerTest, UserFilterCallbackFiltersIteratorChildren)
+{
+    worker->setSortArguments(Qt::AscendingOrder,
+                             DFMBASE_NAMESPACE::Global::ItemRoles::kItemFileDisplayNameRole,
+                             false);
+    worker->handleFilters(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot);
+
+    auto makeInfo = [](const QString &path) {
+        SortInfoPointer info(new SortFileInfo);
+        info->setUrl(QUrl::fromLocalFile(path));
+        info->setFile(true);
+        info->setReadable(true);
+        info->setWriteable(true);
+        info->setExecutable(true);
+        info->setInfoCompleted(true);
+        return info;
+    };
+
+    const QList<SortInfoPointer> children {
+        makeInfo(QStringLiteral("/tmp/keep.txt")),
+        makeInfo(QStringLiteral("/tmp/drop.txt"))
+    };
+    worker->handleIteratorLocalChildren(
+            testKey, children,
+            DFMIO::DEnumerator::SortRoleCompareFlag::kSortRoleCompareFileName,
+            Qt::AscendingOrder, false, true);
+    EXPECT_EQ(worker->childrenCount(), 2);
+
+    worker->handleFilterData(QVariant(true));
+    worker->handleFilterCallFunc([](dfmbase::SortFileInfo *info, QVariant) {
+        return info && info->fileUrl().fileName() == QStringLiteral("keep.txt");
+    });
+    EXPECT_EQ(worker->childrenCount(), 1);
+    const QList<QUrl> visible = worker->getChildrenUrls();
+    ASSERT_EQ(visible.size(), 1);
+    EXPECT_EQ(visible.first().fileName(), QStringLiteral("keep.txt"));
+}

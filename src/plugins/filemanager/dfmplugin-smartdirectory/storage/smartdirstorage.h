@@ -36,7 +36,6 @@ struct SmartDirStoragePaths
 
 struct SmartDirDisplayState
 {
-    QStringList pinnedIds;
     QStringList hiddenPresetIds;
 };
 
@@ -73,7 +72,6 @@ public:
     SmartDirError deleteRuleFile(const QString &filePath, QString *detail = nullptr);
 
     const SmartDirDisplayState &displayState();
-    SmartDirError setPinned(const QString &id, bool pinned, QString *detail = nullptr);
     SmartDirError setPresetHidden(const QString &id, bool hidden, QString *detail = nullptr);
     SmartDirError restoreAllPresets(QString *detail = nullptr);
 
@@ -110,8 +108,6 @@ private:
     void updateUserCache(const SmartDirDefinition &definition);
     void removeUserCache(const QString &id);
 
-    static QStringList cleanedPinnedIds(const QStringList &ids,
-                                        const QList<SmartDirDefinition> &users);
     static QStringList cleanedHiddenPresetIds(const QStringList &ids,
                                               const QList<SmartDirDefinition> &presets);
 

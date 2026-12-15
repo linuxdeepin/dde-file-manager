@@ -397,6 +397,11 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
         // sub-directory hits too; a smart directory only ever lists files.
         if (hit.isDir)
             continue;
+        // The rule always searches with includeHidden(false). Index metadata
+        // can lag or misclassify hidden entries, while hit.isHidden is derived
+        // from the real path; enforce the requested hidden-file policy here.
+        if (hit.isHidden)
+            continue;
         if (!pathAllowedByRoots(path, definition.roots))
             continue;
         if (!sizeMatches(hit.size, definition.size))
