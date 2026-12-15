@@ -415,7 +415,7 @@ Ange användarnamn och lösenord för %1</translation>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-pro-trans.cpp" line="35"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-trans.cpp" line="35"/>
         <source>Auto mount</source>
-        <translation>Automontera</translation>
+        <translation>Montera automatiskt</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="249"/>
@@ -423,7 +423,7 @@ Ange användarnamn och lösenord för %1</translation>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-pro-trans.cpp" line="36"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-trans.cpp" line="36"/>
         <source>Open after auto mount</source>
-        <translation>Öppna efter automontering</translation>
+        <translation>Öppna efter automatisk montering</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="397"/>
@@ -480,7 +480,7 @@ Ange användarnamn och lösenord för %1</translation>
         <location filename="../src/dfm-base/file/local/asyncfileinfo.cpp" line="450"/>
         <location filename="../src/dfm-base/file/local/syncfileinfo.cpp" line="505"/>
         <source>You do not have permission to access this folder</source>
-        <translation>Du har en behörighet att bearbeta denna mapp</translation>
+        <translation>Du saknar behörighet att komma åt den här mappen</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/file/local/asyncfileinfo.cpp" line="453"/>
@@ -1152,7 +1152,7 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperationsevent/fileoperationseventreceiver.cpp" line="1025"/>
         <source>Create symlink</source>
-        <translation>Skapa länk</translation>
+        <translation>Skapa symbolisk länk</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-menu/oemmenuscene/oemmenu.cpp" line="597"/>
@@ -1257,7 +1257,7 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="39"/>
         <source>Are you sure you want to erase all data on the disc?</source>
-        <translation>Är du säker du vill radera all data på skivan?</translation>
+        <translation>Är du säker på att du vill radera alla data på skivan?</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="42"/>
@@ -1273,7 +1273,7 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="65"/>
         <source>How do you want to use this disc?</source>
-        <translation>Hur vill du använda denna skivan?</translation>
+        <translation>Hur vill du använda den här skivan?</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="68"/>
@@ -1300,12 +1300,12 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="131"/>
         <source>Lost connection to drive.</source>
-        <translation>Förlorade kontakt till enhet.</translation>
+        <translation>Kontakten med enheten bröts.</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="134"/>
         <source>The CD/DVD drive is not ready. Try another disc.</source>
-        <translation>CD/DVD enhet är ej redo. Prova med en annan skiva.</translation>
+        <translation>CD/DVD-enheten är inte klar. Prova med en annan skiva.</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="137"/>
@@ -1540,7 +1540,7 @@ Ange användarnamn och lösenord för %1</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="167"/>
         <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="190"/>
         <source>Source path</source>
-        <translation>Målsökväg</translation>
+        <translation>Källsökväg</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="103"/>
@@ -1560,7 +1560,7 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="117"/>
         <source>Set share password</source>
-        <translation>Ange delnings lösenord</translation>
+        <translation>Ange delningslösenord</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="122"/>
@@ -1980,7 +1980,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-dfmio-trans.cpp" line="96"/>
         <source>Broken pipe</source>
-        <translation>Brutet rör</translation>
+        <translation>Bruten rörledning</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-dfmio-trans.cpp" line="98"/>
@@ -2658,7 +2658,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-canvas/utils/renamedialog.cpp" line="275"/>
         <source>Rename %1 Files</source>
-        <translation>Döp om %1 Filer</translation>
+        <translation>Byt namn på %1 filer</translation>
     </message>
 </context>
 <context>
@@ -2993,7 +2993,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/utils/renamedialog.cpp" line="276"/>
         <source>Rename %1 Files</source>
-        <translation>Döp om %1 Filer</translation>
+        <translation>Byt namn på %1 filer</translation>
     </message>
 </context>
 <context>
@@ -3213,7 +3213,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-wallpapersetting/wallpapersettings.cpp" line="570"/>
         <source>Wallpaper Slideshow</source>
-        <translation>Bakgrundsbildsbildspel</translation>
+        <translation>Bildspel med bakgrundsbilder</translation>
     </message>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-wallpapersetting/wallpapersettings.cpp" line="611"/>
@@ -5307,7 +5307,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/gui/chgpassphrasedialog.cpp" line="196"/>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/gui/chgpassphrasedialog.cpp" line="199"/>
         <source>At least 8 bits, contains 3 types of A-Z, a-z, 0-9 and symbols</source>
-        <translation>Minst 8 tecken. Innehåller tre av typerna A-Z, a-z, 0-9 och symboler</translation>
+        <translation>Minst 8 tecken. Använd minst tre av typerna A–Z, a–z, 0–9 och symboler.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/gui/chgpassphrasedialog.cpp" line="161"/>
@@ -5566,7 +5566,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/gui/encryptparamsinputdialog.cpp" line="244"/>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/gui/encryptparamsinputdialog.cpp" line="324"/>
         <source>At least 8 bits, contains 3 types of A-Z, a-z, 0-9 and symbols</source>
-        <translation>Minst 8 tecken. Innehåller tre av typerna A-Z, a-z, 0-9 och symboler</translation>
+        <translation>Minst 8 tecken. Använd minst tre av typerna A–Z, a–z, 0–9 och symboler.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/gui/encryptparamsinputdialog.cpp" line="250"/>
@@ -5877,7 +5877,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/events/eventshandler.cpp" line="832"/>
         <source>A previous configuration of Partition Encryption Non-Reboot Mode was interrupted and has been rolled back to the disabled state. Please reboot your system to ensure consistency. You may re-enable the feature after reboot if needed.</source>
-        <translation>En tidigare konfiguration av icke-omstartsläget för partitionskryptering avbröts och har återställts till inaktiverat läge. Starta om systemet för att säkerställa konsekvens. Du kan aktivera funktionen igen efter omstart vid behov.</translation>
+        <translation>En tidigare konfiguration av partitionskryptering utan omstart avbröts och återställdes till inaktiverat läge. Starta om systemet för att säkerställa ett konsekvent tillstånd. Du kan vid behov aktivera funktionen igen efter omstart.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/events/eventshandler.cpp" line="841"/>
@@ -6973,12 +6973,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="87"/>
         <source>All subdirectories</source>
-        <translation>Alla huvudbibliotek</translation>
+        <translation>Alla underkataloger</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="88"/>
         <source>Current directory</source>
-        <translation>Nuvarande bibliotek</translation>
+        <translation>Aktuell katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="94"/>
@@ -7028,12 +7028,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="114"/>
         <source>Yesterday</source>
-        <translation>Igår</translation>
+        <translation>I går</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="115"/>
         <source>This week</source>
-        <translation>Denna veckan</translation>
+        <translation>Den här veckan</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="116"/>
@@ -7043,7 +7043,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="117"/>
         <source>This month</source>
-        <translation>Denna månaden</translation>
+        <translation>Den här månaden</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="118"/>
@@ -7053,7 +7053,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="119"/>
         <source>This year</source>
-        <translation>Detta året</translation>
+        <translation>Det här året</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="120"/>
@@ -7962,7 +7962,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="274"/>
         <source>Source Path</source>
-        <translation>Målsökväg</translation>
+        <translation>Källsökväg</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="279"/>
@@ -7990,7 +7990,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-trash/menus/trashmenuscene.cpp" line="236"/>
         <source>Source path</source>
-        <translation>Målsökväg</translation>
+        <translation>Källsökväg</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-trash/menus/trashmenuscene.cpp" line="237"/>
@@ -8232,12 +8232,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-utils/openwith/openwithdialog.cpp" line="322"/>
         <source>Recommended Applications</source>
-        <translation>Rekommenderade Program</translation>
+        <translation>Rekommenderade program</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-utils/openwith/openwithdialog.cpp" line="324"/>
         <source>Other Applications</source>
-        <translation>Andra Program</translation>
+        <translation>Andra program</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-utils/openwith/openwithdialog.cpp" line="485"/>
@@ -8281,7 +8281,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-utils/shred/progressdialog.cpp" line="43"/>
         <source>Shredding file &quot; %1 &quot;</source>
-        <translation>Raderar filen &quot;%1&quot; säkert</translation>
+        <translation>Raderar filen ”%1” säkert</translation>
     </message>
 </context>
 <context>
