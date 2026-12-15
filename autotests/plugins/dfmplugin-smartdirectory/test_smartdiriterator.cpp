@@ -73,6 +73,7 @@ SmartDirQueryContext walkQueryContext(const QString &root)
     context.index.contentIndexAvailable = true;
     context.index.ocrIndexAvailable = true;
     context.index.isInFileNameIndex = [](const QString &) { return true; };
+    context.index.isHiddenPathOrInHiddenDir = [](const QString &) { return false; };
     context.index.isInContentIndex = [](const QString &) { return true; };
     context.index.isInOcrTextIndex = [](const QString &) { return true; };
     return context;
