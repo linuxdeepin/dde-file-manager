@@ -63,6 +63,7 @@ private:
     DTK_WIDGET_NAMESPACE::DSpinner *spinner { nullptr };
     SmartDirQueryState lastState;
     bool userRule { false };
+    bool previewMode { false };
     bool querying { false };
 };
 

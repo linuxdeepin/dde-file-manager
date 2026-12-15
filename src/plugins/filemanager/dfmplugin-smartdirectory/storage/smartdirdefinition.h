@@ -57,6 +57,7 @@ enum class SmartDirTimeSemantic {
 enum class SmartDirCalendar {
     Today,
     Yesterday,
+    DayBeforeYesterday,
     ThisWeek,
     LastWeek,
     ThisMonth,

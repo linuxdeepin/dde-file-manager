@@ -222,6 +222,8 @@ QString calendarToString(SmartDirCalendar calendar)
         return QStringLiteral("today");
     case SmartDirCalendar::Yesterday:
         return QStringLiteral("yesterday");
+    case SmartDirCalendar::DayBeforeYesterday:
+        return QStringLiteral("dayBeforeYesterday");
     case SmartDirCalendar::ThisWeek:
         return QStringLiteral("thisWeek");
     case SmartDirCalendar::LastWeek:
@@ -243,6 +245,7 @@ bool calendarFromString(const QString &text, SmartDirCalendar *out)
     static const QHash<QString, SmartDirCalendar> map {
         { QStringLiteral("today"), SmartDirCalendar::Today },
         { QStringLiteral("yesterday"), SmartDirCalendar::Yesterday },
+        { QStringLiteral("dayBeforeYesterday"), SmartDirCalendar::DayBeforeYesterday },
         { QStringLiteral("thisWeek"), SmartDirCalendar::ThisWeek },
         { QStringLiteral("lastWeek"), SmartDirCalendar::LastWeek },
         { QStringLiteral("thisMonth"), SmartDirCalendar::ThisMonth },

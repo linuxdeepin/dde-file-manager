@@ -19,65 +19,49 @@ int errorCode(SmartDirError error)
     return static_cast<int>(error);
 }
 
-QJsonObject displayStateObject(const QStringList &pinned, const QStringList &hidden = {})
+QJsonObject displayStateObject(const QStringList &hidden, const QStringList &legacyPinned = {})
 {
-    QJsonArray pinnedArray;
-    for (const QString &id : pinned)
-        pinnedArray.append(id);
-
     QJsonArray hiddenArray;
     for (const QString &id : hidden)
         hiddenArray.append(id);
 
     QJsonObject object;
     object.insert(QStringLiteral("schemaVersion"), 1);
-    object.insert(QStringLiteral("pinnedIds"), pinnedArray);
     object.insert(QStringLiteral("hiddenPresetIds"), hiddenArray);
+    if (!legacyPinned.isEmpty()) {
+        QJsonArray pinnedArray;
+        for (const QString &id : legacyPinned)
+            pinnedArray.append(id);
+        object.insert(QStringLiteral("pinnedIds"), pinnedArray);
+    }
     return object;
 }
 
 }   // namespace
 
-TEST(SmartDirDisplayStateTest, PinnedPersists)
+TEST(SmartDirDisplayStateTest, UnknownHiddenIdsCleanedOnLoad)
 {
     TestEnv env;
+    ASSERT_TRUE(writeJson(env.paths.presetDataDirs.first()
+                                  + QStringLiteral("/preset-test.json"),
+                          presetObject(QStringLiteral("preset-test"))));
+
     SmartDirStorage storage(env.paths, env.config);
-    QString detail;
-
-    ASSERT_EQ(errorCode(storage.saveDefinition(
-                      makeDefinition(QStringLiteral("sd-one"), env.paths.homePath), 0, &detail)),
-              errorCode(SmartDirError::NoError)) << detail.toStdString();
-
-    ASSERT_EQ(errorCode(storage.setPinned(QStringLiteral("sd-one"), true, &detail)),
-              errorCode(SmartDirError::NoError)) << detail.toStdString();
-    EXPECT_EQ(storage.displayState().pinnedIds, QStringList { QStringLiteral("sd-one") });
-    EXPECT_TRUE(QFileInfo::exists(env.displayStatePath()));
-
-    SmartDirStorage reloaded(env.paths, env.config);
-    reloaded.reload();
-    EXPECT_EQ(reloaded.displayState().pinnedIds, QStringList { QStringLiteral("sd-one") });
-
-    ASSERT_EQ(errorCode(reloaded.setPinned(QStringLiteral("sd-one"), false, &detail)),
-              errorCode(SmartDirError::NoError));
-    EXPECT_TRUE(reloaded.displayState().pinnedIds.isEmpty());
-}
-
-TEST(SmartDirDisplayStateTest, UnknownIdsCleanedOnLoad)
-{
-    TestEnv env;
-    SmartDirStorage storage(env.paths, env.config);
-    QString detail;
-    ASSERT_EQ(errorCode(storage.saveDefinition(
-                      makeDefinition(QStringLiteral("sd-one"), env.paths.homePath), 0, &detail)),
-              errorCode(SmartDirError::NoError));
+    storage.reload();
 
     ASSERT_TRUE(writeJson(env.displayStatePath(),
-                          displayStateObject({ QStringLiteral("sd-one"),
-                                               QStringLiteral("sd-missing") })));
+                          displayStateObject({ QStringLiteral("preset-test"),
+                                               QStringLiteral("preset-missing") },
+                                             { QStringLiteral("sd-legacy") })));
 
     SmartDirStorage reloaded(env.paths, env.config);
     reloaded.reload();
-    EXPECT_EQ(reloaded.displayState().pinnedIds, QStringList { QStringLiteral("sd-one") });
+    EXPECT_EQ(reloaded.displayState().hiddenPresetIds,
+              QStringList { QStringLiteral("preset-test") });
+    // Legacy pinnedIds entries are ignored rather than treated as corruption.
+    const QStringList backups = QDir(env.paths.configRoot).entryList(
+            { QStringLiteral("display-state.json.corrupt-*") }, QDir::Files);
+    EXPECT_TRUE(backups.isEmpty());
 }
 
 TEST(SmartDirDisplayStateTest, CorruptFileBackedUpAndReset)
@@ -85,11 +69,13 @@ TEST(SmartDirDisplayStateTest, CorruptFileBackedUpAndReset)
     TestEnv env;
     QDir().mkpath(env.paths.configRoot);
     ASSERT_TRUE(writeRaw(env.displayStatePath(), QByteArray("not json")));
+    ASSERT_TRUE(writeJson(env.paths.presetDataDirs.first()
+                                  + QStringLiteral("/preset-test.json"),
+                          presetObject(QStringLiteral("preset-test"))));
 
     SmartDirStorage storage(env.paths, env.config);
     storage.reload();
 
-    EXPECT_TRUE(storage.displayState().pinnedIds.isEmpty());
     EXPECT_TRUE(storage.displayState().hiddenPresetIds.isEmpty());
 
     const QStringList backups = QDir(env.paths.configRoot).entryList(
@@ -97,7 +83,7 @@ TEST(SmartDirDisplayStateTest, CorruptFileBackedUpAndReset)
     EXPECT_EQ(backups.size(), 1);
 
     QString detail;
-    EXPECT_EQ(errorCode(storage.setPinned(QStringLiteral("sd-one"), false, &detail)),
+    EXPECT_EQ(errorCode(storage.setPresetHidden(QStringLiteral("preset-test"), true, &detail)),
               errorCode(SmartDirError::NoError));
 }
 
@@ -126,7 +112,7 @@ TEST(SmartDirDisplayStateTest, HiddenPresets)
     EXPECT_TRUE(reloaded.displayState().hiddenPresetIds.isEmpty());
 }
 
-TEST(SmartDirDisplayStateTest, PinAndHideRejectWrongKind)
+TEST(SmartDirDisplayStateTest, HiddenRejectsUnknownAndWrongKind)
 {
     TestEnv env;
     ASSERT_TRUE(writeJson(env.paths.presetDataDirs.first()
@@ -137,8 +123,12 @@ TEST(SmartDirDisplayStateTest, PinAndHideRejectWrongKind)
     storage.reload();
 
     QString detail;
-    EXPECT_EQ(errorCode(storage.setPinned(QStringLiteral("preset-test"), true, &detail)),
+    ASSERT_EQ(errorCode(storage.saveDefinition(
+                      makeDefinition(QStringLiteral("sd-one"), env.paths.homePath), 0, &detail)),
+              errorCode(SmartDirError::NoError));
+
+    EXPECT_EQ(errorCode(storage.setPresetHidden(QStringLiteral("sd-one"), true, &detail)),
               errorCode(SmartDirError::InvalidField));
-    EXPECT_EQ(errorCode(storage.setPresetHidden(QStringLiteral("sd-missing"), true, &detail)),
+    EXPECT_EQ(errorCode(storage.setPresetHidden(QStringLiteral("preset-missing"), true, &detail)),
               errorCode(SmartDirError::NotFound));
 }

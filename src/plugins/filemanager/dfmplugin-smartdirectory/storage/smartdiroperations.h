@@ -34,7 +34,6 @@ public:
     SmartDirError removeRuleFile(const QString &filePath, QString *detail = nullptr);
 
     const SmartDirDisplayState &displayState();
-    SmartDirError setPinned(const QString &id, bool pinned, QString *detail = nullptr);
     SmartDirError setPresetHidden(const QString &id, bool hidden, QString *detail = nullptr);
     SmartDirError restoreAllPresets(QString *detail = nullptr);
 

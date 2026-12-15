@@ -1,0 +1,462 @@
+// SPDX-FileCopyrightText: 2026 UnionTech Software Technology Co., Ltd.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "views/smartdirconditionrow.h"
+#include "views/smartdireditormodel.h"
+
+#include <DLineEdit>
+#include <QApplication>
+#include <QComboBox>
+#include <QCalendarWidget>
+#include <QDateEdit>
+#include <QDir>
+#include <QFrame>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMouseEvent>
+#include <QAction>
+#include <QMenu>
+#include <QPushButton>
+
+#include <gtest/gtest.h>
+
+DPSMARTDIR_USE_NAMESPACE
+DWIDGET_USE_NAMESPACE
+
+TEST(SmartDirConditionRowTest, KeywordInputCommitsOnEnterAndBackspaceRemovesLast)
+{
+    SmartDirConditionRow row(SmartDirEditorCondition::makeKeyword());
+    auto *input = row.findChild<DLineEdit *>(QStringLiteral("smartDirKeywordInput"));
+    ASSERT_NE(input, nullptr);
+    QLineEdit *inner = input->lineEdit();
+    ASSERT_NE(inner, nullptr);
+
+    inner->setText(QStringLiteral("invoice report"));
+    QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+    QApplication::sendEvent(inner, &enter);
+    EXPECT_EQ(row.condition().keywords,
+              (QStringList { QStringLiteral("invoice"), QStringLiteral("report") }));
+    EXPECT_TRUE(inner->text().isEmpty());
+
+    QKeyEvent backspace(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
+    QApplication::sendEvent(inner, &backspace);
+    EXPECT_EQ(row.condition().keywords, QStringList { QStringLiteral("invoice") });
+}
+
+TEST(SmartDirConditionRowTest, FileTypeTriggerSummarizesSelectedCount)
+{
+    SmartDirConditionRow row(
+            SmartDirEditorCondition::makeFileType({ QStringLiteral("pdf") },
+                                                  { QStringLiteral("ofd") }));
+    auto *trigger = row.findChild<QComboBox *>(QStringLiteral("smartDirFileTypeTrigger"));
+    ASSERT_NE(trigger, nullptr);
+    EXPECT_TRUE(trigger->currentText().contains(QStringLiteral("2")))
+            << trigger->currentText().toStdString();
+}
+
+TEST(SmartDirConditionRowTest, TimeAndLocationTriggersShowCurrentValue)
+{
+    SmartDirTimeCondition time;
+    time.field = SmartDirTimeField::Modified;
+    time.semantic = SmartDirTimeSemantic::Calendar;
+    time.calendar = SmartDirCalendar::Today;
+    SmartDirConditionRow timeRow(SmartDirEditorCondition::makeTime(time));
+    auto *timeValue = timeRow.findChild<QComboBox *>(QStringLiteral("smartDirTimeValueCombo"));
+    ASSERT_NE(timeValue, nullptr);
+    EXPECT_EQ(timeValue->currentText(), QStringLiteral("Today"));
+
+    SmartDirConditionRow locationRow(SmartDirEditorCondition::makeLocation(
+            { SmartDirRoot { QUrl::fromLocalFile(QDir::homePath()), true } }));
+    auto *locationTrigger = locationRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirLocationTrigger"));
+    ASSERT_NE(locationTrigger, nullptr);
+    EXPECT_EQ(locationTrigger->currentText(), QStringLiteral("Home"));
+}
+
+TEST(SmartDirConditionRowTest, SecondaryRowsRenderBelowTheMainRow)
+{
+    SmartDirConditionRow keywordRow(SmartDirEditorCondition::makeKeyword(
+            { QStringLiteral("invoice") }));
+    auto *keywordInput = keywordRow.findChild<DLineEdit *>(
+            QStringLiteral("smartDirKeywordInput"));
+    auto *keywordChips = keywordRow.findChild<QWidget *>(
+            QStringLiteral("smartDirKeywordChips"));
+    ASSERT_NE(keywordInput, nullptr);
+    ASSERT_NE(keywordChips, nullptr);
+    keywordRow.resize(480, keywordRow.sizeHint().height());
+    keywordRow.show();
+    QApplication::processEvents();
+    EXPECT_GT(keywordChips->mapTo(&keywordRow, QPoint(0, 0)).y(),
+              keywordInput->mapTo(&keywordRow, QPoint(0, 0)).y());
+
+    SmartDirConditionRow fileTypeRow(
+            SmartDirEditorCondition::makeFileType({ QStringLiteral("pdf") },
+                                                  { QStringLiteral("ofd") }));
+    auto *typeTrigger = fileTypeRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirFileTypeTrigger"));
+    auto *extensionEdit = fileTypeRow.findChild<DLineEdit *>(
+            QStringLiteral("smartDirExtensionInput"));
+    ASSERT_NE(typeTrigger, nullptr);
+    ASSERT_NE(extensionEdit, nullptr);
+    fileTypeRow.resize(480, fileTypeRow.sizeHint().height());
+    fileTypeRow.show();
+    QApplication::processEvents();
+    EXPECT_GT(extensionEdit->mapTo(&fileTypeRow, QPoint(0, 0)).y(),
+              typeTrigger->mapTo(&fileTypeRow, QPoint(0, 0)).y());
+
+    auto fixed = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    fixed.sizeMin = 1024;
+    fixed.sizeMax = 2048;
+    SmartDirConditionRow sizeRow(fixed);
+    auto *operatorCombo = sizeRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirSizeOperatorCombo"));
+    auto *minEdit = sizeRow.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMin"));
+    ASSERT_NE(operatorCombo, nullptr);
+    ASSERT_NE(minEdit, nullptr);
+    sizeRow.resize(480, sizeRow.sizeHint().height());
+    sizeRow.show();
+    QApplication::processEvents();
+    EXPECT_GT(minEdit->mapTo(&sizeRow, QPoint(0, 0)).y(),
+              operatorCombo->mapTo(&sizeRow, QPoint(0, 0)).y());
+}
+
+TEST(SmartDirConditionRowTest, FileTypePopupUsesNativeMenu)
+{
+    SmartDirConditionRow row(SmartDirEditorCondition::makeFileType());
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    QApplication::processEvents();
+
+    auto *trigger = row.findChild<QComboBox *>(QStringLiteral("smartDirFileTypeTrigger"));
+    ASSERT_NE(trigger, nullptr);
+    const QPoint local(10, 10);
+    QMouseEvent release(QEvent::MouseButtonRelease, local, trigger->mapToGlobal(local),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(trigger, &release);
+    QApplication::processEvents();
+
+    auto *menu = row.findChild<QMenu *>(QStringLiteral("smartDirFileTypeMenu"));
+    ASSERT_NE(menu, nullptr);
+    EXPECT_TRUE(menu->isVisible());
+    EXPECT_TRUE(row.findChild<QWidget *>(QStringLiteral("SmartDirEditorPopup")) == nullptr);
+    QAction *documents = nullptr;
+    for (QAction *action : menu->actions()) {
+        if (!action->isSeparator() && action->text() == QStringLiteral("Documents"))
+            documents = action;
+    }
+    ASSERT_NE(documents, nullptr);
+    EXPECT_NE(documents->menu(), nullptr);
+    QStringList headerTexts;
+    for (QLabel *label : menu->findChildren<QLabel *>())
+        headerTexts.append(label->text());
+    EXPECT_TRUE(headerTexts.contains(QStringLiteral("File types")));
+    EXPECT_TRUE(headerTexts.contains(QStringLiteral("Office documents")));
+    EXPECT_TRUE(headerTexts.contains(QStringLiteral("Custom extensions")));
+    menu->close();
+    QApplication::processEvents();
+}
+
+TEST(SmartDirConditionRowTest, SizeEditsConvertToBytes)
+{
+    auto condition = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    condition.sizeMin = 1024;
+    condition.sizeMax = 2048;
+    SmartDirConditionRow row(condition);
+
+    auto *minEdit = row.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMin"));
+    auto *maxEdit = row.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMax"));
+    ASSERT_NE(minEdit, nullptr);
+    ASSERT_NE(maxEdit, nullptr);
+    EXPECT_FALSE(minEdit->isHidden());
+    EXPECT_FALSE(maxEdit->isHidden());
+
+    minEdit->setText(QStringLiteral("10"));
+    minEdit->textEdited(QStringLiteral("10"));
+    maxEdit->setText(QStringLiteral("20"));
+    maxEdit->textEdited(QStringLiteral("20"));
+
+    const SmartDirEditorCondition updated = row.condition();
+    ASSERT_TRUE(updated.sizeMin.has_value());
+    ASSERT_TRUE(updated.sizeMax.has_value());
+    EXPECT_EQ(updated.sizeMin.value(), 10LL * 1024LL);
+    EXPECT_EQ(updated.sizeMax.value(), 20LL * 1024LL);
+}
+
+
+namespace {
+
+QString actionText(const QString &raw)
+{
+    QString text = raw.trimmed();
+    if (text.startsWith(QLatin1Char('&')))
+        text.remove(0, 1);
+    text.replace(QStringLiteral("&&"), QStringLiteral("&"));
+    return text;
+}
+
+QAction *findMenuAction(QMenu *menu, const QString &text)
+{
+    if (!menu)
+        return nullptr;
+    for (QAction *action : menu->actions()) {
+        if (action->isSeparator())
+            continue;
+        if (actionText(action->text()) == text)
+            return action;
+        if (action->menu()) {
+            if (QAction *nested = findMenuAction(action->menu(), text))
+                return nested;
+        }
+    }
+    return nullptr;
+}
+
+QMenu *openFileTypeMenu(SmartDirConditionRow &row)
+{
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    QApplication::processEvents();
+    auto *trigger = row.findChild<QComboBox *>(QStringLiteral("smartDirFileTypeTrigger"));
+    if (!trigger)
+        return nullptr;
+    const QPoint local(10, 10);
+    QMouseEvent release(QEvent::MouseButtonRelease, local, trigger->mapToGlobal(local),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(trigger, &release);
+    QApplication::processEvents();
+    return row.findChild<QMenu *>(QStringLiteral("smartDirFileTypeMenu"));
+}
+
+}   // namespace
+
+TEST(SmartDirConditionRowTest, CustomExtensionsHiddenByDefaultAndToggledFromMenu)
+{
+    SmartDirConditionRow row(SmartDirEditorCondition::makeFileType());
+    QMenu *menu = openFileTypeMenu(row);
+    ASSERT_NE(menu, nullptr);
+
+    auto *extensionRow = row.findChild<QWidget *>(QStringLiteral("smartDirExtensionRow"));
+    auto *extensionInput = row.findChild<DLineEdit *>(QStringLiteral("smartDirExtensionInput"));
+    ASSERT_NE(extensionRow, nullptr);
+    ASSERT_NE(extensionInput, nullptr);
+    EXPECT_FALSE(extensionRow->isVisible());
+    EXPECT_FALSE(extensionInput->isVisible());
+    EXPECT_FALSE(row.condition().customExtensionsEnabled);
+
+    QAction *custom = findMenuAction(menu, QStringLiteral("Custom extensions"));
+    ASSERT_NE(custom, nullptr);
+    EXPECT_TRUE(custom->isCheckable());
+    EXPECT_FALSE(custom->isChecked());
+
+    custom->trigger();
+    QApplication::processEvents();
+    EXPECT_TRUE(row.condition().customExtensionsEnabled);
+    EXPECT_TRUE(extensionRow->isVisible());
+    EXPECT_TRUE(extensionInput->isVisible());
+    EXPECT_TRUE(custom->isChecked());
+
+    custom->trigger();
+    QApplication::processEvents();
+    EXPECT_FALSE(row.condition().customExtensionsEnabled);
+    EXPECT_FALSE(extensionRow->isVisible());
+    EXPECT_FALSE(custom->isChecked());
+    menu->close();
+    QApplication::processEvents();
+}
+
+TEST(SmartDirConditionRowTest, FileTypeSubmenuSupportsSelectAllPartialAndOther)
+{
+    SmartDirConditionRow row(SmartDirEditorCondition::makeFileType());
+    QMenu *menu = openFileTypeMenu(row);
+    ASSERT_NE(menu, nullptr);
+
+    QAction *documents = findMenuAction(menu, QStringLiteral("Documents"));
+    ASSERT_NE(documents, nullptr);
+    ASSERT_NE(documents->menu(), nullptr);
+    documents->trigger();
+    QApplication::processEvents();
+    EXPECT_TRUE(row.condition().fileTypes.contains(QStringLiteral("document")));
+
+    QMenu *submenu = documents->menu();
+    QAction *selectAll = findMenuAction(submenu, QStringLiteral("Select all"));
+    QAction *doc = findMenuAction(submenu, QStringLiteral("DOC"));
+    QAction *docx = findMenuAction(submenu, QStringLiteral("DOCX"));
+    QAction *other = findMenuAction(submenu, QStringLiteral("Other"));
+    ASSERT_NE(selectAll, nullptr);
+    ASSERT_NE(doc, nullptr);
+    ASSERT_NE(docx, nullptr);
+    ASSERT_NE(other, nullptr);
+    ASSERT_NE(other->menu(), nullptr);
+    EXPECT_TRUE(selectAll->isChecked());
+    EXPECT_FALSE(doc->isChecked());
+
+    // Selecting an individual suffix switches from "select all" to partial.
+    doc->trigger();
+    QApplication::processEvents();
+    EXPECT_FALSE(row.condition().fileTypes.contains(QStringLiteral("document")));
+    EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("document")),
+              QStringList { QStringLiteral("doc") });
+    EXPECT_FALSE(selectAll->isChecked());
+    EXPECT_TRUE(doc->isChecked());
+
+    docx->trigger();
+    QApplication::processEvents();
+    EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("document")),
+              (QStringList { QStringLiteral("doc"), QStringLiteral("docx") }));
+
+    // "Select all" and partial selections are mutually exclusive.
+    selectAll->trigger();
+    QApplication::processEvents();
+    EXPECT_TRUE(row.condition().fileTypes.contains(QStringLiteral("document")));
+    EXPECT_FALSE(row.condition().typeExtensionSelections.contains(QStringLiteral("document")));
+    EXPECT_TRUE(selectAll->isChecked());
+
+    // Extensions beyond the first six live in the third-level "Other" menu.
+    QAction *wps = findMenuAction(other->menu(), QStringLiteral("WPS"));
+    ASSERT_NE(wps, nullptr);
+    wps->trigger();
+    QApplication::processEvents();
+    EXPECT_FALSE(row.condition().fileTypes.contains(QStringLiteral("document")));
+    EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("document")),
+              QStringList { QStringLiteral("wps") });
+    EXPECT_TRUE(wps->isChecked());
+
+    doc->trigger();
+    QApplication::processEvents();
+    EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("document")),
+              (QStringList { QStringLiteral("doc"), QStringLiteral("wps") }));
+    EXPECT_TRUE(doc->isChecked());
+    EXPECT_TRUE(wps->isChecked());
+    menu->close();
+    QApplication::processEvents();
+}
+
+TEST(SmartDirConditionRowTest, SingleExtensionTypeHasNoSubmenu)
+{
+    SmartDirConditionRow row(SmartDirEditorCondition::makeFileType());
+    QMenu *menu = openFileTypeMenu(row);
+    ASSERT_NE(menu, nullptr);
+
+    QAction *pdf = findMenuAction(menu, QStringLiteral("PDF document"));
+    ASSERT_NE(pdf, nullptr);
+    EXPECT_TRUE(pdf->isCheckable());
+    EXPECT_EQ(pdf->menu(), nullptr);
+    pdf->trigger();
+    QApplication::processEvents();
+    EXPECT_TRUE(row.condition().fileTypes.contains(QStringLiteral("pdf")));
+    EXPECT_TRUE(pdf->isChecked());
+    menu->close();
+    QApplication::processEvents();
+}
+
+TEST(SmartDirConditionRowTest, LocationPopupMatchesDesignGroups)
+{
+    SmartDirConditionRow row(SmartDirEditorCondition::makeLocation());
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    QApplication::processEvents();
+    auto *trigger = row.findChild<QComboBox *>(QStringLiteral("smartDirLocationTrigger"));
+    ASSERT_NE(trigger, nullptr);
+    const QPoint local(10, 10);
+    QMouseEvent release(QEvent::MouseButtonRelease, local, trigger->mapToGlobal(local),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(trigger, &release);
+    QApplication::processEvents();
+
+    auto *menu = row.findChild<QMenu *>(QStringLiteral("smartDirLocationMenu"));
+    ASSERT_NE(menu, nullptr);
+    QStringList headerTexts;
+    for (QLabel *label : menu->findChildren<QLabel *>())
+        headerTexts.append(label->text());
+    EXPECT_TRUE(headerTexts.contains(QStringLiteral("System directories")));
+    EXPECT_TRUE(headerTexts.contains(QStringLiteral("Chat receive directories")));
+    EXPECT_TRUE(headerTexts.contains(QStringLiteral("Local custom directories")));
+
+    QAction *home = findMenuAction(menu, SmartDirEditorModel::pathLabel(
+                                               QUrl::fromLocalFile(QDir::homePath())));
+    ASSERT_NE(home, nullptr);
+    EXPECT_TRUE(home->isCheckable());
+    EXPECT_NE(findMenuAction(menu, QStringLiteral("Desktop")), nullptr);
+    EXPECT_NE(findMenuAction(menu, QStringLiteral("Downloads")), nullptr);
+    EXPECT_NE(findMenuAction(menu, QStringLiteral("Documents")), nullptr);
+    EXPECT_NE(findMenuAction(menu, QStringLiteral("Pictures")), nullptr);
+    EXPECT_NE(findMenuAction(menu, QStringLiteral("WeChat received")), nullptr);
+    EXPECT_NE(findMenuAction(menu, QStringLiteral("WeCom received")), nullptr);
+    QAction *browse = findMenuAction(menu, QStringLiteral("Select directory"));
+    ASSERT_NE(browse, nullptr);
+    EXPECT_FALSE(browse->isCheckable());
+    menu->close();
+    QApplication::processEvents();
+}
+
+TEST(SmartDirConditionRowTest, DimensionComboUsesNativeMenu)
+{
+    SmartDirConditionRow row(SmartDirEditorCondition::makeFileType());
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    QApplication::processEvents();
+    auto *combo = row.findChild<QComboBox *>(QStringLiteral("smartDirDimensionCombo"));
+    ASSERT_NE(combo, nullptr);
+    const QPoint local(10, 10);
+    QMouseEvent release(QEvent::MouseButtonRelease, local, combo->mapToGlobal(local),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(combo, &release);
+    QApplication::processEvents();
+    QApplication::processEvents();
+
+    auto *menu = row.findChild<QMenu *>(QStringLiteral("smartDirDimensionComboMenu"));
+    ASSERT_NE(menu, nullptr);
+    EXPECT_TRUE(menu->isVisible());
+    QAction *timeAction = findMenuAction(menu, QStringLiteral("Time"));
+    ASSERT_NE(timeAction, nullptr);
+    timeAction->trigger();
+    QApplication::processEvents();
+    EXPECT_EQ(row.condition().dimension, SmartDirEditorDimension::Time);
+    auto *rebuiltCombo = row.findChild<QComboBox *>(QStringLiteral("smartDirDimensionCombo"));
+    ASSERT_NE(rebuiltCombo, nullptr);
+    EXPECT_EQ(rebuiltCombo->currentText(), QStringLiteral("Time"));
+}
+
+TEST(SmartDirConditionRowTest, CalendarPopupKeepsLightPalette)
+{
+    SmartDirTimeCondition time;
+    time.field = SmartDirTimeField::Modified;
+    time.semantic = SmartDirTimeSemantic::Fixed;
+    time.start = QDateTime(QDate(2026, 12, 15), QTime(0, 0));
+    time.end = QDateTime(QDate(2026, 12, 15), QTime(23, 59));
+    SmartDirConditionRow row(SmartDirEditorCondition::makeTime(time));
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    QApplication::processEvents();
+
+    auto *edit = row.findChild<QDateEdit *>(QStringLiteral("smartDirStartDateEdit"));
+    ASSERT_NE(edit, nullptr);
+    auto *calendar = edit->calendarWidget();
+    ASSERT_NE(calendar, nullptr);
+    QWidget *popup = calendar->parentWidget();
+    ASSERT_NE(popup, nullptr);
+
+    EXPECT_EQ(calendar->palette().color(QPalette::Window),
+              edit->palette().color(QPalette::Window));
+    EXPECT_EQ(calendar->palette().color(QPalette::Base),
+              edit->palette().color(QPalette::Base));
+    EXPECT_EQ(popup->palette().color(QPalette::Window),
+              edit->palette().color(QPalette::Window));
+    EXPECT_NE(calendar->palette().color(QPalette::Window), QColor(Qt::black));
+
+    QPalette dark;
+    dark.setColor(QPalette::Window, Qt::black);
+    dark.setColor(QPalette::Base, Qt::black);
+    dark.setColor(QPalette::Text, Qt::white);
+    popup->setPalette(dark);
+    calendar->setPalette(dark);
+    popup->show();
+    QApplication::processEvents();
+    EXPECT_EQ(calendar->palette().color(QPalette::Window),
+              edit->palette().color(QPalette::Window));
+    EXPECT_EQ(popup->palette().color(QPalette::Window),
+              edit->palette().color(QPalette::Window));
+    popup->hide();
+}

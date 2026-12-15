@@ -43,6 +43,8 @@ public:
     static QStringList defaultOverrideDirs();
     static QStringList defaultDataDirs();
     static QStringList defaultLocationConfigPaths();
+    static QStringList defaultChatReceivePatterns();
+    static QList<QUrl> defaultChatReceiveDirs();
 
     static QString displayName(const SmartDirDefinition &definition);
     static QString displayDescription(const SmartDirDefinition &definition);

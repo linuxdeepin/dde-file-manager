@@ -152,7 +152,6 @@ void SmartDirectory::updateEntryToSideBar()
         };
 
         dpfSlotChannel->push("dfmplugin_sidebar", "slot_Item_Update", SmartDirHelper::homeRootUrl(), map);
-        SmartDirEventReceiver::restorePinnedEntries();
     });
 }
 
@@ -164,6 +163,16 @@ void SmartDirectory::followEvents()
                             SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleSearchRequest);
     dpfHookSequence->follow("dfmplugin_workspace", "hook_SendChangeCurrentUrl",
                             SmartDirEventReceiver::instance(), &SmartDirEventReceiver::redirectResultRootUrl);
+
+    dpfSignalDispatcher->subscribe("dfmplugin_smartdirectory", "signal_NewSmartDirRequested",
+                                   SmartDirEventReceiver::instance(),
+                                   &SmartDirEventReceiver::handleNewSmartDirRequested);
+    dpfSignalDispatcher->subscribe("dfmplugin_smartdirectory", "signal_EditSmartDirRequested",
+                                   SmartDirEventReceiver::instance(),
+                                   &SmartDirEventReceiver::handleEditSmartDirRequested);
+    dpfSignalDispatcher->subscribe(GlobalEventType::kChangeCurrentUrl,
+                                   SmartDirEventReceiver::instance(),
+                                   &SmartDirEventReceiver::handleWindowUrlChanged);
 }
 
 void SmartDirectory::bindWindows()

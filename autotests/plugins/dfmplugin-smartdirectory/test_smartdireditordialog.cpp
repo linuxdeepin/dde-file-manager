@@ -1,0 +1,432 @@
+// SPDX-FileCopyrightText: 2026 UnionTech Software Technology Co., Ltd.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "views/smartdireditordialog.h"
+
+#include "views/smartdirconditionrow.h"
+
+#include <DLabel>
+#include <DLineEdit>
+#include <QApplication>
+#include <QAbstractItemModel>
+#include <QCalendarWidget>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDateEdit>
+#include <QFrame>
+#include <QLabel>
+#include <QMenu>
+#include <QAction>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QSet>
+
+#include <gtest/gtest.h>
+
+DPSMARTDIR_USE_NAMESPACE
+DWIDGET_USE_NAMESPACE
+
+namespace {
+
+DLineEdit *editByObjectName(SmartDirEditorDialog &dialog, const char *name)
+{
+    return dialog.findChild<DLineEdit *>(QString::fromLatin1(name));
+}
+
+SmartDirEditorDialog *createDialog(quint64 winId = 0)
+{
+    auto *dialog = new SmartDirEditorDialog(
+            winId, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog->show();
+    QApplication::processEvents();
+    return dialog;
+}
+
+}   // namespace
+
+TEST(SmartDirEditorDialogTest, ParsesDescriptionAndAutoNames)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    EXPECT_LE(dialog.width(), 560);
+
+    DLineEdit *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    DLineEdit *name = editByObjectName(dialog, "smartDirNameEdit");
+    ASSERT_NE(description, nullptr);
+    ASSERT_NE(name, nullptr);
+
+    description->setText(QStringLiteral("近30天的发票PDF"));
+    dialog.parseDescriptionNow();
+    QApplication::processEvents();
+
+    const SmartDirEditorState state = dialog.currentState();
+    ASSERT_EQ(state.conditions.size(), 3);
+    EXPECT_EQ(state.conditions.at(0).dimension, SmartDirEditorDimension::Keyword);
+    EXPECT_EQ(state.conditions.at(1).dimension, SmartDirEditorDimension::FileType);
+    EXPECT_EQ(state.conditions.at(2).dimension, SmartDirEditorDimension::Time);
+    EXPECT_EQ(name->text(), QStringLiteral("近30天的发票PDF"));
+    EXPECT_EQ(dialog.findChildren<SmartDirConditionRow *>().size(), 3);
+
+    auto *conditionsScroll = dialog.findChild<QScrollArea *>(
+            QStringLiteral("SmartDirConditionsScroll"));
+    ASSERT_NE(conditionsScroll, nullptr);
+    const QList<SmartDirConditionRow *> rows =
+            dialog.findChildren<SmartDirConditionRow *>();
+    int rowsHeight = 0;
+    for (SmartDirConditionRow *row : rows)
+        rowsHeight += row->sizeHint().height();
+    if (rows.size() > 1)
+        rowsHeight += 8 * (rows.size() - 1);
+    EXPECT_GE(conditionsScroll->height(), rowsHeight);
+    EXPECT_FALSE(conditionsScroll->verticalScrollBar()->isVisible());
+
+    auto *saveButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirSaveButton"));
+    ASSERT_NE(saveButton, nullptr);
+    EXPECT_TRUE(saveButton->isEnabled());
+
+    auto *contentCheck = dialog.findChild<QCheckBox *>(QStringLiteral("smartDirTargetContent"));
+    auto *ocrCheck = dialog.findChild<QCheckBox *>(QStringLiteral("smartDirTargetOcr"));
+    ASSERT_NE(contentCheck, nullptr);
+    ASSERT_NE(ocrCheck, nullptr);
+    EXPECT_TRUE(contentCheck->isChecked());
+    EXPECT_FALSE(ocrCheck->isChecked());
+}
+
+TEST(SmartDirEditorDialogTest, WhitespaceDescriptionFallsBackToMultipleKeywords)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    DLineEdit *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    ASSERT_NE(description, nullptr);
+    description->setText(QStringLiteral("近 30 天的发票 PDF"));
+    dialog.parseDescriptionNow();
+
+    const SmartDirEditorState state = dialog.currentState();
+    ASSERT_EQ(state.conditions.size(), 1);
+    EXPECT_EQ(state.conditions.first().dimension, SmartDirEditorDimension::Keyword);
+    EXPECT_EQ(state.conditions.first().keywords,
+              (QStringList { QStringLiteral("近"), QStringLiteral("30"),
+                             QStringLiteral("天的发票"), QStringLiteral("PDF") }));
+}
+
+TEST(SmartDirEditorDialogTest, ManualNameIsProtectedUntilRestored)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    DLineEdit *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    DLineEdit *name = editByObjectName(dialog, "smartDirNameEdit");
+    ASSERT_NE(description, nullptr);
+    ASSERT_NE(name, nullptr);
+
+    description->setText(QStringLiteral("近 30 天的发票 PDF"));
+    dialog.parseDescriptionNow();
+    EXPECT_EQ(name->text(), QStringLiteral("近 30 天的发票 PDF"));
+
+    name->setText(QStringLiteral("My invoices"));
+    name->textEdited(QStringLiteral("My invoices"));
+    auto *restoreButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirRestoreName"));
+    ASSERT_NE(restoreButton, nullptr);
+    EXPECT_FALSE(restoreButton->isHidden());
+
+    description->setText(QStringLiteral("昨天的合同"));
+    dialog.parseDescriptionNow();
+    EXPECT_EQ(name->text(), QStringLiteral("My invoices"));
+
+    restoreButton->click();
+    EXPECT_EQ(name->text(), QStringLiteral("昨天的合同"));
+    EXPECT_TRUE(restoreButton->isHidden());
+}
+
+TEST(SmartDirEditorDialogTest, NameLengthValidationUsesStrictSaveButtonState)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    DLineEdit *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    DLineEdit *name = editByObjectName(dialog, "smartDirNameEdit");
+    auto *saveButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirSaveButton"));
+    ASSERT_NE(description, nullptr);
+    ASSERT_NE(name, nullptr);
+    ASSERT_NE(saveButton, nullptr);
+
+    EXPECT_FALSE(saveButton->isEnabled());
+
+    description->setText(QStringLiteral("发票"));
+    dialog.parseDescriptionNow();
+    EXPECT_TRUE(saveButton->isEnabled());
+
+    name->setText(QString(64, QLatin1Char('a')));
+    name->textEdited(name->text());
+    EXPECT_TRUE(saveButton->isEnabled());
+
+    name->setText(QString(65, QLatin1Char('a')));
+    name->textEdited(name->text());
+    EXPECT_FALSE(saveButton->isEnabled());
+}
+
+TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    auto *addButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirAddCondition"));
+    auto *scroll = dialog.findChild<QScrollArea *>(QStringLiteral("SmartDirConditionsScroll"));
+    ASSERT_NE(addButton, nullptr);
+    ASSERT_NE(scroll, nullptr);
+    EXPECT_FALSE(addButton->isHidden());
+
+    const auto openMenu = [&]() -> QMenu * {
+        addButton->click();
+        QApplication::processEvents();
+        return dialog.findChild<QMenu *>(QStringLiteral("smartDirAddConditionMenu"));
+    };
+    const auto addDimensionByMenu = [&](int actionIndex) {
+        QMenu *menu = openMenu();
+        ASSERT_NE(menu, nullptr);
+        ASSERT_GT(menu->actions().size(), actionIndex);
+        QAction *action = menu->actions().at(actionIndex);
+        ASSERT_TRUE(action->isEnabled());
+        action->trigger();
+        menu->close();
+        QApplication::processEvents();
+        QApplication::processEvents();
+    };
+
+    addDimensionByMenu(0);   // Keyword
+    EXPECT_EQ(dialog.findChildren<SmartDirConditionRow *>().size(), 1);
+
+    if (QMenu *menu = openMenu()) {
+        ASSERT_GE(menu->actions().size(), 5);
+        EXPECT_TRUE(menu->actions().at(0)->isChecked());
+        EXPECT_FALSE(menu->actions().at(0)->isEnabled());
+        menu->close();
+        QApplication::processEvents();
+    }
+
+    addDimensionByMenu(1);   // File type
+    addDimensionByMenu(2);   // Time (Modified)
+    addDimensionByMenu(3);   // Location
+
+    // 4 rows: the conditions area switches to the 168 px scroll viewport.
+    EXPECT_EQ(dialog.findChildren<SmartDirConditionRow *>().size(), 4);
+    EXPECT_EQ(scroll->height(), 168);
+
+    addDimensionByMenu(4);   // Size
+    EXPECT_EQ(dialog.findChildren<SmartDirConditionRow *>().size(), 5);
+    EXPECT_FALSE(addButton->isHidden());
+
+    // A second different time field can still be added; only the repeated
+    // field is disallowed.
+    QMenu *timeMenu = openMenu();
+    ASSERT_NE(timeMenu, nullptr);
+    ASSERT_GT(timeMenu->actions().size(), 2);
+    EXPECT_TRUE(timeMenu->actions().at(2)->isChecked());
+    EXPECT_TRUE(timeMenu->actions().at(2)->isEnabled());
+    timeMenu->actions().at(2)->trigger();
+    timeMenu->close();
+    QApplication::processEvents();
+    QApplication::processEvents();
+
+    const QList<SmartDirConditionRow *> rows = dialog.findChildren<SmartDirConditionRow *>();
+    ASSERT_EQ(rows.size(), 6);
+    QSet<int> timeFields;
+    int timeRows = 0;
+    for (SmartDirConditionRow *row : rows) {
+        if (row->dimension() == SmartDirEditorDimension::Time) {
+            ++timeRows;
+            timeFields.insert(static_cast<int>(row->condition().time.field));
+        }
+    }
+    EXPECT_EQ(timeRows, 2);
+    EXPECT_EQ(timeFields.size(), 2);
+    EXPECT_EQ(scroll->height(), 168);
+    EXPECT_TRUE(addButton->isHidden());
+    // Building the Time condition must not leak calendar palette/fill settings
+    // onto the dialog or the conditions scroll ancestors.
+    EXPECT_FALSE(dialog.autoFillBackground());
+    EXPECT_FALSE(scroll->autoFillBackground());
+    EXPECT_FALSE(scroll->viewport()->autoFillBackground());
+    auto *conditionsContainer = dialog.findChild<QWidget *>(
+            QStringLiteral("SmartDirConditionsContainer"));
+    ASSERT_NE(conditionsContainer, nullptr);
+    EXPECT_FALSE(conditionsContainer->autoFillBackground());
+    auto *dateEdit = dialog.findChild<QDateEdit *>(QStringLiteral("smartDirStartDateEdit"));
+    ASSERT_NE(dateEdit, nullptr);
+    EXPECT_EQ(dateEdit->palette().color(QPalette::Window),
+              dialog.palette().color(QPalette::Window));
+    EXPECT_EQ(dateEdit->palette().color(QPalette::Base),
+              dialog.palette().color(QPalette::Base));
+    QCalendarWidget *calendar = dateEdit->calendarWidget();
+    ASSERT_NE(calendar, nullptr);
+    EXPECT_EQ(calendar->palette().color(QPalette::Window),
+              dateEdit->palette().color(QPalette::Window));
+    EXPECT_GT(calendar->palette().color(QPalette::Window).alpha(), 0);
+
+    // In each time row, the field already used by the other row is disabled.
+    for (SmartDirConditionRow *row : rows) {
+        if (row->dimension() != SmartDirEditorDimension::Time)
+            continue;
+        auto *fieldCombo = row->findChild<QComboBox *>(QStringLiteral("smartDirTimeFieldCombo"));
+        ASSERT_NE(fieldCombo, nullptr);
+        const int own = static_cast<int>(row->condition().time.field);
+        for (int i = 0; i < fieldCombo->count(); ++i) {
+            const int field = fieldCombo->itemData(i).toInt();
+            const Qt::ItemFlags flags = fieldCombo->model()->flags(fieldCombo->model()->index(i, 0));
+            if (field == own)
+                EXPECT_TRUE(flags & Qt::ItemIsEnabled);
+            else
+                EXPECT_FALSE(flags & Qt::ItemIsEnabled);
+        }
+    }
+}
+
+TEST(SmartDirEditorDialogTest, DialogLayoutMatchesRequirements)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    for (int i = 0; i < 5; ++i)
+        QApplication::processEvents();
+
+    EXPECT_EQ(dialog.width(), 560);
+    auto *icon = dialog.findChild<QLabel *>(QStringLiteral("smartDirAppIcon"));
+    auto *title = dialog.findChild<QLabel *>(QStringLiteral("smartDirTitleLabel"));
+    auto *close = dialog.findChild<QWidget *>(QStringLiteral("smartDirCloseButton"));
+    auto *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    auto *name = editByObjectName(dialog, "smartDirNameEdit");
+    auto *cancel = dialog.findChild<QPushButton *>(QStringLiteral("smartDirCancelButton"));
+    auto *save = dialog.findChild<QPushButton *>(QStringLiteral("smartDirSaveButton"));
+    auto *addButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirAddCondition"));
+    ASSERT_NE(icon, nullptr);
+    ASSERT_NE(title, nullptr);
+    ASSERT_NE(close, nullptr);
+    ASSERT_NE(description, nullptr);
+    ASSERT_NE(name, nullptr);
+    ASSERT_NE(cancel, nullptr);
+    ASSERT_NE(save, nullptr);
+    ASSERT_NE(addButton, nullptr);
+
+    EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirDescriptionLabel")), nullptr);
+    EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirConditionsTitle")), nullptr);
+    EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirPreviewStatus")), nullptr);
+    EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirNameError")), nullptr);
+    EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirValidationLabel")), nullptr);
+    EXPECT_FALSE(icon->pixmap().isNull());
+    EXPECT_EQ(icon->mapTo(&dialog, QPoint(0, 0)), QPoint(10, 10));
+    EXPECT_EQ(icon->size(), QSize(20, 20));
+    EXPECT_EQ(close->mapTo(&dialog, QPoint(0, 0)), QPoint(520, 0));
+    EXPECT_EQ(close->size(), QSize(40, 40));
+    EXPECT_EQ(title->mapTo(&dialog, QPoint(0, 0)).x() + title->width() / 2,
+              dialog.width() / 2);
+
+    EXPECT_EQ(description->mapTo(&dialog, QPoint(0, 0)), QPoint(20, 115));
+    EXPECT_EQ(description->size(), QSize(520, 30));
+    EXPECT_EQ(name->size(), QSize(520, 30));
+    EXPECT_EQ(cancel->size(), QSize(257, 30));
+    EXPECT_EQ(save->size(), QSize(257, 30));
+    EXPECT_EQ(cancel->mapTo(&dialog, QPoint(0, 0)).x(), 20);
+    EXPECT_EQ(save->mapTo(&dialog, QPoint(0, 0)).x(), 283);
+    EXPECT_EQ(addButton->size(), QSize(520, 30));
+
+    // The preview status shares the classification row and fits in English.
+    auto *status = dialog.findChild<QLabel *>(QStringLiteral("smartDirPreviewStatus"));
+    ASSERT_NE(status, nullptr);
+    const QString preview = QStringLiteral("Found 678 files, previewing in the main window");
+    status->setText(preview);
+    status->show();
+    for (int i = 0; i < 3; ++i)
+        QApplication::processEvents();
+    EXPECT_GE(status->width(), status->fontMetrics().horizontalAdvance(preview));
+}
+
+TEST(SmartDirEditorDialogTest, ConditionsScrollViewportIsTransparent)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+    auto *scroll = dialog.findChild<QScrollArea *>(QStringLiteral("SmartDirConditionsScroll"));
+    ASSERT_NE(scroll, nullptr);
+    ASSERT_NE(scroll->viewport(), nullptr);
+    EXPECT_FALSE(scroll->viewport()->autoFillBackground());
+    EXPECT_FALSE(scroll->viewport()->testAttribute(Qt::WA_OpaquePaintEvent));
+    auto *container = dialog.findChild<QWidget *>(QStringLiteral("SmartDirConditionsContainer"));
+    ASSERT_NE(container, nullptr);
+    EXPECT_FALSE(container->autoFillBackground());
+    // The viewport keeps the normal theme palette (not transparent colors) so
+    // child widgets such as QDateEdit still inherit readable colors.
+    EXPECT_EQ(scroll->viewport()->palette().color(QPalette::Window),
+              dialog.palette().color(QPalette::Window));
+    EXPECT_EQ(scroll->viewport()->palette().color(QPalette::Base),
+              dialog.palette().color(QPalette::Base));
+}
+
+TEST(SmartDirEditorDialogTest, UnsupportedIntentShowsNoticeAndKeepsDraft)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    DLineEdit *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    ASSERT_NE(description, nullptr);
+
+    description->setText(QStringLiteral("昨天打开过的合同"));
+    dialog.parseDescriptionNow();
+
+    const SmartDirEditorState state = dialog.currentState();
+    ASSERT_EQ(state.conditions.size(), 1);
+    EXPECT_EQ(state.conditions.first().dimension, SmartDirEditorDimension::Keyword);
+    auto *notices = dialog.findChild<QLabel *>(QStringLiteral("smartDirPreviewNotices"));
+    ASSERT_NE(notices, nullptr);
+    EXPECT_FALSE(notices->isHidden());
+    EXPECT_TRUE(notices->text().contains(QStringLiteral("access time"), Qt::CaseInsensitive));
+}
+
+TEST(SmartDirEditorDialogTest, ExternalNavigationEndsDraftSilently)
+{
+    auto *dialog = createDialog();
+    EXPECT_FALSE(dialog->isFinished());
+    dialog->handleExternalNavigation(QUrl(QStringLiteral("file:///tmp")));
+    EXPECT_TRUE(dialog->isFinished());
+    delete dialog;
+}
+
+TEST(SmartDirEditorDialogTest, DialogCentersOverParentWindow)
+{
+    QWidget parent;
+    parent.resize(700, 600);
+    parent.move(40, 50);
+    parent.show();
+    QApplication::processEvents();
+
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), &parent);
+    dialog.show();
+    for (int i = 0; i < 10; ++i)
+        QApplication::processEvents();
+
+    const QPoint dialogCenter = dialog.mapToGlobal(dialog.rect().center());
+    const QPoint parentCenter = parent.mapToGlobal(parent.rect().center());
+    EXPECT_LE(qAbs(dialogCenter.x() - parentCenter.x()), 2);
+    EXPECT_LE(qAbs(dialogCenter.y() - parentCenter.y()), 2);
+}
+
+TEST(SmartDirEditorDialogTest, CloseButtonClosesOnFirstClick)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+    EXPECT_TRUE(dialog.isVisible());
+
+    dialog.close();
+    QApplication::processEvents();
+    EXPECT_TRUE(dialog.isFinished());
+    EXPECT_FALSE(dialog.isVisible());
+}

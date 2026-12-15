@@ -5,10 +5,12 @@
 #include "smartdireventreceiver.h"
 #include "common/smartdirhelper.h"
 #include "storage/smartdirstorage.h"
+#include "views/smartdireditordialog.h"
 #include "views/smartdirhomeview.h"
 
 #include <dfm-base/dfm_event_defines.h>
 #include <dfm-base/dfm_global_defines.h>
+#include <dfm-base/widgets/filemanagerwindow.h>
 #include <dfm-base/widgets/filemanagerwindowsmanager.h>
 
 #include <dfm-framework/dpf.h>
@@ -18,21 +20,6 @@
 DFMBASE_USE_NAMESPACE
 DFMGLOBAL_USE_NAMESPACE
 using namespace dfmplugin_smartdirectory;
-
-namespace {
-
-QVariantMap pinnedProperties(const SmartDirDefinition &definition)
-{
-    return {
-        { QStringLiteral("Property_Key_Group"), QStringLiteral("Group_Common") },
-        { QStringLiteral("Property_Key_DisplayName"), definition.name },
-        { QStringLiteral("Property_Key_Icon"), QVariant::fromValue(SmartDirHelper::icon()) },
-        { QStringLiteral("Property_Key_ReportName"), QStringLiteral("SmartDirectory") },
-        { QStringLiteral("Property_Key_VisiableControl"), QStringLiteral("hidden_me") }
-    };
-}
-
-}   // namespace
 
 SmartDirEventReceiver *SmartDirEventReceiver::instance()
 {
@@ -126,16 +113,51 @@ bool SmartDirEventReceiver::handleSearchRequest(quint64 winId, const QString &te
     return true;
 }
 
-void SmartDirEventReceiver::restorePinnedEntries()
+void SmartDirEventReceiver::handleNewSmartDirRequested(quint64 winId)
 {
-    SmartDirStorage *storage = SmartDirStorage::instance();
-    const SmartDirDisplayState &display = storage->displayState();
-    for (const QString &id : display.pinnedIds) {
-        const SmartDirDefinition *definition = storage->definition(id);
-        if (!definition || definition->kind != SmartDirKind::User)
-            continue;
+    openEditor(winId, static_cast<int>(SmartDirEditorDialog::Mode::Create), QString());
+}
 
-        dpfSlotChannel->push("dfmplugin_sidebar", "slot_Item_Add",
-                             SmartDirHelper::resultUrl(id), pinnedProperties(*definition));
+void SmartDirEventReceiver::handleEditSmartDirRequested(quint64 winId, const QString &ruleId)
+{
+    if (ruleId.isEmpty())
+        return;
+    const SmartDirDefinition *definition = SmartDirStorage::instance()->definition(ruleId);
+    if (!definition || definition->kind != SmartDirKind::User)
+        return;
+    openEditor(winId, static_cast<int>(SmartDirEditorDialog::Mode::Edit), ruleId);
+}
+
+void SmartDirEventReceiver::openEditor(quint64 winId, int mode, const QString &ruleId)
+{
+    const auto existing = editorDialogs.constFind(winId);
+    if (existing != editorDialogs.constEnd() && existing.value()) {
+        existing.value()->raise();
+        existing.value()->activateWindow();
+        return;
     }
+
+    auto *window = FMWindowsIns.findWindowById(winId);
+    auto *dialog = new SmartDirEditorDialog(
+            winId,
+            mode == static_cast<int>(SmartDirEditorDialog::Mode::Edit)
+                    ? SmartDirEditorDialog::Mode::Edit
+                    : SmartDirEditorDialog::Mode::Create,
+            ruleId,
+            window ? static_cast<QWidget *>(window) : nullptr);
+    editorDialogs.insert(winId, dialog);
+    connect(dialog, &SmartDirEditorDialog::closed, this, [this, winId, dialog]() {
+        if (editorDialogs.value(winId) == dialog)
+            editorDialogs.remove(winId);
+        dialog->deleteLater();
+    });
+    dialog->show();
+}
+
+void SmartDirEventReceiver::handleWindowUrlChanged(quint64 winId, const QUrl &url)
+{
+    const auto it = editorDialogs.constFind(winId);
+    if (it == editorDialogs.constEnd() || !it.value())
+        return;
+    it.value()->handleExternalNavigation(url);
 }

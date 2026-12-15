@@ -115,7 +115,7 @@ TEST(SmartDirExclusionsTest, CorruptFileBackedUp)
               errorCode(SmartDirError::NoError));
 }
 
-TEST(SmartDirExclusionsTest, DeleteRuleCleansExclusionAndPinned)
+TEST(SmartDirExclusionsTest, DeleteRuleCleansExclusion)
 {
     TestEnv env;
     SmartDirStorage storage(env.paths, env.config);
@@ -126,18 +126,14 @@ TEST(SmartDirExclusionsTest, DeleteRuleCleansExclusionAndPinned)
     ASSERT_EQ(errorCode(storage.addExclusion(QStringLiteral("sd-one"),
                                              env.dir.path() + QStringLiteral("/a.pdf"), &detail)),
               errorCode(SmartDirError::NoError));
-    ASSERT_EQ(errorCode(storage.setPinned(QStringLiteral("sd-one"), true, &detail)),
-              errorCode(SmartDirError::NoError));
 
     ASSERT_EQ(errorCode(storage.deleteDefinition(QStringLiteral("sd-one"), &detail)),
               errorCode(SmartDirError::NoError)) << detail.toStdString();
 
     EXPECT_FALSE(QFileInfo::exists(exclusionFile(env, QStringLiteral("sd-one"))));
     EXPECT_FALSE(storage.containsDefinition(QStringLiteral("sd-one")));
-    EXPECT_TRUE(storage.displayState().pinnedIds.isEmpty());
 
     SmartDirStorage reloaded(env.paths, env.config);
     reloaded.reload();
-    EXPECT_TRUE(reloaded.displayState().pinnedIds.isEmpty());
     EXPECT_FALSE(reloaded.containsDefinition(QStringLiteral("sd-one")));
 }

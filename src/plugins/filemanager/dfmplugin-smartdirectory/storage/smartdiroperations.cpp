@@ -88,11 +88,6 @@ const SmartDirDisplayState &SmartDirOperations::displayState()
     return storage()->displayState();
 }
 
-SmartDirError SmartDirOperations::setPinned(const QString &id, bool pinned, QString *detail)
-{
-    return storage()->setPinned(id, pinned, detail);
-}
-
 SmartDirError SmartDirOperations::setPresetHidden(const QString &id, bool hidden, QString *detail)
 {
     return storage()->setPresetHidden(id, hidden, detail);

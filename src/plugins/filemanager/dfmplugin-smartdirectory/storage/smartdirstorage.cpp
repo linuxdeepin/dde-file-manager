@@ -286,20 +286,13 @@ void SmartDirStorage::loadDisplayState()
         return;
     }
 
-    QStringList pinned;
     QStringList hidden;
-    if (object.contains(QStringLiteral("pinnedIds"))
-        && !readStringArray(object.value(QStringLiteral("pinnedIds")), &pinned)) {
-        markCorrupt(QStringLiteral("pinnedIds"));
-        return;
-    }
     if (object.contains(QStringLiteral("hiddenPresetIds"))
         && !readStringArray(object.value(QStringLiteral("hiddenPresetIds")), &hidden)) {
         markCorrupt(QStringLiteral("hiddenPresetIds"));
         return;
     }
 
-    display.pinnedIds = cleanedPinnedIds(pinned, users);
     display.hiddenPresetIds = cleanedHiddenPresetIds(hidden, presets);
 }
 
@@ -620,18 +613,6 @@ SmartDirError SmartDirStorage::deleteDefinition(const QString &id, QString *deta
     loadedExclusions.remove(id);
     exclusionBackupFailed.remove(id);
 
-    SmartDirDisplayState nextDisplay = display;
-    if (nextDisplay.pinnedIds.removeAll(id) > 0) {
-        QString ignored;
-        const SmartDirError error = persistDisplayState(nextDisplay, &ignored);
-        // The rule file is already gone, so keep the in-memory view consistent
-        // even if the best-effort display-state write fails; a later load will
-        // clean the stale pinned id.
-        display = nextDisplay;
-        if (error != SmartDirError::NoError)
-            fmWarning() << "Failed to remove deleted smart directory from pinned list:" << id;
-    }
-
     return SmartDirError::NoError;
 }
 
@@ -679,15 +660,6 @@ SmartDirError SmartDirStorage::deleteRuleFile(const QString &filePath, QString *
         exclusionCache.remove(id);
         loadedExclusions.remove(id);
         exclusionBackupFailed.remove(id);
-
-        SmartDirDisplayState nextDisplay = display;
-        if (nextDisplay.pinnedIds.removeAll(id) > 0) {
-            QString ignored;
-            const SmartDirError error = persistDisplayState(nextDisplay, &ignored);
-            display = nextDisplay;
-            if (error != SmartDirError::NoError)
-                fmWarning() << "Failed to remove deleted smart directory from pinned list:" << id;
-        }
     }
 
     return SmartDirError::NoError;
@@ -697,43 +669,6 @@ const SmartDirDisplayState &SmartDirStorage::displayState()
 {
     ensureLoaded();
     return display;
-}
-
-SmartDirError SmartDirStorage::setPinned(const QString &id, bool pinned, QString *detail)
-{
-    ensureLoaded();
-
-    if (displayStateBackupFailed) {
-        if (detail)
-            *detail = QStringLiteral("display state backup failed");
-        return SmartDirError::BackupFailed;
-    }
-
-    SmartDirDisplayState next = display;
-    if (pinned) {
-        const SmartDirDefinition *definition = this->definition(id);
-        if (!definition) {
-            if (detail)
-                *detail = QStringLiteral("rule not found");
-            return SmartDirError::NotFound;
-        }
-        if (definition->kind != SmartDirKind::User) {
-            if (detail)
-                *detail = QStringLiteral("only user rules can be pinned");
-            return SmartDirError::InvalidField;
-        }
-        if (next.pinnedIds.contains(id))
-            return SmartDirError::NoError;
-        next.pinnedIds.append(id);
-    } else {
-        if (next.pinnedIds.removeAll(id) == 0)
-            return SmartDirError::NoError;
-    }
-
-    const SmartDirError error = persistDisplayState(next, detail);
-    if (error == SmartDirError::NoError)
-        display = next;
-    return error;
 }
 
 SmartDirError SmartDirStorage::setPresetHidden(const QString &id, bool hidden, QString *detail)
@@ -972,17 +907,12 @@ SmartDirError SmartDirStorage::persistDisplayState(const SmartDirDisplayState &s
         return SmartDirError::BackupFailed;
     }
 
-    QJsonArray pinned;
-    for (const QString &id : state.pinnedIds)
-        pinned.append(id);
-
     QJsonArray hidden;
     for (const QString &id : state.hiddenPresetIds)
         hidden.append(id);
 
     QJsonObject object;
     object.insert(QStringLiteral("schemaVersion"), kSmartDirSchemaVersion);
-    object.insert(QStringLiteral("pinnedIds"), pinned);
     object.insert(QStringLiteral("hiddenPresetIds"), hidden);
 
     ensureDir(storagePaths.configRoot);
@@ -1079,21 +1009,6 @@ void SmartDirStorage::removeUserCache(const QString &id)
             return;
         }
     }
-}
-
-QStringList SmartDirStorage::cleanedPinnedIds(const QStringList &ids,
-                                              const QList<SmartDirDefinition> &users)
-{
-    QSet<QString> valid;
-    for (const SmartDirDefinition &definition : users)
-        valid.insert(definition.id);
-
-    QStringList result;
-    for (const QString &id : ids) {
-        if (valid.contains(id) && !result.contains(id))
-            result.append(id);
-    }
-    return result;
 }
 
 QStringList SmartDirStorage::cleanedHiddenPresetIds(const QStringList &ids,

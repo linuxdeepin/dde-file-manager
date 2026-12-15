@@ -1,0 +1,1559 @@
+// SPDX-FileCopyrightText: 2026 UnionTech Software Technology Co., Ltd.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "smartdireditordialog.h"
+
+#include "common/smartdirhelper.h"
+#include "config/smartdirconfig.h"
+#include "query/smartdirpreviewregistry.h"
+#include "query/smartdirquerycoordinator.h"
+#include "storage/smartdiroperations.h"
+#include "storage/smartdirstorage.h"
+#include "views/smartdirconditionrow.h"
+
+#include <dfm-base/dfm_event_defines.h>
+#include <dfm-base/dfm_global_defines.h>
+#include <dfm-base/utils/private/ddeshellwindow_p.h>
+#include <dfm-base/utils/windowutils.h>
+#include <dfm-base/widgets/filemanagerwindow.h>
+#include <dfm-base/widgets/filemanagerwindowsmanager.h>
+
+#include <dfm-framework/dpf.h>
+
+#include <DComboBox>
+#include <DDialog>
+#include <DDialogCloseButton>
+#include <DLabel>
+#include <DLineEdit>
+#include <DPushButton>
+#include <DSuggestButton>
+
+#include <QCheckBox>
+#include <QCloseEvent>
+#include <QDateTime>
+#include <QDir>
+#include <QFrame>
+#include <QGuiApplication>
+#include <QAbstractButton>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QMenu>
+#include <QPaintEvent>
+#include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
+#include <QShowEvent>
+#include <QSignalBlocker>
+#include <QTimer>
+#include <QUuid>
+#include <QVBoxLayout>
+#include <QWindow>
+
+DFMBASE_USE_NAMESPACE
+DFMGLOBAL_USE_NAMESPACE
+DPSMARTDIR_USE_NAMESPACE
+DWIDGET_USE_NAMESPACE
+
+namespace {
+
+QString friendlyQueryError(const QString &error)
+{
+    if (error == QLatin1String("no-valid-roots"))
+        return QCoreApplication::translate("SmartDirEditorDialog", "No valid location");
+    if (error == QLatin1String("no-available-target")
+        || error == QLatin1String("all-targets-failed")) {
+        return QCoreApplication::translate("SmartDirEditorDialog", "Search targets are unavailable");
+    }
+    if (error == QLatin1String("duplicate-time-field")) {
+        return QCoreApplication::translate("SmartDirEditorDialog", "Duplicate time field");
+    }
+    if (error.isEmpty())
+        return QCoreApplication::translate("SmartDirEditorDialog", "Search failed");
+    return error;
+}
+
+void makeWidgetTransparent(QWidget *widget)
+{
+    if (!widget)
+        return;
+    widget->setAutoFillBackground(false);
+}
+
+// The conditions scroller must not paint any surface of its own: the dialog
+// background is provided by DDialog's translucent window chrome.
+class TransparentScrollViewport final : public QWidget
+{
+public:
+    using QWidget::QWidget;
+
+protected:
+    void paintEvent(QPaintEvent *) override {}
+};
+
+class TransparentScrollArea final : public QScrollArea
+{
+public:
+    explicit TransparentScrollArea(QWidget *parent = nullptr)
+        : QScrollArea(parent)
+    {
+        setFrameShape(QFrame::NoFrame);
+        setAutoFillBackground(false);
+        auto *transparentViewport = new TransparentScrollViewport(this);
+        transparentViewport->setObjectName(QStringLiteral("SmartDirConditionsViewport"));
+        transparentViewport->setAutoFillBackground(false);
+        setViewport(transparentViewport);
+        syncViewportPalette();
+    }
+
+protected:
+    void changeEvent(QEvent *event) override
+    {
+        QScrollArea::changeEvent(event);
+        if (event->type() == QEvent::PaletteChange)
+            syncViewportPalette();
+    }
+
+private:
+    void syncViewportPalette()
+    {
+        QWidget *viewportWidget = viewport();
+        if (!viewportWidget)
+            return;
+        // Keep the viewport palette identical to the scroll area so child
+        // widgets (date edits, line edits...) inherit the normal theme colors.
+        // The viewport itself stays transparent by skipping background painting
+        // (empty paintEvent + autoFillBackground disabled), not by making its
+        // palette colors transparent.
+        const QPalette viewportPalette = palette();
+        if (viewportWidget->palette() != viewportPalette)
+            viewportWidget->setPalette(viewportPalette);
+    }
+};
+
+QWidget *makeVerticalSpacer(QWidget *parent, int height)
+{
+    auto *spacer = new QWidget(parent);
+    spacer->setObjectName(QStringLiteral("SmartDirSpacer"));
+    spacer->setFixedHeight(height);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    makeWidgetTransparent(spacer);
+    return spacer;
+}
+
+}   // namespace
+
+SmartDirEditorDialog::SmartDirEditorDialog(quint64 winId,
+                                           Mode mode,
+                                           const QString &ruleId,
+                                           QWidget *parent)
+    : DDialog(parent)
+    , editorMode(mode)
+    , windowId(winId)
+    , editingRuleId(ruleId)
+{
+    setModal(false);
+    setWindowModality(Qt::NonModal);
+    setOnButtonClickedClose(false);
+    setCloseButtonVisible(false);
+    setWindowTitle(editorMode == Mode::Edit ? tr("Edit smart directory")
+                                            : tr("New smart directory"));
+    hideSystemTitlebar();
+
+    entry = windowId != 0 ? windowCurrentUrl() : QUrl();
+    if (!entry.isValid())
+        entry = SmartDirHelper::homeRootUrl();
+
+    previewId = QStringLiteral("preview-")
+            + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    currentPreviewUrl = SmartDirHelper::previewUrl(previewId);
+
+    const int debounceMs = SmartDirConfig::instance()->previewDebounceMs();
+    parseTimer = new QTimer(this);
+    parseTimer->setSingleShot(true);
+    parseTimer->setInterval(debounceMs);
+    connect(parseTimer, &QTimer::timeout, this, &SmartDirEditorDialog::applyParsedDescription);
+
+    previewTimer = new QTimer(this);
+    previewTimer->setSingleShot(true);
+    previewTimer->setInterval(debounceMs);
+    connect(previewTimer, &QTimer::timeout, this, &SmartDirEditorDialog::applyPreviewNow);
+
+    buildUi();
+
+    if (editorMode == Mode::Edit) {
+        const SmartDirDefinition *definition =
+                SmartDirStorage::instance()->definition(editingRuleId);
+        if (definition && definition->kind == SmartDirKind::User) {
+            originalDefinition = *definition;
+            expectedRevision = definition->revision;
+            nameManuallyEdited = true;   // existing name is protected while editing
+            nameFollowsDescription = definition->nameFollowsDescription;
+            populateState(SmartDirEditorModel::fromDefinition(*definition));
+        } else {
+            populateState(SmartDirEditorState());
+        }
+    } else {
+        nameManuallyEdited = false;
+        nameFollowsDescription = true;
+        SmartDirEditorState initial;
+        initial.name = SmartDirEditorModel::autoName(QString(), {});
+        initial.targets = SmartDirEditorModel::defaultTargets();
+        populateState(initial);
+    }
+
+    connect(SmartDirQueryCoordinator::instance(), &SmartDirQueryCoordinator::stateChanged,
+            this, [this](const SmartDirQueryState &state) {
+                if (previewActive && state.url == currentPreviewUrl)
+                    onPreviewState(state);
+            });
+}
+
+SmartDirEditorDialog::~SmartDirEditorDialog()
+{
+    if (parseTimer)
+        parseTimer->stop();
+    if (previewTimer)
+        previewTimer->stop();
+    cleanupPreview();
+}
+
+void SmartDirEditorDialog::buildUi()
+{
+    QRect available;
+    if (QScreen *currentScreen = screen())
+        available = currentScreen->availableGeometry();
+    else if (QGuiApplication::primaryScreen())
+        available = QGuiApplication::primaryScreen()->availableGeometry();
+    if (!available.isValid())
+        available = QRect(0, 0, 1280, 800);
+
+    dialogWidth = qMin(560, qMax(360, available.width() - 24));
+    const int contentWidth = dialogWidth - 40;
+    setFixedWidth(dialogWidth);
+    setContentLayoutContentsMargins(QMargins(0, 0, 0, 0));
+
+    contentWidget = new QWidget(this);
+    contentWidget->setObjectName(QStringLiteral("SmartDirEditorContent"));
+    makeWidgetTransparent(contentWidget);
+    contentWidget->setFixedWidth(dialogWidth);
+    auto *rootLayout = new QVBoxLayout(contentWidget);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+
+    // Header: app icon at the top-left, centered title, close button top-right.
+    // The dialog chrome (translucent background, rounded corners) is drawn by
+    // DTK/DDialog; only the static layout is built here.
+    headerWidget = new QWidget(contentWidget);
+    headerWidget->setObjectName(QStringLiteral("SmartDirEditorHeader"));
+    makeWidgetTransparent(headerWidget);
+    headerWidget->setFixedSize(dialogWidth, 87);
+
+    appIconLabel = new QLabel(headerWidget);
+    appIconLabel->setObjectName(QStringLiteral("smartDirAppIcon"));
+    appIconLabel->setFixedSize(20, 20);
+    appIconLabel->move(10, 10);
+    QIcon appIcon = QIcon::fromTheme(QStringLiteral("dde-file-manager"));
+    if (appIcon.isNull())
+        appIcon = QIcon::fromTheme(QStringLiteral("system-file-manager"));
+    if (appIcon.isNull())
+        appIcon = QIcon(QStringLiteral(":/images/images/dde-file-manager.svg"));
+    if (appIcon.isNull())
+        appIcon = QIcon(QStringLiteral(":/images/images/dde-file-manager.png"));
+    if (!appIcon.isNull())
+        appIconLabel->setPixmap(appIcon.pixmap(QSize(20, 20)));
+    appIconLabel->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+
+    auto *title = new DLabel(editorMode == Mode::Edit ? tr("Edit smart directory")
+                                                      : tr("New smart directory"),
+                             headerWidget);
+    title->setForegroundRole(DPalette::TextTitle);
+    titleLabel = title;
+    titleLabel->setObjectName(QStringLiteral("smartDirTitleLabel"));
+    titleLabel->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
+    titleLabel->setGeometry(20, 44, contentWidth, 26);
+    titleLabel->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+
+    dialogCloseButton = new DDialogCloseButton(headerWidget);
+    dialogCloseButton->setObjectName(QStringLiteral("smartDirCloseButton"));
+    dialogCloseButton->setFixedSize(40, 40);
+    dialogCloseButton->move(dialogWidth - 40, 0);
+    dialogCloseButton->setToolTip(tr("Close"));
+    connect(dialogCloseButton, &QAbstractButton::clicked, this,
+            &SmartDirEditorDialog::attemptClose);
+
+    rootLayout->addWidget(headerWidget);
+
+    bodyWidget = new QWidget(contentWidget);
+    bodyWidget->setObjectName(QStringLiteral("SmartDirEditorBody"));
+    makeWidgetTransparent(bodyWidget);
+    bodyLayout = new QVBoxLayout(bodyWidget);
+    bodyLayout->setContentsMargins(20, 0, 20, 6);
+    bodyLayout->setSpacing(0);
+    rootLayout->addWidget(bodyWidget);
+
+    descriptionSection = new QWidget(bodyWidget);
+    descriptionSection->setObjectName(QStringLiteral("SmartDirDescriptionSection"));
+    descriptionSection->setFixedWidth(contentWidth);
+    descriptionSection->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    makeWidgetTransparent(descriptionSection);
+    auto *descriptionLayout = new QVBoxLayout(descriptionSection);
+    descriptionLayout->setContentsMargins(0, 0, 0, 0);
+    descriptionLayout->setSpacing(0);
+
+    auto *descriptionLabel = new DLabel(tr("Describe the file collection"),
+                                        descriptionSection);
+    descriptionLabel->setForegroundRole(DPalette::TextTitle);
+    descriptionLabel->setObjectName(QStringLiteral("smartDirDescriptionLabel"));
+    descriptionLayout->addWidget(descriptionLabel);
+    descriptionLayout->addSpacing(10);
+
+    descriptionEdit = new DLineEdit(descriptionSection);
+    descriptionEdit->setObjectName(QStringLiteral("smartDirDescriptionEdit"));
+    descriptionEdit->setFixedHeight(30);
+    descriptionEdit->setClearButtonEnabled(true);
+    descriptionEdit->setPlaceholderText(
+            tr("For example: invoice PDFs modified in the last 30 days"));
+    connect(descriptionEdit, &DLineEdit::textEdited, this,
+            [this](const QString &) { onDescriptionEdited(); });
+    descriptionLayout->addWidget(descriptionEdit);
+    bodyLayout->addWidget(descriptionSection);
+
+    spacerAfterDescription = makeVerticalSpacer(bodyWidget, 20);
+    bodyLayout->addWidget(spacerAfterDescription);
+
+    classificationRow = new QWidget(bodyWidget);
+    classificationRow->setObjectName(QStringLiteral("SmartDirClassificationHeader"));
+    classificationRow->setFixedWidth(contentWidth);
+    classificationRow->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    makeWidgetTransparent(classificationRow);
+    auto *classificationLayout = new QHBoxLayout(classificationRow);
+    classificationLayout->setContentsMargins(0, 0, 0, 0);
+    classificationLayout->setSpacing(8);
+
+    auto *conditionsTitle = new DLabel(tr("Classification conditions"),
+                                       classificationRow);
+    conditionsTitle->setForegroundRole(DPalette::TextTitle);
+    conditionsTitleLabel = conditionsTitle;
+    conditionsTitleLabel->setObjectName(QStringLiteral("smartDirConditionsTitle"));
+    conditionsTitleLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    classificationLayout->addWidget(conditionsTitleLabel);
+
+    auto *previewStatus = new DLabel(classificationRow);
+    previewStatus->setForegroundRole(DPalette::TextTips);
+    previewStatusLabel = previewStatus;
+    previewStatusLabel->setObjectName(QStringLiteral("smartDirPreviewStatus"));
+    previewStatusLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    previewStatusLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    previewStatusLabel->setMinimumWidth(0);
+    previewStatusLabel->setWordWrap(false);
+    previewStatusLabel->hide();
+    classificationLayout->addWidget(previewStatusLabel, 1);
+
+    bodyLayout->addWidget(classificationRow);
+
+    spacerAfterClassification = makeVerticalSpacer(bodyWidget, 10);
+    bodyLayout->addWidget(spacerAfterClassification);
+
+    conditionsScroll = new TransparentScrollArea(bodyWidget);
+    conditionsScroll->setObjectName(QStringLiteral("SmartDirConditionsScroll"));
+    conditionsScroll->setWidgetResizable(true);
+    conditionsScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    conditionsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    conditionsScroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    makeWidgetTransparent(conditionsScroll);
+
+    conditionsContainer = new QWidget(conditionsScroll);
+    conditionsContainer->setObjectName(QStringLiteral("SmartDirConditionsContainer"));
+    makeWidgetTransparent(conditionsContainer);
+    conditionsLayout = new QVBoxLayout(conditionsContainer);
+    conditionsLayout->setContentsMargins(0, 0, 0, 0);
+    conditionsLayout->setSpacing(0);
+    conditionsLayout->setAlignment(Qt::AlignTop);
+    conditionsScroll->setWidget(conditionsContainer);
+    makeWidgetTransparent(conditionsContainer);
+    makeWidgetTransparent(conditionsScroll->viewport());
+    bodyLayout->addWidget(conditionsScroll);
+
+    spacerAfterConditions = makeVerticalSpacer(bodyWidget, 8);
+    spacerAfterConditions->hide();
+    bodyLayout->addWidget(spacerAfterConditions);
+
+    addConditionButton = new DPushButton(QStringLiteral("+ ") + tr("Add condition"), bodyWidget);
+    addConditionButton->setObjectName(QStringLiteral("smartDirAddCondition"));
+    addConditionButton->setFixedWidth(contentWidth);
+    addConditionButton->setFixedHeight(30);
+    addConditionButton->setCursor(Qt::PointingHandCursor);
+    connect(addConditionButton, &QPushButton::clicked, this,
+            &SmartDirEditorDialog::openAddConditionMenu);
+    bodyLayout->addWidget(addConditionButton, 0, Qt::AlignLeft);
+
+    noticesContainer = new QWidget(bodyWidget);
+    noticesContainer->setObjectName(QStringLiteral("SmartDirNoticesContainer"));
+    noticesContainer->setFixedWidth(contentWidth);
+    noticesContainer->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    makeWidgetTransparent(noticesContainer);
+    auto *noticesLayout = new QVBoxLayout(noticesContainer);
+    noticesLayout->setContentsMargins(0, 6, 0, 0);
+    noticesLayout->setSpacing(0);
+    auto *notices = new DLabel(noticesContainer);
+    notices->setForegroundRole(DPalette::TextTips);
+    noticesLabel = notices;
+    noticesLabel->setObjectName(QStringLiteral("smartDirPreviewNotices"));
+    noticesLabel->setWordWrap(true);
+    noticesLayout->addWidget(noticesLabel);
+    noticesContainer->hide();
+    bodyLayout->addWidget(noticesContainer);
+
+    spacerBeforeName = makeVerticalSpacer(bodyWidget, 20);
+    bodyLayout->addWidget(spacerBeforeName);
+
+    nameSection = new QWidget(bodyWidget);
+    nameSection->setObjectName(QStringLiteral("SmartDirNameSection"));
+    nameSection->setFixedWidth(contentWidth);
+    nameSection->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    makeWidgetTransparent(nameSection);
+    auto *nameSectionLayout = new QVBoxLayout(nameSection);
+    nameSectionLayout->setContentsMargins(0, 0, 0, 0);
+    nameSectionLayout->setSpacing(0);
+
+    auto *nameHeader = new QHBoxLayout;
+    nameHeader->setContentsMargins(0, 0, 0, 0);
+    nameHeader->setSpacing(8);
+    auto *nameLabel = new DLabel(tr("Name"), nameSection);
+    nameLabel->setForegroundRole(DPalette::TextTitle);
+    nameLabel->setObjectName(QStringLiteral("smartDirNameLabel"));
+    nameHeader->addWidget(nameLabel);
+    nameHeader->addStretch(1);
+    restoreNameButton = new QPushButton(tr("Restore auto name"), nameSection);
+    restoreNameButton->setObjectName(QStringLiteral("smartDirRestoreName"));
+    restoreNameButton->setFlat(true);
+    restoreNameButton->setCursor(Qt::PointingHandCursor);
+    restoreNameButton->hide();
+    connect(restoreNameButton, &QPushButton::clicked, this,
+            &SmartDirEditorDialog::restoreAutoName);
+    nameHeader->addWidget(restoreNameButton);
+    nameSectionLayout->addLayout(nameHeader);
+    nameSectionLayout->addSpacing(10);
+
+    nameEdit = new DLineEdit(nameSection);
+    nameEdit->setObjectName(QStringLiteral("smartDirNameEdit"));
+    nameEdit->setFixedHeight(30);
+    nameEdit->setClearButtonEnabled(true);
+    connect(nameEdit, &DLineEdit::textEdited, this, [this](const QString &) { onNameEdited(); });
+    nameSectionLayout->addWidget(nameEdit);
+
+    auto *nameError = new DLabel(nameSection);
+    nameError->setForegroundRole(DPalette::TextWarning);
+    nameErrorLabel = nameError;
+    nameErrorLabel->setObjectName(QStringLiteral("smartDirNameError"));
+    nameErrorLabel->setWordWrap(true);
+    nameErrorLabel->hide();
+    nameSectionLayout->addWidget(nameErrorLabel);
+    bodyLayout->addWidget(nameSection);
+
+    validationContainer = new QWidget(bodyWidget);
+    validationContainer->setObjectName(QStringLiteral("SmartDirValidationContainer"));
+    validationContainer->setFixedWidth(contentWidth);
+    validationContainer->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    makeWidgetTransparent(validationContainer);
+    auto *validationLayout = new QVBoxLayout(validationContainer);
+    validationLayout->setContentsMargins(0, 6, 0, 0);
+    validationLayout->setSpacing(0);
+    auto *validation = new DLabel(validationContainer);
+    validation->setForegroundRole(DPalette::TextWarning);
+    validationLabel = validation;
+    validationLabel->setObjectName(QStringLiteral("smartDirValidationLabel"));
+    validationLabel->setWordWrap(true);
+    validationLayout->addWidget(validationLabel);
+    validationContainer->hide();
+    bodyLayout->addWidget(validationContainer);
+
+    spacerBeforeButtons = makeVerticalSpacer(bodyWidget, 10);
+    bodyLayout->addWidget(spacerBeforeButtons);
+
+    buttonsRow = new QWidget(bodyWidget);
+    buttonsRow->setObjectName(QStringLiteral("SmartDirButtonsRow"));
+    buttonsRow->setFixedWidth(contentWidth);
+    buttonsRow->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    makeWidgetTransparent(buttonsRow);
+    auto *buttonsLayout = new QHBoxLayout(buttonsRow);
+    buttonsLayout->setContentsMargins(0, 0, 0, 0);
+    buttonsLayout->setSpacing(6);
+    cancelButton = new DPushButton(tr("Cancel"), buttonsRow);
+    cancelButton->setObjectName(QStringLiteral("smartDirCancelButton"));
+    cancelButton->setFixedHeight(30);
+    cancelButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    connect(cancelButton, &QPushButton::clicked, this, &SmartDirEditorDialog::attemptClose);
+    buttonsLayout->addWidget(cancelButton, 1);
+
+    saveButton = new DSuggestButton(tr("Save"), buttonsRow);
+    saveButton->setObjectName(QStringLiteral("smartDirSaveButton"));
+    saveButton->setFixedHeight(30);
+    saveButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    saveButton->setDefault(true);
+    connect(saveButton, &QPushButton::clicked, this, [this]() {
+        if (finished)
+            return;
+        commitPendingInputs();
+        if (editorMode == Mode::Create && !nameManuallyEdited) {
+            updateAutoName();
+            updateNameUi();
+        }
+        SmartDirEditorState state = currentState();
+        QString error;
+        if (!SmartDirEditorModel::validateState(state,
+                                                SmartDirConfig::instance()->maxDescriptionLength(),
+                                                &error)) {
+            saveError = error;
+            updateValidation();
+            return;
+        }
+
+        bool ok = false;
+        SmartDirEditorBuildOptions options;
+        options.id = editorMode == Mode::Edit
+                ? editingRuleId
+                : SmartDirEditorModel::generateRuleId();
+        options.revision = editorMode == Mode::Edit ? expectedRevision : 1;
+        options.createdAt = editorMode == Mode::Edit && originalDefinition.createdAt.isValid()
+                ? originalDefinition.createdAt
+                : QDateTime::currentDateTimeUtc();
+        options.updatedAt = QDateTime::currentDateTimeUtc();
+        options.nameFollowsDescription = nameFollowsDescription;
+        const SmartDirDefinition definition = SmartDirEditorModel::buildDefinition(
+                state, options, nullptr, &ok);
+        if (!ok) {
+            saveError = tr("Unable to build the smart directory rule.");
+            updateValidation();
+            return;
+        }
+
+        QString detail;
+        const SmartDirError result = SmartDirOperations::instance()->save(
+                definition, editorMode == Mode::Edit ? expectedRevision : 0, &detail);
+        if (result != SmartDirError::NoError) {
+            saveError = tr("Failed to save the smart directory: %1")
+                                .arg(detail.isEmpty()
+                                             ? SmartDirDefinition::errorString(result)
+                                             : detail);
+            updateValidation();
+            return;
+        }
+
+        finishSaved(definition.id);
+    });
+    buttonsLayout->addWidget(saveButton, 1);
+    bodyLayout->addWidget(buttonsRow);
+
+    // Search targets stay functional but are derived automatically from the
+    // description; the editor mockup has no dedicated row for them.
+    targetsRow = new QWidget(contentWidget);
+    targetsRow->setObjectName(QStringLiteral("SmartDirTargetsRow"));
+    targetsRow->hide();
+    fileNameCheck = new QCheckBox(tr("File name"), targetsRow);
+    contentCheck = new QCheckBox(tr("Content"), targetsRow);
+    ocrCheck = new QCheckBox(tr("OCR"), targetsRow);
+    fileNameCheck->setObjectName(QStringLiteral("smartDirTargetFileName"));
+    contentCheck->setObjectName(QStringLiteral("smartDirTargetContent"));
+    ocrCheck->setObjectName(QStringLiteral("smartDirTargetOcr"));
+    for (QCheckBox *check : { fileNameCheck, contentCheck, ocrCheck }) {
+        connect(check, &QCheckBox::toggled, this, [this](bool) { onTargetToggled(); });
+    }
+
+    addContent(contentWidget);
+}
+
+void SmartDirEditorDialog::populateState(const SmartDirEditorState &state)
+{
+    updatingUi = true;
+    descriptionEdit->setText(state.description);
+    nameEdit->setText(state.name);
+    updateTargetsFromState(state.targets);
+    clearConditionRows();
+    for (const SmartDirEditorCondition &condition : state.conditions)
+        addConditionRow(condition);
+    notices = state.notices;
+    updateNoticesLabel();
+    updatingUi = false;
+
+    refreshRowOptions();
+    updateAddConditionButton();
+    updateConditionsLayout();
+    scheduleConditionsLayoutRefresh();
+    updateAutoName();
+    updateNameUi();
+    updateValidation();
+    updatePreviewStatusLabel();
+}
+
+void SmartDirEditorDialog::updateAutoName()
+{
+    if (!nameEdit || editorMode != Mode::Create || nameManuallyEdited)
+        return;
+    const QString computed = SmartDirEditorModel::autoName(
+            descriptionEdit ? descriptionEdit->text() : QString(), rowConditions());
+    if (nameEdit->text() == computed)
+        return;
+    const bool wasUpdating = updatingUi;
+    updatingUi = true;
+    nameEdit->setText(computed);
+    updatingUi = wasUpdating;
+}
+
+void SmartDirEditorDialog::updateNameUi()
+{
+    if (!nameEdit)
+        return;
+    if (restoreNameButton)
+        restoreNameButton->setVisible(editorMode == Mode::Create && nameManuallyEdited);
+    if (nameErrorLabel) {
+        const QString error = SmartDirEditorModel::nameError(currentState());
+        nameErrorLabel->setText(error);
+        nameErrorLabel->setVisible(!error.isEmpty());
+    }
+    if (contentWidget) {
+        updateDialogSize();
+        QTimer::singleShot(0, this, [this]() {
+            if (!finished && contentWidget)
+                updateDialogSize();
+        });
+    }
+}
+
+void SmartDirEditorDialog::updateTargetsFromState(const QStringList &targets)
+{
+    if (!fileNameCheck)
+        return;
+    QSignalBlocker blocker1(fileNameCheck);
+    QSignalBlocker blocker2(contentCheck);
+    QSignalBlocker blocker3(ocrCheck);
+    fileNameCheck->setChecked(targets.contains(QLatin1String("fileName")));
+    contentCheck->setChecked(targets.contains(QLatin1String("content")));
+    ocrCheck->setChecked(targets.contains(QLatin1String("ocr")));
+}
+
+void SmartDirEditorDialog::updateNoticesLabel()
+{
+    if (!noticesLabel || !noticesContainer)
+        return;
+    if (notices.isEmpty()) {
+        noticesLabel->clear();
+        noticesContainer->hide();
+        if (contentWidget)
+            updateDialogSize();
+        return;
+    }
+    QStringList lines;
+    for (const QString &notice : notices)
+        lines.append(QStringLiteral("ℹ %1").arg(notice));
+    noticesLabel->setText(lines.join(QLatin1Char('\n')));
+    noticesContainer->show();
+    if (contentWidget)
+        updateDialogSize();
+}
+
+void SmartDirEditorDialog::onDescriptionEdited()
+{
+    if (updatingUi || finished)
+        return;
+    markDirty();
+    if (editorMode == Mode::Create && !nameManuallyEdited)
+        updateAutoName();
+    if (parseTimer)
+        parseTimer->start();
+    updateValidation();
+}
+
+void SmartDirEditorDialog::onNameEdited()
+{
+    if (updatingUi || finished)
+        return;
+    nameManuallyEdited = true;
+    nameFollowsDescription = false;
+    markDirty();
+    updateNameUi();
+    updateValidation();
+    schedulePreviewUpdate();
+}
+
+void SmartDirEditorDialog::restoreAutoName()
+{
+    if (updatingUi || finished)
+        return;
+    nameManuallyEdited = false;
+    nameFollowsDescription = true;
+    markDirty();
+    updateAutoName();
+    updateNameUi();
+    updateValidation();
+    schedulePreviewUpdate();
+}
+
+void SmartDirEditorDialog::onTargetToggled()
+{
+    if (updatingUi || finished)
+        return;
+    markDirty();
+    updateValidation();
+    schedulePreviewUpdate();
+}
+
+void SmartDirEditorDialog::addConditionRow(const SmartDirEditorCondition &condition)
+{
+    auto *row = new SmartDirConditionRow(condition, conditionsContainer);
+    conditionsLayout->addWidget(row);
+    conditionRows.append(row);
+    connect(row, &SmartDirConditionRow::conditionChanged, this,
+            [this, row]() { onRowConditionChanged(row); });
+    connect(row, &SmartDirConditionRow::structureChanged, this,
+            [this, row]() { onRowStructureChanged(row); });
+    connect(row, &SmartDirConditionRow::deleteRequested, this,
+            [this, row]() { removeConditionRow(row); });
+}
+
+void SmartDirEditorDialog::removeConditionRow(SmartDirConditionRow *row)
+{
+    if (!row || !conditionRows.contains(row))
+        return;
+    conditionRows.removeAll(row);
+    conditionsLayout->removeWidget(row);
+    row->deleteLater();
+
+    if (updatingUi)
+        return;
+
+    markDirty();
+    refreshRowOptions();
+    updateAddConditionButton();
+    updateConditionsLayout();
+    scheduleConditionsLayoutRefresh();
+    updateAutoName();
+    updateNameUi();
+    updateValidation();
+    schedulePreviewUpdate();
+}
+
+void SmartDirEditorDialog::clearConditionRows()
+{
+    for (SmartDirConditionRow *row : conditionRows) {
+        conditionsLayout->removeWidget(row);
+        row->deleteLater();
+    }
+    conditionRows.clear();
+}
+
+void SmartDirEditorDialog::openAddConditionMenu()
+{
+    if (finished || !addConditionButton)
+        return;
+
+    QSet<SmartDirEditorDimension> usedDimensions;
+    QSet<int> usedTimeFields;
+    for (SmartDirConditionRow *row : conditionRows) {
+        usedDimensions.insert(row->dimension());
+        if (row->dimension() == SmartDirEditorDimension::Time)
+            usedTimeFields.insert(static_cast<int>(row->condition().time.field));
+    }
+    const bool timeAvailable = usedTimeFields.size()
+            < SmartDirEditorModel::timeFields().size();
+
+    auto *menu = new QMenu(this);
+    menu->setObjectName(QStringLiteral("smartDirAddConditionMenu"));
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    for (SmartDirEditorDimension dimension : { SmartDirEditorDimension::Keyword,
+                                               SmartDirEditorDimension::FileType,
+                                               SmartDirEditorDimension::Time,
+                                               SmartDirEditorDimension::Location,
+                                               SmartDirEditorDimension::Size }) {
+        QAction *action = menu->addAction(SmartDirEditorModel::dimensionLabel(dimension));
+        action->setCheckable(true);
+        if (dimension == SmartDirEditorDimension::Time) {
+            action->setChecked(!usedTimeFields.isEmpty());
+            action->setEnabled(timeAvailable);
+        } else {
+            const bool used = usedDimensions.contains(dimension);
+            action->setChecked(used);
+            action->setEnabled(!used);
+        }
+        connect(action, &QAction::triggered, this, [this, dimension]() {
+            addCondition(dimension);
+        });
+    }
+    const QPoint pos = addConditionButton->mapToGlobal(
+            QPoint(0, addConditionButton->height() + 4));
+    menu->popup(pos);
+}
+
+void SmartDirEditorDialog::addCondition(SmartDirEditorDimension dimension)
+{
+    if (finished)
+        return;
+
+    SmartDirTimeField timeField = SmartDirTimeField::Modified;
+    if (dimension == SmartDirEditorDimension::Time) {
+        if (!nextUnusedTimeField(&timeField))
+            return;
+    } else {
+        for (SmartDirConditionRow *row : conditionRows) {
+            if (row->dimension() == dimension)
+                return;
+        }
+    }
+
+    SmartDirEditorCondition condition;
+    switch (dimension) {
+    case SmartDirEditorDimension::Keyword:
+        condition = SmartDirEditorCondition::makeKeyword();
+        break;
+    case SmartDirEditorDimension::FileType:
+        condition = SmartDirEditorCondition::makeFileType();
+        break;
+    case SmartDirEditorDimension::Time:
+        condition = SmartDirEditorCondition::makeEmptyTime(timeField);
+        break;
+    case SmartDirEditorDimension::Location:
+        condition = SmartDirEditorCondition::makeLocation();
+        break;
+    case SmartDirEditorDimension::Size:
+        condition = SmartDirEditorCondition::makeSize();
+        break;
+    }
+
+    addConditionRow(condition);
+    SmartDirConditionRow *newRow = conditionRows.last();
+    markDirty();
+    refreshRowOptions();
+    updateAddConditionButton();
+    updateConditionsLayout();
+    scheduleConditionsLayoutRefresh();
+    updateAutoName();
+    updateValidation();
+    schedulePreviewUpdate();
+
+    QTimer::singleShot(0, this, [this, newRow]() {
+        if (conditionsScroll && conditionRows.contains(newRow))
+            conditionsScroll->ensureWidgetVisible(newRow);
+    });
+}
+
+bool SmartDirEditorDialog::nextUnusedTimeField(SmartDirTimeField *field) const
+{
+    QSet<int> used;
+    for (SmartDirConditionRow *row : conditionRows) {
+        if (row->dimension() == SmartDirEditorDimension::Time)
+            used.insert(static_cast<int>(row->condition().time.field));
+    }
+    const QList<SmartDirTimeField> fields = SmartDirEditorModel::timeFields();
+    for (SmartDirTimeField candidate : fields) {
+        if (!used.contains(static_cast<int>(candidate))) {
+            if (field)
+                *field = candidate;
+            return true;
+        }
+    }
+    if (field)
+        *field = fields.isEmpty() ? SmartDirTimeField::Modified : fields.first();
+    return false;
+}
+
+void SmartDirEditorDialog::refreshRowOptions()
+{
+    for (int index = 0; index < conditionRows.size(); ++index) {
+        SmartDirConditionRow *row = conditionRows.at(index);
+        QSet<SmartDirEditorDimension> otherDimensions;
+        QSet<int> otherTimeFields;
+        for (int other = 0; other < conditionRows.size(); ++other) {
+            if (other == index)
+                continue;
+            SmartDirConditionRow *otherRow = conditionRows.at(other);
+            otherDimensions.insert(otherRow->dimension());
+            if (otherRow->dimension() == SmartDirEditorDimension::Time)
+                otherTimeFields.insert(static_cast<int>(otherRow->condition().time.field));
+        }
+        row->setUnusedTimeFieldProvider([this]() {
+            SmartDirTimeField field = SmartDirTimeField::Modified;
+            nextUnusedTimeField(&field);
+            return field;
+        });
+        row->setUsedByOthers(otherDimensions, otherTimeFields);
+    }
+}
+
+void SmartDirEditorDialog::updateAddConditionButton()
+{
+    if (!addConditionButton)
+        return;
+    QSet<SmartDirEditorDimension> usedDimensions;
+    QSet<int> usedTimeFields;
+    for (SmartDirConditionRow *row : conditionRows) {
+        usedDimensions.insert(row->dimension());
+        if (row->dimension() == SmartDirEditorDimension::Time)
+            usedTimeFields.insert(static_cast<int>(row->condition().time.field));
+    }
+
+    bool available = false;
+    for (SmartDirEditorDimension dimension : { SmartDirEditorDimension::Keyword,
+                                               SmartDirEditorDimension::FileType,
+                                               SmartDirEditorDimension::Time,
+                                               SmartDirEditorDimension::Location,
+                                               SmartDirEditorDimension::Size }) {
+        if (dimension == SmartDirEditorDimension::Time) {
+            if (usedTimeFields.size() < SmartDirEditorModel::timeFields().size()) {
+                available = true;
+                break;
+            }
+        } else if (!usedDimensions.contains(dimension)) {
+            available = true;
+            break;
+        }
+    }
+    addConditionButton->setEnabled(available);
+    addConditionButton->setText(QStringLiteral("+ ") + tr("Add condition"));
+    addConditionButton->setVisible(available);
+}
+
+void SmartDirEditorDialog::updateConditionsLayout()
+{
+    if (!conditionsScroll || !conditionsContainer || !conditionsLayout || !addConditionButton)
+        return;
+
+    while (QLayoutItem *item = conditionsLayout->takeAt(0))
+        delete item;
+
+    int totalHeight = 0;
+    for (int index = 0; index < conditionRows.size(); ++index) {
+        SmartDirConditionRow *row = conditionRows.at(index);
+        if (row->parentWidget() != conditionsContainer)
+            row->setParent(conditionsContainer);
+        conditionsLayout->addWidget(row);
+        row->updateGeometry();
+        row->show();
+        const int rowHeight = qMax(row->sizeHint().height(), row->minimumSizeHint().height());
+        totalHeight += rowHeight;
+        if (index + 1 < conditionRows.size()) {
+            const int gap = row->dimension() == SmartDirEditorDimension::Keyword
+                    ? 8
+                    : (row->dimension() == SmartDirEditorDimension::FileType ? 17 : 16);
+            conditionsLayout->addSpacing(gap);
+            totalHeight += gap;
+        }
+    }
+
+    conditionsLayout->invalidate();
+    conditionsContainer->updateGeometry();
+    conditionsLayout->activate();
+
+    if (conditionRows.isEmpty()) {
+        conditionsScroll->hide();
+        conditionsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    } else {
+        conditionsScroll->show();
+        if (conditionRows.size() > 3) {
+            conditionsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+            conditionsScroll->setFixedHeight(168);
+        } else {
+            conditionsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+            conditionsScroll->setFixedHeight(qMax(30, totalHeight));
+        }
+    }
+
+    const bool addVisible = !addConditionButton->isHidden();
+    if (spacerAfterConditions)
+        spacerAfterConditions->setVisible(!conditionRows.isEmpty() && addVisible);
+
+    updateDialogSize();
+}
+
+void SmartDirEditorDialog::scheduleConditionsLayoutRefresh()
+{
+    if (layoutRefreshScheduled || finished)
+        return;
+    layoutRefreshScheduled = true;
+    QTimer::singleShot(0, this, [this]() {
+        layoutRefreshScheduled = false;
+        if (!finished)
+            updateConditionsLayout();
+    });
+}
+
+void SmartDirEditorDialog::updateDialogSize()
+{
+    if (!contentWidget || !headerWidget || !bodyWidget || !bodyLayout)
+        return;
+
+    if (descriptionSection && descriptionSection->layout())
+        descriptionSection->layout()->invalidate();
+    if (classificationRow && classificationRow->layout())
+        classificationRow->layout()->invalidate();
+    if (nameSection && nameSection->layout())
+        nameSection->layout()->invalidate();
+    if (conditionsLayout)
+        conditionsLayout->invalidate();
+    bodyLayout->invalidate();
+    bodyWidget->updateGeometry();
+    bodyLayout->activate();
+
+    // Word-wrapped labels report their final height through heightForWidth();
+    // apply it before measuring so the dialog size settles in one pass.
+    bool wrappedHeightChanged = false;
+    const int fallbackWidth = qMax(120, dialogWidth - 40);
+    for (QLabel *label : { validationLabel, noticesLabel, nameErrorLabel }) {
+        if (!label)
+            continue;
+        const bool shown = !label->isHidden() && !label->parentWidget()->isHidden();
+        const int width = label->width() > 0 ? label->width() : fallbackWidth;
+        int wantedHeight = 0;
+        if (shown) {
+            const int h = label->heightForWidth(width);
+            wantedHeight = h > 0 ? h : label->sizeHint().height();
+        }
+        if (label->minimumHeight() != wantedHeight) {
+            label->setMinimumHeight(wantedHeight);
+            wrappedHeightChanged = true;
+        }
+    }
+    if (wrappedHeightChanged) {
+        bodyLayout->invalidate();
+        bodyLayout->activate();
+    }
+
+    int bodyHeight = bodyLayout->sizeHint().height();
+    int contentHeight = headerWidget->height() + bodyHeight;
+    int dialogHeight = contentHeight + 10;   // DDialog keeps a 10px bottom strip
+
+    int availableHeight = 800;
+    if (QScreen *currentScreen = screen())
+        availableHeight = currentScreen->availableGeometry().height();
+    else if (QGuiApplication::primaryScreen())
+        availableHeight = QGuiApplication::primaryScreen()->availableGeometry().height();
+    const int maxDialogHeight = qMax(360, availableHeight - 40);
+
+    if (dialogHeight > maxDialogHeight && conditionsScroll && !conditionsScroll->isHidden()) {
+        const int overflow = dialogHeight - maxDialogHeight;
+        const int currentConditionsHeight = conditionsScroll->height() > 0
+                ? conditionsScroll->height()
+                : conditionsScroll->sizeHint().height();
+        const int newConditionsHeight = qMax(60, currentConditionsHeight - overflow);
+        conditionsScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        conditionsScroll->setVerticalScrollBarPolicy(
+                newConditionsHeight < currentConditionsHeight
+                        ? Qt::ScrollBarAsNeeded
+                        : Qt::ScrollBarAlwaysOff);
+        conditionsScroll->setFixedHeight(newConditionsHeight);
+        bodyLayout->invalidate();
+        bodyLayout->activate();
+        bodyHeight = bodyLayout->sizeHint().height();
+        contentHeight = headerWidget->height() + bodyHeight;
+        dialogHeight = qMin(contentHeight + 10, maxDialogHeight);
+    }
+
+    contentWidget->setFixedHeight(contentHeight);
+    setFixedSize(dialogWidth, dialogHeight);
+    if (layout()) {
+        layout()->invalidate();
+        layout()->activate();
+    }
+}
+
+void SmartDirEditorDialog::onRowConditionChanged(SmartDirConditionRow *row)
+{
+    Q_UNUSED(row)
+    if (updatingUi || finished)
+        return;
+    markDirty();
+    updateAutoName();
+    updateNameUi();
+    updateValidation();
+    updateConditionsLayout();
+    scheduleConditionsLayoutRefresh();
+    schedulePreviewUpdate();
+}
+
+void SmartDirEditorDialog::onRowStructureChanged(SmartDirConditionRow *row)
+{
+    Q_UNUSED(row)
+    if (updatingUi || finished)
+        return;
+    markDirty();
+    refreshRowOptions();
+    updateAddConditionButton();
+    updateAutoName();
+    updateNameUi();
+    updateValidation();
+    updateConditionsLayout();
+    scheduleConditionsLayoutRefresh();
+    schedulePreviewUpdate();
+}
+
+QList<SmartDirEditorCondition> SmartDirEditorDialog::rowConditions() const
+{
+    QList<SmartDirEditorCondition> conditions;
+    conditions.reserve(conditionRows.size());
+    for (SmartDirConditionRow *row : conditionRows)
+        conditions.append(row->condition());
+    return conditions;
+}
+
+SmartDirEditorState SmartDirEditorDialog::currentState() const
+{
+    SmartDirEditorState state;
+    state.description = descriptionEdit ? descriptionEdit->text() : QString();
+    state.name = nameEdit ? nameEdit->text() : QString();
+    state.nameManuallyEdited = nameManuallyEdited;
+    state.conditions = rowConditions();
+    state.notices = notices;
+    QStringList targets;
+    if (fileNameCheck && fileNameCheck->isChecked())
+        targets.append(QStringLiteral("fileName"));
+    if (contentCheck && contentCheck->isChecked())
+        targets.append(QStringLiteral("content"));
+    if (ocrCheck && ocrCheck->isChecked())
+        targets.append(QStringLiteral("ocr"));
+    state.targets = targets;
+    return state;
+}
+
+void SmartDirEditorDialog::commitPendingInputs()
+{
+    const bool wasUpdating = updatingUi;
+    updatingUi = true;
+    for (SmartDirConditionRow *row : conditionRows)
+        row->commitPendingInputs();
+    updatingUi = wasUpdating;
+}
+
+void SmartDirEditorDialog::parseDescriptionNow()
+{
+    if (parseTimer)
+        parseTimer->stop();
+    applyParsedDescription();
+}
+
+void SmartDirEditorDialog::applyParsedDescription()
+{
+    if (finished || !descriptionEdit)
+        return;
+
+    SmartDirMappedIntent parsed =
+            SmartDirEditorModel::mapDescription(descriptionEdit->text());
+    updatingUi = true;
+    clearConditionRows();
+    for (const SmartDirEditorCondition &condition : parsed.conditions)
+        addConditionRow(condition);
+    updateTargetsFromState(parsed.targets);
+    notices = parsed.notices;
+    updateNoticesLabel();
+    updatingUi = false;
+
+    markDirty();
+    refreshRowOptions();
+    updateAddConditionButton();
+    updateConditionsLayout();
+    scheduleConditionsLayoutRefresh();
+    updateAutoName();
+    updateNameUi();
+    updateValidation();
+    applyPreviewNow();
+}
+
+void SmartDirEditorDialog::schedulePreviewUpdate(int delayMs)
+{
+    if (finished || !previewTimer)
+        return;
+    const int effectiveDelay = delayMs >= 0
+            ? delayMs
+            : SmartDirConfig::instance()->previewDebounceMs();
+    previewTimer->start(effectiveDelay);
+}
+
+void SmartDirEditorDialog::applyPreviewNow()
+{
+    if (finished)
+        return;
+    if (previewTimer)
+        previewTimer->stop();
+
+    SmartDirEditorState state = currentState();
+    const QList<SmartDirEditorCondition> complete =
+            SmartDirEditorModel::completeConditions(state.conditions);
+    const bool hasComplete = !complete.isEmpty() && !state.targets.isEmpty();
+
+    if (!hasComplete) {
+        stopPreviewAndRestore();
+        updatePreviewStatusLabel();
+        return;
+    }
+
+    SmartDirEditorBuildOptions options;
+    options.id = previewId;
+    options.revision = 1;
+    options.createdAt = editorMode == Mode::Edit && originalDefinition.createdAt.isValid()
+            ? originalDefinition.createdAt
+            : QDateTime::currentDateTimeUtc();
+    options.updatedAt = QDateTime::currentDateTimeUtc();
+    options.nameFollowsDescription = nameFollowsDescription;
+
+    SmartDirEditorState previewState = state;
+    if (previewState.name.trimmed().isEmpty()) {
+        previewState.name = SmartDirEditorModel::autoName(previewState.description,
+                                                         previewState.conditions);
+    }
+
+    bool ok = false;
+    SmartDirDefinition draft = SmartDirEditorModel::buildDefinition(
+            previewState, options, &complete, &ok);
+    if (!ok) {
+        stopPreviewAndRestore();
+        updatePreviewStatusLabel();
+        return;
+    }
+    draft.id = previewId;
+
+    SmartDirPreviewRegistry::instance()->set(currentPreviewUrl, draft);
+
+    const QString signature = SmartDirEditorModel::querySignature(draft);
+    if (!previewActive) {
+        previewActive = true;
+        waitingForPreviewState = true;
+        lastPreviewSignature = signature;
+        lastPreviewState = SmartDirQueryState();
+        navigateWindow(currentPreviewUrl);
+        updatePreviewStatusLabel();
+        return;
+    }
+
+    if (signature != lastPreviewSignature) {
+        lastPreviewSignature = signature;
+        waitingForPreviewState = true;
+        QList<QUrl> urls { currentPreviewUrl };
+        dpfSlotChannel->push("dfmplugin_workspace", "slot_RefreshDir", urls);
+    }
+    updatePreviewStatusLabel();
+}
+
+void SmartDirEditorDialog::stopPreviewAndRestore()
+{
+    if (!previewActive) {
+        updatePreviewStatusLabel();
+        return;
+    }
+
+    previewActive = false;
+    waitingForPreviewState = false;
+    lastPreviewSignature.clear();
+    lastPreviewState = SmartDirQueryState();
+    SmartDirPreviewRegistry::instance()->remove(currentPreviewUrl);
+
+    if (windowId != 0 && windowCurrentUrl() == currentPreviewUrl)
+        navigateWindow(entry.isValid() ? entry : SmartDirHelper::homeRootUrl());
+
+    updatePreviewStatusLabel();
+}
+
+void SmartDirEditorDialog::updatePreviewStatusLabel()
+{
+    if (!previewStatusLabel)
+        return;
+
+    const bool hasComplete = SmartDirEditorModel::hasCompleteCondition(rowConditions());
+    const bool hasTargets = (fileNameCheck && fileNameCheck->isChecked())
+            || (contentCheck && contentCheck->isChecked())
+            || (ocrCheck && ocrCheck->isChecked());
+    if (!hasComplete || !hasTargets || !previewActive) {
+        previewStatusLabel->clear();
+        previewStatusLabel->hide();
+        return;
+    }
+
+    QString text;
+    QString tooltip;
+    if (waitingForPreviewState || lastPreviewState.generation == 0
+        || lastPreviewState.status == SmartDirQueryStatus::Querying) {
+        text = tr("Searching locally...");
+    } else {
+        switch (lastPreviewState.status) {
+        case SmartDirQueryStatus::Querying:
+            text = tr("Searching locally...");
+            break;
+        case SmartDirQueryStatus::Ok:
+            text = tr("Found %1 files, previewing in the main window")
+                           .arg(lastPreviewState.resultCount);
+            break;
+        case SmartDirQueryStatus::Empty:
+            text = tr("No matching files found");
+            break;
+        case SmartDirQueryStatus::Degraded:
+            text = tr("Found %1 files (partial results)")
+                           .arg(lastPreviewState.resultCount);
+            tooltip = lastPreviewState.errorString;
+            break;
+        case SmartDirQueryStatus::Failed:
+            text = tr("Search failed: %1").arg(
+                    friendlyQueryError(lastPreviewState.errorString));
+            tooltip = lastPreviewState.errorString;
+            break;
+        }
+    }
+    previewStatusLabel->setText(text);
+    previewStatusLabel->setToolTip(tooltip);
+    previewStatusLabel->show();
+}
+
+void SmartDirEditorDialog::onPreviewState(const SmartDirQueryState &state)
+{
+    if (!previewActive || state.url != currentPreviewUrl)
+        return;
+    lastPreviewState = state;
+    waitingForPreviewState = false;
+    updatePreviewStatusLabel();
+}
+
+void SmartDirEditorDialog::navigateWindow(const QUrl &url)
+{
+    if (windowId == 0 || !url.isValid())
+        return;
+    if (!FMWindowsIns.findWindowById(windowId))
+        return;
+    dpfSignalDispatcher->publish(GlobalEventType::kChangeCurrentUrl, windowId, url);
+}
+
+QUrl SmartDirEditorDialog::windowCurrentUrl() const
+{
+    if (windowId == 0)
+        return QUrl();
+    auto *window = FMWindowsIns.findWindowById(windowId);
+    return window ? window->currentUrl() : QUrl();
+}
+
+void SmartDirEditorDialog::handleExternalNavigation(const QUrl &url)
+{
+    if (finished)
+        return;
+    if (previewActive && url == currentPreviewUrl)
+        return;
+    if (!previewActive && entry.isValid() && url == entry)
+        return;
+
+    // The user navigated elsewhere while editing: end the draft without
+    // pulling them back (guide section 3.2).
+    finished = true;
+    if (parseTimer)
+        parseTimer->stop();
+    if (previewTimer)
+        previewTimer->stop();
+    cleanupPreview();
+    scheduleClose(QUrl());
+}
+
+void SmartDirEditorDialog::cleanupPreview()
+{
+    if (previewActive || SmartDirPreviewRegistry::instance()->contains(currentPreviewUrl))
+        SmartDirPreviewRegistry::instance()->remove(currentPreviewUrl);
+    previewActive = false;
+    waitingForPreviewState = false;
+}
+
+void SmartDirEditorDialog::updateValidation()
+{
+    if (!saveButton || !validationLabel)
+        return;
+    updateNameUi();
+
+    SmartDirEditorState state = currentState();
+    QString error = saveError;
+    if (error.isEmpty()) {
+        SmartDirEditorModel::validateState(state,
+                                           SmartDirConfig::instance()->maxDescriptionLength(),
+                                           &error);
+    }
+
+    saveButton->setEnabled(error.isEmpty());
+    saveButton->setToolTip(error);
+    validationLabel->setText(error);
+    const bool showError = !error.isEmpty() && (dirty || !saveError.isEmpty());
+    if (validationContainer)
+        validationContainer->setVisible(showError);
+    if (contentWidget) {
+        updateDialogSize();
+        QTimer::singleShot(0, this, [this]() {
+            if (!finished && contentWidget)
+                updateDialogSize();
+        });
+    }
+}
+
+void SmartDirEditorDialog::markDirty()
+{
+    if (updatingUi || finished)
+        return;
+    dirty = true;
+    saveError.clear();
+}
+
+void SmartDirEditorDialog::showDiscardConfirmation()
+{
+    DDialog confirm(this);
+    confirm.setTitle(tr("Discard changes?"));
+    confirm.setMessage(tr("The smart directory rule has not been saved. Discarding will lose "
+                          "the entered description, conditions, and name, and restore the "
+                          "previous page."));
+    confirm.addButton(tr("Discard"), false, DDialog::ButtonWarning);
+    const int cancelIndex = confirm.addButton(tr("Cancel"), true);
+    confirm.setDefaultButton(cancelIndex);
+    if (confirm.exec() == 0)
+        finishCancelled(true);
+}
+
+void SmartDirEditorDialog::attemptClose()
+{
+    if (finished)
+        return;
+    if (!dirty) {
+        finishCancelled(true);
+        return;
+    }
+    showDiscardConfirmation();
+}
+
+void SmartDirEditorDialog::scheduleClose(const QUrl &navigateTarget)
+{
+    if (closeScheduled)
+        return;
+    closeScheduled = true;
+    allowClose = true;
+    // Closing from inside closeEvent (window close button / title-bar close)
+    // is ignored by Qt on the first call; defer the actual close to the next
+    // event-loop turn so a single click always closes the dialog.
+    QTimer::singleShot(0, this, [this, navigateTarget]() {
+        close();
+        if (navigateTarget.isValid())
+            navigateWindow(navigateTarget);
+    });
+}
+
+void SmartDirEditorDialog::finishCancelled(bool restoreEntry)
+{
+    if (finished)
+        return;
+    finished = true;
+    if (parseTimer)
+        parseTimer->stop();
+    if (previewTimer)
+        previewTimer->stop();
+
+    const bool shouldRestore = restoreEntry && windowId != 0
+            && windowCurrentUrl() == currentPreviewUrl;
+    cleanupPreview();
+    const QUrl target = shouldRestore
+            ? (entry.isValid() ? entry : SmartDirHelper::homeRootUrl())
+            : QUrl();
+    scheduleClose(target);
+}
+
+void SmartDirEditorDialog::finishSaved(const QString &savedRuleId)
+{
+    if (finished)
+        return;
+    finished = true;
+    if (parseTimer)
+        parseTimer->stop();
+    if (previewTimer)
+        previewTimer->stop();
+    cleanupPreview();
+    scheduleClose(SmartDirHelper::resultUrl(savedRuleId));
+}
+
+void SmartDirEditorDialog::reject()
+{
+    if (finished) {
+        DDialog::reject();
+        return;
+    }
+    attemptClose();
+}
+
+void SmartDirEditorDialog::closeEvent(QCloseEvent *event)
+{
+    if (!allowClose) {
+        event->ignore();
+        attemptClose();
+        return;
+    }
+    DDialog::closeEvent(event);
+    Q_EMIT closed();
+}
+
+void SmartDirEditorDialog::hideSystemTitlebar()
+{
+    const QList<QWidget *> directChildren =
+            findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly);
+    for (QWidget *child : directChildren) {
+        if (QString::fromLatin1(child->metaObject()->className())
+                    .contains(QStringLiteral("DTitlebar"))) {
+            child->hide();
+        }
+    }
+}
+
+QRect SmartDirEditorDialog::centerTargetRect() const
+{
+    if (parentWidget()) {
+        QWidget *topLevel = parentWidget()->window();
+        if (topLevel && topLevel->isVisible()
+            && topLevel->width() > 0 && topLevel->height() > 0) {
+            const QRect target = topLevel->geometry();
+            if (target.isValid() && target.width() > 0 && target.height() > 0)
+                return target;
+        }
+    }
+
+    QScreen *cursorScreen = WindowUtils::cursorScreen();
+    if (!cursorScreen)
+        cursorScreen = QGuiApplication::primaryScreen();
+    if (cursorScreen)
+        return cursorScreen->availableGeometry();
+    return QRect(0, 0, 1280, 800);
+}
+
+QPoint SmartDirEditorDialog::centeredTopLeft() const
+{
+    const QRect target = centerTargetRect();
+    QSize sz = size();
+    if (sz.isEmpty())
+        sz = sizeHint();
+    return QPoint(target.x() + (target.width() - sz.width()) / 2,
+                  target.y() + (target.height() - sz.height()) / 2);
+}
+
+void SmartDirEditorDialog::centerDialogOnShow()
+{
+    if (WindowUtils::isWayLand()) {
+        if (QWindow *handle = windowHandle())
+            ddeshell::setPositionHint(handle, centeredTopLeft());
+        return;
+    }
+    moveToCenterByRect(centerTargetRect());
+}
+
+void SmartDirEditorDialog::showEvent(QShowEvent *event)
+{
+    hideSystemTitlebar();
+    DDialog::showEvent(event);
+    if (!shownOnce) {
+        shownOnce = true;
+        updateDialogSize();
+        centerDialogOnShow();
+        // Qt/X11 window managers occasionally ignore a move issued before the
+        // window is mapped; re-apply the same target once the show finishes.
+        QTimer::singleShot(0, this, [this]() {
+            if (finished)
+                return;
+            hideSystemTitlebar();
+            centerDialogOnShow();
+        });
+        if (editorMode == Mode::Edit)
+            applyPreviewNow();
+    }
+    updateConditionsLayout();
+}

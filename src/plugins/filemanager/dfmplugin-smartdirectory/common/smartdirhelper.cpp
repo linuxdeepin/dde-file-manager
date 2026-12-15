@@ -4,6 +4,7 @@
 
 #include "smartdirhelper.h"
 
+#include "query/smartdirpreviewregistry.h"
 #include "storage/smartdirstorage.h"
 
 #include <QVariantMap>
@@ -49,6 +50,13 @@ QUrl SmartDirHelper::resultUrl(const QString &ruleId)
     return url;
 }
 
+QUrl SmartDirHelper::previewUrl(const QString &previewId)
+{
+    QUrl url = resultRootUrl();
+    url.setPath("/" + previewId);
+    return url;
+}
+
 QIcon SmartDirHelper::icon()
 {
     return QIcon::fromTheme(kIconName);
@@ -73,11 +81,27 @@ QString SmartDirHelper::ruleId(const QUrl &url)
     return path.section(QLatin1Char('/'), 0, 0);
 }
 
+QString SmartDirHelper::previewId(const QUrl &url)
+{
+    return isPreviewUrl(url) ? ruleId(url) : QString();
+}
+
+bool SmartDirHelper::isPreviewUrl(const QUrl &url)
+{
+    return url.scheme() == kResultScheme
+            && ruleId(url).startsWith(QLatin1String("preview-"));
+}
+
 QString SmartDirHelper::ruleName(const QUrl &url)
 {
     const QString id = ruleId(url);
     if (id.isEmpty())
         return QString();
+
+    if (isPreviewUrl(url)) {
+        const QString previewName = SmartDirPreviewRegistry::instance()->name(url);
+        return previewName.isEmpty() ? id : previewName;
+    }
 
     // Stored rules take precedence; fall back to the URL segment so a stale
     // pinned entry or a hand-written URL still renders something stable.
