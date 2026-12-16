@@ -39,8 +39,14 @@ struct SmartDirIndexSnapshot
 struct SmartDirTargetRoots
 {
     bool available { false };
+    // Roots to search with the indexed engine.
     QStringList roots;
+    // fileName only: roots that cannot use the index and must be searched in
+    // realtime. Keeping them separate lets indexed roots stay on the index.
+    QStringList realtimeRoots;
     QStringList excludedRoots;
+    // Kept for callers that only deal with a single method; FileName may have
+    // both roots and realtimeRoots populated.
     DFMSEARCH::SearchMethod method { DFMSEARCH::SearchMethod::Realtime };
     bool degraded { false };
 };
@@ -51,6 +57,13 @@ public:
     static SmartDirTargetRoots resolve(SmartDirTarget target,
                                        const QStringList &validRoots,
                                        const SmartDirIndexSnapshot &snapshot);
+
+    // Pure path predicates matching DFMSEARCH::Global::isPathIn*IndexDirectory
+    // without re-reading index availability from disk.
+    static bool isPathInIndexedDirectory(const QString &path,
+                                         const QStringList &indexedDirectories);
+    static bool isPathBlacklisted(const QString &path,
+                                  const QStringList &blacklistEntries);
 };
 
 DPSMARTDIR_END_NAMESPACE
