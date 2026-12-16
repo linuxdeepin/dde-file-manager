@@ -647,3 +647,152 @@ TEST(SmartDirQueryControllerTest, GenerationIncreases)
     EXPECT_GE(first.state.generation, 1u);
     EXPECT_GT(second.state.generation, first.state.generation);
 }
+
+TEST(SmartDirQueryControllerTest, MixedRootsSplitIndexedAndRealtime)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString indexedRoot = dir.path() + QStringLiteral("/indexed");
+    const QString realtimeRoot = dir.path() + QStringLiteral("/realtime");
+    ASSERT_TRUE(QDir().mkpath(indexedRoot));
+    ASSERT_TRUE(QDir().mkpath(realtimeRoot));
+
+    SmartDirDefinition definition = singleRootDefinition(indexedRoot);
+    definition.roots.append({ QUrl::fromLocalFile(realtimeRoot), true });
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        if (request.options.method() == DFMSEARCH::SearchMethod::Indexed)
+            return resultWith({ indexedRoot + QStringLiteral("/a.pdf") });
+        return resultWith({ realtimeRoot + QStringLiteral("/b.pdf") });
+    };
+
+    SmartDirQueryContext context = queryContext(indexedRoot);
+    const QString indexedCanonical = QFileInfo(indexedRoot).canonicalFilePath();
+    context.index.isInFileNameIndex = [indexedRoot, indexedCanonical](const QString &path) {
+        return path == indexedRoot || (!indexedCanonical.isEmpty() && path == indexedCanonical);
+    };
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
+    EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("fileName")));
+    ASSERT_EQ(backend.requests.size(), 2);
+    EXPECT_EQ(backend.requests.at(0).options.method(), DFMSEARCH::SearchMethod::Indexed);
+    EXPECT_EQ(backend.requests.at(0).options.searchPaths(), QStringList { indexedRoot });
+    EXPECT_EQ(backend.requests.at(1).options.method(), DFMSEARCH::SearchMethod::Realtime);
+    EXPECT_EQ(backend.requests.at(1).options.searchPaths(), QStringList { realtimeRoot });
+
+    ASSERT_EQ(outcome.hits.size(), 2);
+    QStringList paths;
+    for (const SmartDirSearchHit &hit : outcome.hits)
+        paths.append(hit.path);
+    EXPECT_TRUE(paths.contains(indexedRoot + QStringLiteral("/a.pdf")));
+    EXPECT_TRUE(paths.contains(realtimeRoot + QStringLiteral("/b.pdf")));
+}
+
+TEST(SmartDirQueryControllerTest, MixedRootsRespectMaxResultsAcrossGroups)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString indexedRoot = dir.path() + QStringLiteral("/indexed");
+    const QString realtimeRoot = dir.path() + QStringLiteral("/realtime");
+    ASSERT_TRUE(QDir().mkpath(indexedRoot));
+    ASSERT_TRUE(QDir().mkpath(realtimeRoot));
+
+    SmartDirDefinition definition = singleRootDefinition(indexedRoot);
+    definition.roots.append({ QUrl::fromLocalFile(realtimeRoot), true });
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        if (request.options.method() == DFMSEARCH::SearchMethod::Indexed)
+            return resultWith({ indexedRoot + QStringLiteral("/a.pdf"),
+                                indexedRoot + QStringLiteral("/b.pdf") });
+        return resultWith({ realtimeRoot + QStringLiteral("/c.pdf"),
+                            realtimeRoot + QStringLiteral("/d.pdf") });
+    };
+
+    SmartDirQueryContext context = queryContext(indexedRoot);
+    const QString indexedCanonical = QFileInfo(indexedRoot).canonicalFilePath();
+    context.index.isInFileNameIndex = [indexedRoot, indexedCanonical](const QString &path) {
+        return path == indexedRoot || (!indexedCanonical.isEmpty() && path == indexedCanonical);
+    };
+    context.maxResults = 2;
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
+    EXPECT_TRUE(outcome.state.truncated);
+    EXPECT_EQ(outcome.hits.size(), 2);
+}
+
+TEST(SmartDirQueryControllerTest, MixedRootsCancelSkipsRealtimeGroup)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString indexedRoot = dir.path() + QStringLiteral("/indexed");
+    const QString realtimeRoot = dir.path() + QStringLiteral("/realtime");
+    ASSERT_TRUE(QDir().mkpath(indexedRoot));
+    ASSERT_TRUE(QDir().mkpath(realtimeRoot));
+
+    SmartDirDefinition definition = singleRootDefinition(indexedRoot);
+    definition.roots.append({ QUrl::fromLocalFile(realtimeRoot), true });
+
+    FakeBackend backend;
+    SmartDirQueryContext context = queryContext(indexedRoot);
+    const QString indexedCanonical = QFileInfo(indexedRoot).canonicalFilePath();
+    context.index.isInFileNameIndex = [indexedRoot, indexedCanonical](const QString &path) {
+        return path == indexedRoot || (!indexedCanonical.isEmpty() && path == indexedCanonical);
+    };
+    SmartDirQueryController controller(&backend, context);
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        controller.cancel();
+        return resultWith({ indexedRoot + QStringLiteral("/a.pdf") });
+    };
+
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_TRUE(outcome.cancelled);
+    EXPECT_TRUE(outcome.hits.isEmpty());
+    EXPECT_EQ(backend.requests.size(), 1);
+}
+
+TEST(SmartDirIndexStatusTest, IndexedDirectoryBoundary)
+{
+    const QStringList dirs { QStringLiteral("/home/u") };
+    EXPECT_TRUE(SmartDirIndexStatus::isPathInIndexedDirectory(
+            QStringLiteral("/home/u"), dirs));
+    EXPECT_TRUE(SmartDirIndexStatus::isPathInIndexedDirectory(
+            QStringLiteral("/home/u/Desktop"), dirs));
+    EXPECT_TRUE(SmartDirIndexStatus::isPathInIndexedDirectory(
+            QStringLiteral("/home/u/Desktop/"), dirs));
+    EXPECT_FALSE(SmartDirIndexStatus::isPathInIndexedDirectory(
+            QStringLiteral("/home/u2/Desktop"), dirs));
+    EXPECT_TRUE(SmartDirIndexStatus::isPathInIndexedDirectory(
+            QStringLiteral("/home/u/Desktop"), { QStringLiteral("/home/u/") }));
+}
+
+TEST(SmartDirIndexStatusTest, BlacklistBoundaryAndSegments)
+{
+    const QStringList absoluteRules { QStringLiteral("/home/u/.cache") };
+    EXPECT_TRUE(SmartDirIndexStatus::isPathBlacklisted(
+            QStringLiteral("/home/u/.cache"), absoluteRules));
+    EXPECT_TRUE(SmartDirIndexStatus::isPathBlacklisted(
+            QStringLiteral("/home/u/.cache/data"), absoluteRules));
+    EXPECT_FALSE(SmartDirIndexStatus::isPathBlacklisted(
+            QStringLiteral("/home/u/.cache2/data"), absoluteRules));
+
+    const QStringList segmentRules { QStringLiteral("Desktop") };
+    EXPECT_TRUE(SmartDirIndexStatus::isPathBlacklisted(
+            QStringLiteral("/home/u/Desktop/a.pdf"), segmentRules));
+    EXPECT_FALSE(SmartDirIndexStatus::isPathBlacklisted(
+            QStringLiteral("/home/u/Desktop2/a.pdf"), segmentRules));
+
+    EXPECT_TRUE(SmartDirIndexStatus::isPathBlacklisted(
+            QStringLiteral("/home/u/Desktop"), { QStringLiteral("/") }));
+}

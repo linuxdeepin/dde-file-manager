@@ -270,6 +270,9 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     const QDateTime now = QDateTime::currentDateTime();
 
     // 5. Run each target once; all time conditions are ANDed in one query.
+    // fileName may have both indexed and realtime roots: they run as separate
+    // queries so a non-indexed root does not drag indexed roots into a
+    // realtime scan.
     QHash<QString, SmartDirSearchHit> hitMap;
     QStringList hitOrder;
     QSet<QString> seenPaths;
@@ -277,6 +280,12 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     int successfulTargets = 0;
     int failedTargets = 0;
     QString firstError;
+
+    struct RootGroup
+    {
+        DFMSEARCH::SearchMethod method;
+        QStringList roots;
+    };
 
     for (SmartDirTarget target : availableTargets) {
         if (cancelFlag.load(std::memory_order_acquire)) {
@@ -286,58 +295,77 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
 
         const SmartDirTargetRoots targetRoots = rootsByTarget.value(static_cast<int>(target));
 
-        SmartDirOptionsRequest request;
-        request.target = target;
-        request.keywords = definition.keywords;
-        request.roots = targetRoots.roots;
-        request.excludedPaths = uniqueExclusions;
-        request.extensions = extensions;
-        request.size = definition.size;
-        request.timeConditions = definition.timeConditions;
-        request.now = now;
-        request.method = targetRoots.method;
-        request.timeoutSeconds = context.config.queryTimeoutSeconds;
-        request.maxResults = context.maxResults;
-
-        SearchQuery query;
-        SearchOptions options;
-        QString detail;
-        if (!SmartDirOptionsBuilder::build(request, &query, &options, &detail)) {
-            ++failedTargets;
-            firstError = detail;
-            appendUnique(&degradedTargets, targetName(target));
-            continue;
-        }
-
-        SmartDirSearchRequest searchRequest;
-        searchRequest.target = target;
-        searchRequest.query = query;
-        searchRequest.options = options;
-
-        const SmartDirSearchResult result = backend->search(searchRequest);
-        if (cancelFlag.load(std::memory_order_acquire)) {
-            outcome.cancelled = true;
-            return outcome;
-        }
-
-        if (result.error || result.timeout) {
-            ++failedTargets;
-            firstError = result.errorString;
-            appendUnique(&degradedTargets, targetName(target));
-            continue;
-        }
-
-        truncated = truncated || result.truncated;
-        ++successfulTargets;
+        QList<RootGroup> groups;
+        if (!targetRoots.roots.isEmpty())
+            groups.append({ DFMSEARCH::SearchMethod::Indexed, targetRoots.roots });
+        if (!targetRoots.realtimeRoots.isEmpty())
+            groups.append({ DFMSEARCH::SearchMethod::Realtime, targetRoots.realtimeRoots });
 
         QHash<QString, SmartDirSearchHit> targetHits;
-        for (const SmartDirSearchHit &hit : result.hits) {
-            if (!targetHits.contains(hit.path))
-                targetHits.insert(hit.path, hit);
+        for (const RootGroup &group : groups) {
+            if (cancelFlag.load(std::memory_order_acquire)) {
+                outcome.cancelled = true;
+                return outcome;
+            }
+
+            SmartDirOptionsRequest request;
+            request.target = target;
+            request.keywords = definition.keywords;
+            request.roots = group.roots;
+            request.excludedPaths = uniqueExclusions;
+            request.extensions = extensions;
+            request.size = definition.size;
+            request.timeConditions = definition.timeConditions;
+            request.now = now;
+            request.method = group.method;
+            request.timeoutSeconds = context.config.queryTimeoutSeconds;
+            request.maxResults = context.maxResults;
+
+            SearchQuery query;
+            SearchOptions options;
+            QString detail;
+            if (!SmartDirOptionsBuilder::build(request, &query, &options, &detail)) {
+                ++failedTargets;
+                firstError = detail;
+                appendUnique(&degradedTargets, targetName(target));
+                continue;
+            }
+
+            SmartDirSearchRequest searchRequest;
+            searchRequest.target = target;
+            searchRequest.query = query;
+            searchRequest.options = options;
+
+            const SmartDirSearchResult result = backend->search(searchRequest);
+            if (cancelFlag.load(std::memory_order_acquire)) {
+                outcome.cancelled = true;
+                return outcome;
+            }
+
+            if (result.error || result.timeout) {
+                ++failedTargets;
+                firstError = result.errorString;
+                appendUnique(&degradedTargets, targetName(target));
+                continue;
+            }
+
+            truncated = truncated || result.truncated;
+            ++successfulTargets;
+
+            for (const SmartDirSearchHit &hit : result.hits) {
+                if (!targetHits.contains(hit.path))
+                    targetHits.insert(hit.path, hit);
+            }
         }
 
         QStringList targetPaths = targetHits.keys();
         targetPaths.sort();
+        // Split queries each bound their own result count; enforce the overall
+        // limit again after merging so maxResults stays a global cap per target.
+        if (context.maxResults > 0 && targetPaths.size() > context.maxResults) {
+            targetPaths = targetPaths.mid(0, context.maxResults);
+            truncated = true;
+        }
         for (const QString &path : targetPaths) {
             if (seenPaths.contains(path))
                 continue;

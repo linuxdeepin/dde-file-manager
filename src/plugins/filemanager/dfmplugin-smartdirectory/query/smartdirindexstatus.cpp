@@ -25,6 +25,14 @@ bool containsPath(const std::function<bool(const QString &)> &check, const QStri
     return check && check(root);
 }
 
+QString normalizedDirectory(const QString &path)
+{
+    QString normalized = path;
+    if (normalized.endsWith(QLatin1Char('/')) && normalized.size() > 1)
+        normalized.chop(1);
+    return normalized;
+}
+
 }   // namespace
 
 SmartDirIndexSnapshot SmartDirIndexSnapshot::current()
@@ -36,22 +44,79 @@ SmartDirIndexSnapshot SmartDirIndexSnapshot::current()
             .toBool();
     snapshot.contentIndexAvailable = DFMSEARCH::Global::isContentIndexAvailable();
     snapshot.ocrIndexAvailable = DFMSEARCH::Global::isOcrTextIndexAvailable();
+
+    // Capture the directory configuration once per snapshot so resolve() only
+    // does string work instead of reopening index metadata for every root.
+    // Keep the blacklist process-cached like the lookup it replaces.
+    const QStringList indexedDirectories = DFMSEARCH::Global::defaultIndexedDirectory();
+    static const QStringList cachedBlacklistEntries =
+            DFMSEARCH::Global::defaultBlacklistPaths();
+    const QStringList blacklistEntries = cachedBlacklistEntries;
+
     snapshot.isExternalMount = [](const QString &path) {
         return DevProxyMng->isFileOfExternalMounts(path);
     };
     snapshot.isHiddenPathOrInHiddenDir = [](const QString &path) {
         return DFMSEARCH::Global::isHiddenPathOrInHiddenDir(path);
     };
-    snapshot.isInFileNameIndex = [](const QString &path) {
-        return DFMSEARCH::Global::isPathInFileNameIndexDirectory(path);
+    snapshot.isInFileNameIndex = [indexedDirectories, blacklistEntries](const QString &path) {
+        return SmartDirIndexStatus::isPathInIndexedDirectory(path, indexedDirectories)
+                && !SmartDirIndexStatus::isPathBlacklisted(path, blacklistEntries);
     };
-    snapshot.isInContentIndex = [](const QString &path) {
-        return DFMSEARCH::Global::isPathInContentIndexDirectory(path);
+    snapshot.isInContentIndex = [indexedDirectories](const QString &path) {
+        return SmartDirIndexStatus::isPathInIndexedDirectory(path, indexedDirectories);
     };
-    snapshot.isInOcrTextIndex = [](const QString &path) {
-        return DFMSEARCH::Global::isPathInOcrTextIndexDirectory(path);
+    snapshot.isInOcrTextIndex = [indexedDirectories](const QString &path) {
+        return SmartDirIndexStatus::isPathInIndexedDirectory(path, indexedDirectories);
     };
     return snapshot;
+}
+
+bool SmartDirIndexStatus::isPathInIndexedDirectory(const QString &path,
+                                                   const QStringList &indexedDirectories)
+{
+    const QString normalizedPath = normalizedDirectory(path);
+    for (const QString &dir : indexedDirectories) {
+        const QString normalizedDir = normalizedDirectory(dir);
+        if (normalizedPath == normalizedDir)
+            return true;
+        if (normalizedPath.startsWith(normalizedDir + QLatin1Char('/')))
+            return true;
+    }
+    return false;
+}
+
+bool SmartDirIndexStatus::isPathBlacklisted(const QString &path,
+                                            const QStringList &blacklistEntries)
+{
+    const QString normalizedPath = QDir::cleanPath(path.trimmed());
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    const QStringList pathSegments = normalizedPath.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+#else
+    const QStringList pathSegments = normalizedPath.split(QLatin1Char('/'), QString::SkipEmptyParts);
+#endif
+    for (const QString &entry : blacklistEntries) {
+        const QString trimmedEntry = entry.trimmed();
+        if (trimmedEntry.isEmpty())
+            continue;
+
+        if (QDir::isAbsolutePath(trimmedEntry)) {
+            const QString normalizedRule = QDir::cleanPath(trimmedEntry);
+            if (normalizedRule == QLatin1String("/")) {
+                if (normalizedPath.startsWith(QLatin1Char('/')))
+                    return true;
+                continue;
+            }
+            if (normalizedPath == normalizedRule
+                || normalizedPath.startsWith(normalizedRule + QLatin1Char('/')))
+                return true;
+            continue;
+        }
+
+        if (pathSegments.contains(trimmedEntry))
+            return true;
+    }
+    return false;
 }
 
 SmartDirTargetRoots SmartDirIndexStatus::resolve(SmartDirTarget target,
@@ -66,29 +131,38 @@ SmartDirTargetRoots SmartDirIndexStatus::resolve(SmartDirTarget target,
         // Same predicate chain as DFMSearcher::getSearchMethod(): any of these
         // conditions means the index cannot answer this rule, so fall back to
         // realtime and report a degraded state instead of silently lying.
-        bool indexUsable = snapshot.fileIndexSearchEnabled
+        // Each root is classified independently so indexed roots keep using
+        // the index when another root has to fall back to realtime.
+        const bool indexUsable = snapshot.fileIndexSearchEnabled
                 && snapshot.fileNameIndexReady;
 
         if (indexUsable) {
             for (const QString &root : validRoots) {
-                const QString canonical = QFileInfo(root).canonicalFilePath();
-                if (!containsPath(snapshot.isInFileNameIndex, root)
-                    || containsPath(snapshot.isHiddenPathOrInHiddenDir, root)
-                    || (snapshot.isExternalMount && snapshot.isExternalMount(root))
-                    || (!canonical.isEmpty()
-                        && !containsPath(snapshot.isInFileNameIndex, canonical))) {
-                    indexUsable = false;
-                    break;
+                bool rootIndexed = containsPath(snapshot.isInFileNameIndex, root)
+                        && !containsPath(snapshot.isHiddenPathOrInHiddenDir, root)
+                        && !(snapshot.isExternalMount && snapshot.isExternalMount(root));
+
+                if (rootIndexed) {
+                    const QString canonical = QFileInfo(root).canonicalFilePath();
+                    if (!canonical.isEmpty()
+                        && !containsPath(snapshot.isInFileNameIndex, canonical)) {
+                        rootIndexed = false;
+                    }
                 }
+
+                if (rootIndexed)
+                    result.roots.append(root);
+                else
+                    result.realtimeRoots.append(root);
             }
+        } else {
+            result.realtimeRoots = validRoots;
         }
 
         result.available = true;
-        result.roots = validRoots;
-        result.method = indexUsable ? DFMSEARCH::SearchMethod::Indexed
-                                    : DFMSEARCH::SearchMethod::Realtime;
-        if (!indexUsable)
-            result.degraded = true;
+        result.method = result.roots.isEmpty() ? DFMSEARCH::SearchMethod::Realtime
+                                               : DFMSEARCH::SearchMethod::Indexed;
+        result.degraded = !result.realtimeRoots.isEmpty();
         return result;
     }
 
