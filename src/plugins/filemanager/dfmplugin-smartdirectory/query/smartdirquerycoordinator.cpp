@@ -53,8 +53,3 @@ SmartDirQueryState SmartDirQueryCoordinator::stateFor(const QUrl &url) const
     return states.value(url.toString());
 }
 
-void SmartDirQueryCoordinator::clear()
-{
-    QMutexLocker locker(&mutex);
-    states.clear();
-}

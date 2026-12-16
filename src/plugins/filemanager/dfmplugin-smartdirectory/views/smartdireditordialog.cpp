@@ -21,7 +21,6 @@
 
 #include <dfm-framework/dpf.h>
 
-#include <DComboBox>
 #include <DDialog>
 #include <DDialogCloseButton>
 #include <DLabel>
@@ -29,10 +28,8 @@
 #include <DPushButton>
 #include <DSuggestButton>
 
-#include <QCheckBox>
 #include <QCloseEvent>
 #include <QDateTime>
-#include <QDir>
 #include <QFrame>
 #include <QGuiApplication>
 #include <QAbstractButton>
@@ -44,7 +41,6 @@
 #include <QScreen>
 #include <QScrollArea>
 #include <QShowEvent>
-#include <QSignalBlocker>
 #include <QTimer>
 #include <QUuid>
 #include <QVBoxLayout>
@@ -546,21 +542,6 @@ void SmartDirEditorDialog::buildUi()
     buttonsLayout->addWidget(saveButton, 1);
     bodyLayout->addWidget(buttonsRow);
 
-    // Search targets stay functional but are derived automatically from the
-    // description; the editor mockup has no dedicated row for them.
-    targetsRow = new QWidget(contentWidget);
-    targetsRow->setObjectName(QStringLiteral("SmartDirTargetsRow"));
-    targetsRow->hide();
-    fileNameCheck = new QCheckBox(tr("File name"), targetsRow);
-    contentCheck = new QCheckBox(tr("Content"), targetsRow);
-    ocrCheck = new QCheckBox(tr("OCR"), targetsRow);
-    fileNameCheck->setObjectName(QStringLiteral("smartDirTargetFileName"));
-    contentCheck->setObjectName(QStringLiteral("smartDirTargetContent"));
-    ocrCheck->setObjectName(QStringLiteral("smartDirTargetOcr"));
-    for (QCheckBox *check : { fileNameCheck, contentCheck, ocrCheck }) {
-        connect(check, &QCheckBox::toggled, this, [this](bool) { onTargetToggled(); });
-    }
-
     addContent(contentWidget);
 }
 
@@ -569,7 +550,7 @@ void SmartDirEditorDialog::populateState(const SmartDirEditorState &state)
     updatingUi = true;
     descriptionEdit->setText(state.description);
     nameEdit->setText(state.name);
-    updateTargetsFromState(state.targets);
+    targets = state.targets;
     clearConditionRows();
     for (const SmartDirEditorCondition &condition : state.conditions)
         addConditionRow(condition);
@@ -619,18 +600,6 @@ void SmartDirEditorDialog::updateNameUi()
                 updateDialogSize();
         });
     }
-}
-
-void SmartDirEditorDialog::updateTargetsFromState(const QStringList &targets)
-{
-    if (!fileNameCheck)
-        return;
-    QSignalBlocker blocker1(fileNameCheck);
-    QSignalBlocker blocker2(contentCheck);
-    QSignalBlocker blocker3(ocrCheck);
-    fileNameCheck->setChecked(targets.contains(QLatin1String("fileName")));
-    contentCheck->setChecked(targets.contains(QLatin1String("content")));
-    ocrCheck->setChecked(targets.contains(QLatin1String("ocr")));
 }
 
 void SmartDirEditorDialog::updateNoticesLabel()
@@ -686,15 +655,6 @@ void SmartDirEditorDialog::restoreAutoName()
     markDirty();
     updateAutoName();
     updateNameUi();
-    updateValidation();
-    schedulePreviewUpdate();
-}
-
-void SmartDirEditorDialog::onTargetToggled()
-{
-    if (updatingUi || finished)
-        return;
-    markDirty();
     updateValidation();
     schedulePreviewUpdate();
 }
@@ -1103,13 +1063,6 @@ SmartDirEditorState SmartDirEditorDialog::currentState() const
     state.nameManuallyEdited = nameManuallyEdited;
     state.conditions = rowConditions();
     state.notices = notices;
-    QStringList targets;
-    if (fileNameCheck && fileNameCheck->isChecked())
-        targets.append(QStringLiteral("fileName"));
-    if (contentCheck && contentCheck->isChecked())
-        targets.append(QStringLiteral("content"));
-    if (ocrCheck && ocrCheck->isChecked())
-        targets.append(QStringLiteral("ocr"));
     state.targets = targets;
     return state;
 }
@@ -1141,7 +1094,7 @@ void SmartDirEditorDialog::applyParsedDescription()
     clearConditionRows();
     for (const SmartDirEditorCondition &condition : parsed.conditions)
         addConditionRow(condition);
-    updateTargetsFromState(parsed.targets);
+    targets = parsed.targets;
     notices = parsed.notices;
     updateNoticesLabel();
     updatingUi = false;
@@ -1257,9 +1210,7 @@ void SmartDirEditorDialog::updatePreviewStatusLabel()
         return;
 
     const bool hasComplete = SmartDirEditorModel::hasCompleteCondition(rowConditions());
-    const bool hasTargets = (fileNameCheck && fileNameCheck->isChecked())
-            || (contentCheck && contentCheck->isChecked())
-            || (ocrCheck && ocrCheck->isChecked());
+    const bool hasTargets = !targets.isEmpty();
     if (!hasComplete || !hasTargets || !previewActive) {
         previewStatusLabel->clear();
         previewStatusLabel->hide();
@@ -1277,8 +1228,7 @@ void SmartDirEditorDialog::updatePreviewStatusLabel()
             text = tr("Searching locally...");
             break;
         case SmartDirQueryStatus::Ok:
-            text = tr("Found %1 files, previewing in the main window")
-                           .arg(lastPreviewState.resultCount);
+            text = tr("Found %1 files").arg(lastPreviewState.resultCount);
             break;
         case SmartDirQueryStatus::Empty:
             text = tr("No matching files found");

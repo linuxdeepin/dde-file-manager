@@ -105,11 +105,6 @@ QString SmartDirStorage::rulesDirPath() const
     return storagePaths.dataRoot + QStringLiteral("/rules");
 }
 
-QString SmartDirStorage::rulesPath() const
-{
-    return rulesDirPath();
-}
-
 QString SmartDirStorage::exclusionsDirPath() const
 {
     return storagePaths.dataRoot + QStringLiteral("/exclusions");

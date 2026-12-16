@@ -27,7 +27,6 @@ struct SmartDirCardData
     QString sourceText;
     QUrl resultUrl;
     QString sourceFile;
-    bool presetAvailable { true };
 };
 
 DPSMARTDIR_END_NAMESPACE

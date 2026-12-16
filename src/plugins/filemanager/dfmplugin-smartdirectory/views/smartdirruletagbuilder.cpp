@@ -65,9 +65,8 @@ QString unitText(SmartDirTimeUnit unit)
     return QString();
 }
 
-QString timeText(const SmartDirTimeCondition &condition, const QDateTime &now)
+QString timeText(const SmartDirTimeCondition &condition)
 {
-    Q_UNUSED(now)
     const QString field = fieldText(condition.field);
     switch (condition.semantic) {
     case SmartDirTimeSemantic::Calendar:
@@ -86,7 +85,7 @@ QString timeText(const SmartDirTimeCondition &condition, const QDateTime &now)
 
 QStringList timeDetails(const SmartDirTimeCondition &condition, const QDateTime &now)
 {
-    QStringList details { timeText(condition, now) };
+    QStringList details { timeText(condition) };
     const auto range = SmartDirTimeEvaluator::resolve(condition, now);
     if (range.has_value()) {
         details.append(QStringLiteral("%1 – %2").arg(range->start.toString(Qt::ISODate),

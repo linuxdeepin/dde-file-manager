@@ -43,7 +43,6 @@ struct SmartDirTargetRoots
     QStringList excludedRoots;
     DFMSEARCH::SearchMethod method { DFMSEARCH::SearchMethod::Realtime };
     bool degraded { false };
-    QString reason;
 };
 
 class SmartDirIndexStatus

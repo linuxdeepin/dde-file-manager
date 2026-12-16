@@ -23,7 +23,6 @@
 #include <QEnterEvent>
 #include <QFileDialog>
 #include <QGraphicsOpacityEffect>
-#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
@@ -33,10 +32,8 @@
 #include <QMouseEvent>
 #include <memory>
 #include <QPainter>
-#include <QPushButton>
 #include <QResizeEvent>
 #include <QRegularExpression>
-#include <QScreen>
 #include <QSet>
 #include <QSpinBox>
 #include <QStandardItemModel>
@@ -301,7 +298,6 @@ class ChipWidget : public QWidget
 public:
     explicit ChipWidget(const QString &text, QWidget *parent = nullptr)
         : QWidget(parent)
-        , labelText(text)
     {
         setToolTip(text);
         setAttribute(Qt::WA_Hover, true);
@@ -369,7 +365,6 @@ protected:
     }
 
 private:
-    QString labelText;
     QToolButton *closeButton { nullptr };
     QGraphicsOpacityEffect *closeEffect { nullptr };
 };
@@ -379,19 +374,17 @@ class ChipBar : public QWidget
     Q_OBJECT
 
 public:
-    explicit ChipBar(bool framed, QWidget *parent = nullptr)
+    explicit ChipBar(QWidget *parent = nullptr)
         : QWidget(parent)
-        , framed(framed)
     {
         setAutoFillBackground(false);
         layout = new QHBoxLayout(this);
-        const int margin = framed ? 4 : 0;
-        layout->setContentsMargins(margin, margin, margin, margin);
+        layout->setContentsMargins(0, 0, 0, 0);
         layout->setSpacing(4);
         ellipsis = new DLabel(QStringLiteral("…"), this);
         ellipsis->hide();
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setFixedHeight(framed ? 30 : 22);
+        setFixedHeight(22);
         hide();
     }
 
@@ -431,7 +424,7 @@ public:
 
     QSize sizeHint() const override
     {
-        return QSize(100, framed ? 30 : 22);
+        return QSize(100, 22);
     }
 
 Q_SIGNALS:
@@ -442,24 +435,6 @@ protected:
     {
         QWidget::resizeEvent(event);
         relayout();
-    }
-
-    void paintEvent(QPaintEvent *event) override
-    {
-        if (!framed) {
-            QWidget::paintEvent(event);
-            return;
-        }
-        Q_UNUSED(event)
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        QColor fill = palette().color(QPalette::Base);
-        fill.setAlpha(102);
-        QColor border = palette().color(QPalette::Text);
-        border.setAlpha(13);
-        painter.setPen(QPen(border, 1));
-        painter.setBrush(fill);
-        painter.drawRoundedRect(rect().adjusted(0, 0, -1, -1), 6, 6);
     }
 
 private:
@@ -504,7 +479,6 @@ private:
     QLabel *ellipsis { nullptr };
     QList<ChipWidget *> chips;
     QStringList items;
-    bool framed { false };
 };
 
 class MenuCombo : public DComboBox
@@ -606,21 +580,6 @@ SmartDirConditionRow::SmartDirConditionRow(const SmartDirEditorCondition &condit
 SmartDirConditionRow::~SmartDirConditionRow()
 {
     closeActivePopup();
-}
-
-void SmartDirConditionRow::setCondition(const SmartDirEditorCondition &condition)
-{
-    data = condition;
-    if (!data.roots.isEmpty())
-        locationRecursive = data.roots.first().recursive;
-    timeRelativeCustom = false;
-    if (data.dimension == SmartDirEditorDimension::Time
-        && data.timeSelected
-        && data.time.semantic == SmartDirTimeSemantic::Relative) {
-        timeRelativeCustom = !(data.time.durationUnit == SmartDirTimeUnit::Day
-                               && relativePresetDays(data.time.durationValue));
-    }
-    rebuildUi();
 }
 
 void SmartDirConditionRow::setUsedByOthers(const QSet<SmartDirEditorDimension> &usedDimensions,
@@ -977,7 +936,7 @@ void SmartDirConditionRow::buildKeywordBody(QHBoxLayout *topLine)
         Q_EMIT conditionChanged();
     });
 
-    keywordChips = new ChipBar(false, bodyWidget);
+    keywordChips = new ChipBar(bodyWidget);
     keywordChips->setObjectName(QStringLiteral("smartDirKeywordChips"));
     connect(keywordChips, &ChipBar::removeRequested, this, [this](const QString &item) {
         const int index = data.keywords.indexOf(item);
@@ -1070,7 +1029,7 @@ void SmartDirConditionRow::buildFileTypeBody(QHBoxLayout *topLine)
 
     bodyLayout->addWidget(extRow, 0, Qt::AlignLeft);
 
-    extensionChips = new ChipBar(false, bodyWidget);
+    extensionChips = new ChipBar(bodyWidget);
     extensionChips->setObjectName(QStringLiteral("smartDirExtensionChips"));
     connect(extensionChips, &ChipBar::removeRequested, this, [this](const QString &item) {
         for (int index = 0; index < data.extensions.size(); ++index) {
@@ -1773,14 +1732,12 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
         QUrl url;
         QString label;
         QIcon icon;
-        bool primary { false };
     };
     QList<Candidate> candidates;
     QSet<QString> standardPaths;
 
     const auto addCandidate = [&candidates, &standardPaths](const QString &path,
-                                                            const QIcon &icon,
-                                                            bool primary) {
+                                                            const QIcon &icon) {
         if (path.isEmpty())
             return;
         const QString cleaned = QDir::cleanPath(path);
@@ -1788,18 +1745,18 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
             return;
         standardPaths.insert(cleaned);
         const QUrl url = QUrl::fromLocalFile(cleaned);
-        candidates.append(Candidate { url, SmartDirEditorModel::pathLabel(url), icon, primary });
+        candidates.append(Candidate { url, SmartDirEditorModel::pathLabel(url), icon });
     };
 
-    addCandidate(homePath, themedIcon({ "user-home-symbolic", "user-home", "go-home" }), true);
+    addCandidate(homePath, themedIcon({ "user-home-symbolic", "user-home", "go-home" }));
     addCandidate(desktopPath, themedIcon({ "user-desktop-symbolic", "user-desktop",
-                                           "computer-symbolic" }), true);
+                                           "computer-symbolic" }));
     addCandidate(downloadsPath, themedIcon({ "folder-downloads-symbolic",
-                                             "folder-downloads" }), true);
+                                             "folder-downloads" }));
     addCandidate(documentsPath, themedIcon({ "folder-documents-symbolic",
-                                             "folder-documents" }), true);
+                                             "folder-documents" }));
     addCandidate(picturesPath, themedIcon({ "folder-pictures-symbolic",
-                                            "folder-pictures" }), true);
+                                            "folder-pictures" }));
 
     auto *menu = new CheckableMenu(this);
     menu->setObjectName(QStringLiteral("smartDirLocationMenu"));
@@ -1893,8 +1850,7 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
         knownPaths.insert(cleaned);
         Candidate candidate { QUrl::fromLocalFile(cleaned),
                               SmartDirEditorModel::pathLabel(root.url),
-                              folderIcon,
-                              false };
+                              folderIcon };
         addCandidateAction(candidate);
     }
 

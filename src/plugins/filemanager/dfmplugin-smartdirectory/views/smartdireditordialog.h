@@ -17,7 +17,6 @@
 #include <DDialog>
 #include <dtkwidget_global.h>
 
-class QCheckBox;
 class QCloseEvent;
 class QFrame;
 class QLabel;
@@ -53,10 +52,6 @@ public:
                                   QWidget *parent = nullptr);
     ~SmartDirEditorDialog() override;
 
-    Mode mode() const { return editorMode; }
-    QString ruleId() const { return editingRuleId; }
-    QUrl entryUrl() const { return entry; }
-    QUrl previewUrl() const { return currentPreviewUrl; }
     SmartDirEditorState currentState() const;
     bool isFinished() const { return finished; }
 
@@ -82,13 +77,11 @@ private:
     void populateState(const SmartDirEditorState &state);
     void updateAutoName();
     void updateNameUi();
-    void updateTargetsFromState(const QStringList &targets);
     void updateNoticesLabel();
 
     void onDescriptionEdited();
     void onNameEdited();
     void restoreAutoName();
-    void onTargetToggled();
 
     void addConditionRow(const SmartDirEditorCondition &condition);
     void removeConditionRow(SmartDirConditionRow *row);
@@ -159,7 +152,6 @@ private:
     QWidget *descriptionSection { nullptr };
     QWidget *classificationRow { nullptr };
     QWidget *nameSection { nullptr };
-    QWidget *targetsRow { nullptr };
     QWidget *noticesContainer { nullptr };
     QWidget *validationContainer { nullptr };
     QWidget *buttonsRow { nullptr };
@@ -178,9 +170,6 @@ private:
     QVBoxLayout *conditionsLayout { nullptr };
     QPushButton *addConditionButton { nullptr };
     QLabel *noticesLabel { nullptr };
-    QCheckBox *fileNameCheck { nullptr };
-    QCheckBox *contentCheck { nullptr };
-    QCheckBox *ocrCheck { nullptr };
     QPushButton *restoreNameButton { nullptr };
     DTK_WIDGET_NAMESPACE::DLineEdit *nameEdit { nullptr };
     QLabel *nameErrorLabel { nullptr };
@@ -189,6 +178,7 @@ private:
     QPushButton *saveButton { nullptr };
 
     QList<SmartDirConditionRow *> conditionRows;
+    QStringList targets;
     QStringList notices;
 };
 

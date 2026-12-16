@@ -15,8 +15,6 @@
     QT_TRANSLATE_NOOP("SmartDirPreset", "Presentations"),
     QT_TRANSLATE_NOOP("SmartDirPreset", "PowerPoint, ODP and other presentations"),
     QT_TRANSLATE_NOOP("SmartDirPreset", "PDF documents"),
-    QT_TRANSLATE_NOOP("SmartDirPreset", "PDF documents"),
-    QT_TRANSLATE_NOOP("SmartDirPreset", "Screenshots and images"),
     QT_TRANSLATE_NOOP("SmartDirPreset", "Screenshots and images"),
     QT_TRANSLATE_NOOP("SmartDirPreset", "Chat received files"),
     QT_TRANSLATE_NOOP("SmartDirPreset", "Files received from chat applications")

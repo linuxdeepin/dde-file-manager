@@ -48,8 +48,6 @@ int SmartDirHomeFilter::cardWidthForAvailable(int availableWidth, int columns, i
 
 SmartDirHomeEmptyState SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode mode,
                                                       bool hasVisibleCards,
-                                                      bool hasHiddenPresets,
-                                                      bool hasUsers,
                                                       bool hasNameFilter)
 {
     if (hasVisibleCards)
@@ -67,7 +65,5 @@ SmartDirHomeEmptyState SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode mod
         return SmartDirHomeEmptyState::AllEmpty;
     }
 
-    Q_UNUSED(hasHiddenPresets)
-    Q_UNUSED(hasUsers)
     return SmartDirHomeEmptyState::AllEmpty;
 }

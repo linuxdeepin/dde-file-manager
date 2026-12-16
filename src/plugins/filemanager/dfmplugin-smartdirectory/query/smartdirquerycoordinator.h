@@ -26,7 +26,6 @@ public:
 
     void publish(const SmartDirQueryState &state);
     SmartDirQueryState stateFor(const QUrl &url) const;
-    void clear();
 
 Q_SIGNALS:
     void stateChanged(const SmartDirQueryState &state);

@@ -20,15 +20,11 @@
 
 #include <DDialog>
 #include <DButtonBox>
-#include <DCommandLinkButton>
-#include <DFrame>
 #include <DPushButton>
 #include <QAction>
 #include <QApplication>
-#include <QButtonGroup>
 #include <QFileInfo>
 #include <QGridLayout>
-#include <QHBoxLayout>
 #include <QHideEvent>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -50,15 +46,6 @@ QHash<quint64, QPointer<SmartDirHomeView>> &registeredViews()
 {
     static QHash<quint64, QPointer<SmartDirHomeView>> views;
     return views;
-}
-
-bool hasUserCards(const QList<SmartDirCardData> &cards)
-{
-    for (const SmartDirCardData &card : cards) {
-        if (card.kind != SmartDirCardKind::Preset)
-            return true;
-    }
-    return false;
 }
 
 }   // namespace
@@ -305,8 +292,6 @@ void SmartDirHomeView::reloadFromStorage()
         data.description = SmartDirPresetProvider::displayDescription(definition);
         data.sourceText = tr("System recommendation");
         data.resultUrl = SmartDirHelper::resultUrl(definition.id);
-        data.presetAvailable = storage->presetAvailability().value(definition.id).status
-                == SmartDirPresetStatus::Available;
 
         if (display.hiddenPresetIds.contains(definition.id))
             hiddenPresets.append(data);
@@ -431,8 +416,7 @@ void SmartDirHomeView::layoutCards()
 void SmartDirHomeView::updateEmptyState()
 {
     const SmartDirHomeEmptyState state = SmartDirHomeFilter::emptyState(
-            filterMode, !cards.isEmpty(), !hiddenPresets.isEmpty(),
-            hasUserCards(allCards), !nameFilter.trimmed().isEmpty());
+            filterMode, !cards.isEmpty(), !nameFilter.trimmed().isEmpty());
 
     switch (state) {
     case SmartDirHomeEmptyState::None:

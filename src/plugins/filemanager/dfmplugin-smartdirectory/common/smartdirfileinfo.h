@@ -27,7 +27,6 @@ public:
     virtual QString viewOfTip(const ViewType type) const override;
 };
 
-using SmartDirFileInfoPointer = QSharedPointer<SmartDirFileInfo>;
 }
 
 #endif   // SMARTDIRFILEINFO_H

@@ -56,8 +56,3 @@ QString SmartDirPreviewRegistry::name(const QUrl &url) const
     return it.value().name;
 }
 
-void SmartDirPreviewRegistry::clear()
-{
-    QMutexLocker locker(&mutex);
-    definitions.clear();
-}

@@ -21,7 +21,6 @@ public:
     explicit ElidedLabel(QWidget *parent = nullptr);
 
     void setFullText(const QString &text);
-    QString fullText() const { return completeText; }
 
     QSize sizeHint() const override;
 
@@ -44,7 +43,6 @@ public:
     const SmartDirCardData &cardData() const { return data; }
 
     void setSelected(bool selected);
-    bool isSelected() const { return selected; }
 
 Q_SIGNALS:
     void activated();

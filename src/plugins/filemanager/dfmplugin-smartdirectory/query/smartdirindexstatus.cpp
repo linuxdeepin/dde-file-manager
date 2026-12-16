@@ -25,19 +25,6 @@ bool containsPath(const std::function<bool(const QString &)> &check, const QStri
     return check && check(root);
 }
 
-QString targetName(SmartDirTarget target)
-{
-    switch (target) {
-    case SmartDirTarget::FileName:
-        return QStringLiteral("fileName");
-    case SmartDirTarget::Content:
-        return QStringLiteral("content");
-    case SmartDirTarget::Ocr:
-        return QStringLiteral("ocr");
-    }
-    return QString();
-}
-
 }   // namespace
 
 SmartDirIndexSnapshot SmartDirIndexSnapshot::current()
@@ -72,10 +59,8 @@ SmartDirTargetRoots SmartDirIndexStatus::resolve(SmartDirTarget target,
                                                   const SmartDirIndexSnapshot &snapshot)
 {
     SmartDirTargetRoots result;
-    if (validRoots.isEmpty()) {
-        result.reason = QStringLiteral("no-valid-roots");
+    if (validRoots.isEmpty())
         return result;
-    }
 
     if (target == SmartDirTarget::FileName) {
         // Same predicate chain as DFMSearcher::getSearchMethod(): any of these
@@ -102,25 +87,16 @@ SmartDirTargetRoots SmartDirIndexStatus::resolve(SmartDirTarget target,
         result.roots = validRoots;
         result.method = indexUsable ? DFMSEARCH::SearchMethod::Indexed
                                     : DFMSEARCH::SearchMethod::Realtime;
-        if (!indexUsable) {
+        if (!indexUsable)
             result.degraded = true;
-            if (!snapshot.fileIndexSearchEnabled)
-                result.reason = QStringLiteral("file-index-search-disabled");
-            else if (!snapshot.fileNameIndexReady)
-                result.reason = QStringLiteral("fileName-index-not-ready");
-            else
-                result.reason = QStringLiteral("root-not-indexable");
-        }
         return result;
     }
 
     const bool indexAvailable = target == SmartDirTarget::Content
             ? snapshot.contentIndexAvailable
             : snapshot.ocrIndexAvailable;
-    if (!indexAvailable) {
-        result.reason = QStringLiteral("%1-index-unavailable").arg(targetName(target));
+    if (!indexAvailable)
         return result;
-    }
 
     const auto &check = target == SmartDirTarget::Content
             ? snapshot.isInContentIndex
@@ -135,10 +111,5 @@ SmartDirTargetRoots SmartDirIndexStatus::resolve(SmartDirTarget target,
     result.available = !result.roots.isEmpty();
     result.method = DFMSEARCH::SearchMethod::Indexed;
     result.degraded = !result.excludedRoots.isEmpty();
-    if (!result.available)
-        result.reason = QStringLiteral("%1-root-not-in-index").arg(targetName(target));
-    else if (result.degraded)
-        result.reason = QStringLiteral("%1-partial-root-not-in-index").arg(targetName(target));
-
     return result;
 }
