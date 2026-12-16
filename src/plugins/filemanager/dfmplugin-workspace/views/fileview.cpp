@@ -435,6 +435,25 @@ void FileView::doItemsLayout()
         DListView::doItemsLayout();
 }
 
+void FileView::reset()
+{
+    // QAbstractItemView clears rootIndex() before/invoking reset() when the
+    // model resets. The preserve load strategy (smart directory, search)
+    // resets the model for empty results and refreshes through the model
+    // without calling setRootUrl() again; without restoring the root index
+    // the view never renders later non-empty batches even though the model
+    // still reports rows (and the status bar shows their count).
+    DListView::reset();
+    if (rootIndex().isValid())
+        return;
+
+    if (auto *fileModel = model()) {
+        const QModelIndex root = fileModel->rootIndex();
+        if (root.isValid())
+            setRootIndex(root);
+    }
+}
+
 FileViewModel *FileView::model() const
 {
     return qobject_cast<FileViewModel *>(QAbstractItemView::model());
