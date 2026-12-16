@@ -50,14 +50,14 @@ TEST(SmartDirHomeFilterTest, ModesAndNameFilter)
 
 TEST(SmartDirHomeFilterTest, EmptyStates)
 {
-    EXPECT_EQ(SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode::Mine, false, false, false, false),
+    EXPECT_EQ(SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode::Mine, false, false),
               SmartDirHomeEmptyState::MineEmpty);
-    EXPECT_EQ(SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode::Presets, false, true, false, false),
+    EXPECT_EQ(SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode::Presets, false, false),
               SmartDirHomeEmptyState::PresetsEmpty);
-    EXPECT_EQ(SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode::All, false, true, false, false),
+    EXPECT_EQ(SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode::All, false, false),
               SmartDirHomeEmptyState::AllEmpty);
-    EXPECT_EQ(SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode::All, false, true, false, true),
+    EXPECT_EQ(SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode::All, false, true),
               SmartDirHomeEmptyState::NoSearchMatch);
-    EXPECT_EQ(SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode::All, true, true, true, true),
+    EXPECT_EQ(SmartDirHomeFilter::emptyState(SmartDirHomeFilterMode::All, true, true),
               SmartDirHomeEmptyState::None);
 }

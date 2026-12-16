@@ -46,18 +46,8 @@ public:
     SmartDirConfigValues values() const;
 
     int maxUserDefinitions() const;
-    int maxExclusionsPerDefinition() const;
-    qint64 maxTotalRuleBytes() const;
     int maxDescriptionLength() const;
-    int queryTimeoutSeconds() const;
     int previewDebounceMs() const;
-
-    static int clampUserDefinitions(int value);
-    static int clampExclusionsPerDefinition(int value);
-    static qint64 clampTotalRuleBytes(qint64 value);
-    static int clampDescriptionLength(int value);
-    static int clampQueryTimeoutSeconds(int value);
-    static int clampPreviewDebounceMs(int value);
 
 private:
     explicit SmartDirConfig(QObject *parent = nullptr);

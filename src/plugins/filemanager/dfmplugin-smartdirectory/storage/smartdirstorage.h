@@ -79,7 +79,6 @@ public:
     SmartDirError addExclusion(const QString &id, const QString &path, QString *detail = nullptr);
     SmartDirError removeExclusion(const QString &id, const QString &path, QString *detail = nullptr);
 
-    QString rulesPath() const;
     QString rulesDirPath() const;
     QString exclusionsDirPath() const;
     QString displayStateFilePath() const;

@@ -28,7 +28,6 @@ public:
     bool contains(const QUrl &url) const;
     bool definition(const QUrl &url, SmartDirDefinition *out = nullptr) const;
     QString name(const QUrl &url) const;
-    void clear();
 
 private:
     SmartDirPreviewRegistry() = default;

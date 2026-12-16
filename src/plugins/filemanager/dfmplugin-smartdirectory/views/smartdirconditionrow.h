@@ -49,7 +49,6 @@ public:
     ~SmartDirConditionRow() override;
 
     SmartDirEditorCondition condition() const { return data; }
-    void setCondition(const SmartDirEditorCondition &condition);
 
     // Dimensions/time fields used by the other rows. The current row keeps its
     // own selection enabled, used dimensions are disabled in the combo.

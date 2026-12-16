@@ -156,7 +156,6 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
 
     SmartDirQueryState state;
     state.url = url;
-    state.ruleId = definition.id;
     state.generation = ++gGeneration;
     state.status = SmartDirQueryStatus::Querying;
     emitState(state);

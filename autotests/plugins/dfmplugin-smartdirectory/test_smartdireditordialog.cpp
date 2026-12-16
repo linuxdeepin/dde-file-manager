@@ -11,7 +11,6 @@
 #include <QApplication>
 #include <QAbstractItemModel>
 #include <QCalendarWidget>
-#include <QCheckBox>
 #include <QComboBox>
 #include <QDateEdit>
 #include <QFrame>
@@ -88,12 +87,9 @@ TEST(SmartDirEditorDialogTest, ParsesDescriptionAndAutoNames)
     ASSERT_NE(saveButton, nullptr);
     EXPECT_TRUE(saveButton->isEnabled());
 
-    auto *contentCheck = dialog.findChild<QCheckBox *>(QStringLiteral("smartDirTargetContent"));
-    auto *ocrCheck = dialog.findChild<QCheckBox *>(QStringLiteral("smartDirTargetOcr"));
-    ASSERT_NE(contentCheck, nullptr);
-    ASSERT_NE(ocrCheck, nullptr);
-    EXPECT_TRUE(contentCheck->isChecked());
-    EXPECT_FALSE(ocrCheck->isChecked());
+    const SmartDirEditorState parsedState = dialog.currentState();
+    EXPECT_TRUE(parsedState.targets.contains(QStringLiteral("content")));
+    EXPECT_FALSE(parsedState.targets.contains(QStringLiteral("ocr")));
 }
 
 TEST(SmartDirEditorDialogTest, WhitespaceDescriptionFallsBackToMultipleKeywords)
@@ -340,7 +336,7 @@ TEST(SmartDirEditorDialogTest, DialogLayoutMatchesRequirements)
     // The preview status shares the classification row and fits in English.
     auto *status = dialog.findChild<QLabel *>(QStringLiteral("smartDirPreviewStatus"));
     ASSERT_NE(status, nullptr);
-    const QString preview = QStringLiteral("Found 678 files, previewing in the main window");
+    const QString preview = QStringLiteral("Found 678 files");
     status->setText(preview);
     status->show();
     for (int i = 0; i < 3; ++i)

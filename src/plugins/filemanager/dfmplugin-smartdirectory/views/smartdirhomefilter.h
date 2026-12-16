@@ -41,8 +41,6 @@ public:
 
     static SmartDirHomeEmptyState emptyState(SmartDirHomeFilterMode mode,
                                              bool hasVisibleCards,
-                                             bool hasHiddenPresets,
-                                             bool hasUsers,
                                              bool hasNameFilter);
 };
 

@@ -65,7 +65,6 @@ struct SmartDirSearchResult
 struct SmartDirQueryState
 {
     QUrl url;
-    QString ruleId;
     quint64 generation { 0 };
     SmartDirQueryStatus status { SmartDirQueryStatus::Querying };
     int resultCount { 0 };

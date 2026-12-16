@@ -24,21 +24,6 @@ namespace {
 
 constexpr char kPresetTranslationContext[] { "SmartDirPreset" };
 
-QString rootSpecName(SmartDirRootSpec spec)
-{
-    switch (spec) {
-    case SmartDirRootSpec::None:
-        return QString();
-    case SmartDirRootSpec::Home:
-        return QStringLiteral("home");
-    case SmartDirRootSpec::ImageLocations:
-        return QStringLiteral("imageLocations");
-    case SmartDirRootSpec::ChatReceive:
-        return QStringLiteral("chatReceive");
-    }
-    return QString();
-}
-
 QStringList imageBaseDirectories(const QStringList &injected)
 {
     if (!injected.isEmpty())
@@ -391,7 +376,6 @@ QList<QUrl> SmartDirPresetProvider::resolveRoots(
             status.status = definition.rootSpec == SmartDirRootSpec::ChatReceive
                     ? SmartDirPresetStatus::NoChatDirectories
                     : SmartDirPresetStatus::NoValidRoots;
-            status.emptyRootSpecs.append(rootSpecName(definition.rootSpec));
         }
         if (availability)
             *availability = status;
@@ -403,10 +387,8 @@ QList<QUrl> SmartDirPresetProvider::resolveRoots(
         paths.append(root.url.toLocalFile());
 
     const QList<QUrl> roots = cleanAndDedupe(paths);
-    if (roots.isEmpty()) {
+    if (roots.isEmpty())
         status.status = SmartDirPresetStatus::NoValidRoots;
-        status.emptyRootSpecs.append(QStringLiteral("roots"));
-    }
     if (availability)
         *availability = status;
     return roots;

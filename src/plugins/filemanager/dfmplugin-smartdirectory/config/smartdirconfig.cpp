@@ -134,24 +134,9 @@ int SmartDirConfig::maxUserDefinitions() const
     return values().maxUserDefinitions;
 }
 
-int SmartDirConfig::maxExclusionsPerDefinition() const
-{
-    return values().maxExclusionsPerDefinition;
-}
-
-qint64 SmartDirConfig::maxTotalRuleBytes() const
-{
-    return values().maxTotalRuleBytes;
-}
-
 int SmartDirConfig::maxDescriptionLength() const
 {
     return values().maxDescriptionLength;
-}
-
-int SmartDirConfig::queryTimeoutSeconds() const
-{
-    return values().queryTimeoutSeconds;
 }
 
 int SmartDirConfig::previewDebounceMs() const
@@ -159,32 +144,3 @@ int SmartDirConfig::previewDebounceMs() const
     return values().previewDebounceMs;
 }
 
-int SmartDirConfig::clampUserDefinitions(int value)
-{
-    return qBound(kMinUserDefinitions, value, kMaxUserDefinitions);
-}
-
-int SmartDirConfig::clampExclusionsPerDefinition(int value)
-{
-    return qBound(kMinExclusions, value, kMaxExclusions);
-}
-
-qint64 SmartDirConfig::clampTotalRuleBytes(qint64 value)
-{
-    return qBound(kMinTotalRuleBytes, value, kMaxTotalRuleBytes);
-}
-
-int SmartDirConfig::clampDescriptionLength(int value)
-{
-    return qBound(kMinDescriptionLength, value, kMaxDescriptionLength);
-}
-
-int SmartDirConfig::clampQueryTimeoutSeconds(int value)
-{
-    return qBound(kMinQueryTimeoutSeconds, value, kMaxQueryTimeoutSeconds);
-}
-
-int SmartDirConfig::clampPreviewDebounceMs(int value)
-{
-    return qBound(kMinPreviewDebounceMs, value, kMaxPreviewDebounceMs);
-}

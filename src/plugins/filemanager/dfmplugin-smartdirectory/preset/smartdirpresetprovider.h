@@ -25,7 +25,6 @@ enum class SmartDirPresetStatus {
 struct SmartDirPresetAvailability
 {
     SmartDirPresetStatus status { SmartDirPresetStatus::Available };
-    QStringList emptyRootSpecs;
 };
 
 class SmartDirPresetProvider
