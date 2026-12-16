@@ -64,11 +64,12 @@ TEST(SmartDirOptionsBuilderTest, BuildsOptions)
     request.timeoutSeconds = 7;
     request.maxResults = 20;
 
-    SmartDirTimeCondition condition;    condition.field = SmartDirTimeField::Modified;
+    SmartDirTimeCondition condition;
+    condition.field = SmartDirTimeField::Modified;
     condition.semantic = SmartDirTimeSemantic::Relative;
     condition.durationValue = 1;
     condition.durationUnit = SmartDirTimeUnit::Day;
-    request.timeCondition = condition;
+    request.timeConditions = { condition };
 
     DFMSEARCH::SearchQuery query;
     DFMSEARCH::SearchOptions options;
@@ -90,6 +91,62 @@ TEST(SmartDirOptionsBuilderTest, BuildsOptions)
 
     DFMSEARCH::FileNameOptionsAPI api(options);
     EXPECT_EQ(api.fileExtensions(), QStringList({ QStringLiteral("pdf"), QStringLiteral("ofd") }));
+}
+
+TEST(SmartDirOptionsBuilderTest, BuildsMultipleTimeFiltersAsAnd)
+{
+    SmartDirOptionsRequest request = baseRequest();
+
+    SmartDirTimeCondition modified;
+    modified.field = SmartDirTimeField::Modified;
+    modified.semantic = SmartDirTimeSemantic::Relative;
+    modified.durationValue = 1;
+    modified.durationUnit = SmartDirTimeUnit::Day;
+
+    SmartDirTimeCondition created;
+    created.field = SmartDirTimeField::Created;
+    created.semantic = SmartDirTimeSemantic::Calendar;
+    created.calendar = SmartDirCalendar::Today;
+
+    request.timeConditions = { modified, created };
+
+    DFMSEARCH::SearchQuery query;
+    DFMSEARCH::SearchOptions options;
+    QString error;
+    ASSERT_TRUE(SmartDirOptionsBuilder::build(request, &query, &options, &error))
+            << error.toStdString();
+
+    const QList<DFMSEARCH::TimeRangeFilter> filters = options.timeRangeFilters();
+    ASSERT_EQ(filters.size(), 2);
+    EXPECT_EQ(filters.at(0).timeField(), DFMSEARCH::TimeField::ModifyTime);
+    EXPECT_EQ(filters.at(1).timeField(), DFMSEARCH::TimeField::BirthTime);
+    EXPECT_EQ(options.timeRangeFilter().timeField(), DFMSEARCH::TimeField::ModifyTime);
+    EXPECT_TRUE(options.hasTimeRangeFilters());
+}
+
+TEST(SmartDirOptionsBuilderTest, InvalidTimeConditionFails)
+{
+    SmartDirOptionsRequest request = baseRequest();
+
+    SmartDirTimeCondition valid;
+    valid.field = SmartDirTimeField::Modified;
+    valid.semantic = SmartDirTimeSemantic::Relative;
+    valid.durationValue = 1;
+    valid.durationUnit = SmartDirTimeUnit::Day;
+
+    SmartDirTimeCondition invalid;
+    invalid.field = SmartDirTimeField::Created;
+    invalid.semantic = SmartDirTimeSemantic::Relative;
+    invalid.durationValue = 0;
+    invalid.durationUnit = SmartDirTimeUnit::Day;
+
+    request.timeConditions = { valid, invalid };
+
+    DFMSEARCH::SearchQuery query;
+    DFMSEARCH::SearchOptions options;
+    QString error;
+    EXPECT_FALSE(SmartDirOptionsBuilder::build(request, &query, &options, &error));
+    EXPECT_FALSE(error.isEmpty());
 }
 
 TEST(SmartDirOptionsBuilderTest, ContentRequiresIndexed)

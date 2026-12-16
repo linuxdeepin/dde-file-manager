@@ -13,10 +13,9 @@
 #include <dfm-search/searchquery.h>
 
 #include <QDateTime>
+#include <QList>
 #include <QString>
 #include <QStringList>
-
-#include <optional>
 
 DPSMARTDIR_BEGIN_NAMESPACE
 
@@ -28,7 +27,7 @@ struct SmartDirOptionsRequest
     QStringList excludedPaths;
     QStringList extensions;
     SmartDirSize size;
-    std::optional<SmartDirTimeCondition> timeCondition;
+    QList<SmartDirTimeCondition> timeConditions;
     QDateTime now;
     DFMSEARCH::SearchMethod method { DFMSEARCH::SearchMethod::Realtime };
     int timeoutSeconds { 30 };
