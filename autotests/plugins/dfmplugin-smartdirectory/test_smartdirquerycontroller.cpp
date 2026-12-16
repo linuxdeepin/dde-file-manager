@@ -123,7 +123,7 @@ TEST(SmartDirQueryControllerTest, MultiTargetUnionDeduplicates)
     EXPECT_EQ(backend.requests.at(1).target, SmartDirTarget::Content);
 }
 
-TEST(SmartDirQueryControllerTest, TwoTimeConditionsIntersect)
+TEST(SmartDirQueryControllerTest, TwoTimeConditionsUseSingleQuery)
 {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
@@ -136,12 +136,14 @@ TEST(SmartDirQueryControllerTest, TwoTimeConditionsIntersect)
     definition.timeConditions = { modified, created };
 
     FakeBackend backend;
-    int call = 0;
-    backend.handler = [&](const SmartDirSearchRequest &) {
-        ++call;
-        if (call == 1)
-            return resultWith({ root + QStringLiteral("/a.pdf"), root + QStringLiteral("/b.pdf") });
-        return resultWith({ root + QStringLiteral("/b.pdf"), root + QStringLiteral("/c.pdf") });
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        const auto filters = request.options.timeRangeFilters();
+        EXPECT_EQ(filters.size(), 2);
+        if (filters.size() == 2) {
+            EXPECT_EQ(filters.at(0).timeField(), DFMSEARCH::TimeField::ModifyTime);
+            EXPECT_EQ(filters.at(1).timeField(), DFMSEARCH::TimeField::BirthTime);
+        }
+        return resultWith({ root + QStringLiteral("/a.pdf"), root + QStringLiteral("/b.pdf") });
     };
 
     SmartDirQueryController controller(&backend, queryContext(root));
@@ -149,9 +151,8 @@ TEST(SmartDirQueryControllerTest, TwoTimeConditionsIntersect)
             definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
 
     EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Ok);
-    ASSERT_EQ(outcome.hits.size(), 1);
-    EXPECT_EQ(outcome.hits.first().path, root + QStringLiteral("/b.pdf"));
-    EXPECT_EQ(backend.requests.size(), 2);
+    ASSERT_EQ(outcome.hits.size(), 2);
+    EXPECT_EQ(backend.requests.size(), 1);
 }
 
 TEST(SmartDirQueryControllerTest, RecursiveAndDirectChildRoots)

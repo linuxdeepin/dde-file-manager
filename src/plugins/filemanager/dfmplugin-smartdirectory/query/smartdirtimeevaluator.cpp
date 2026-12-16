@@ -134,8 +134,12 @@ std::optional<SmartDirResolvedTimeRange> SmartDirTimeEvaluator::resolve(
     switch (condition.semantic) {
     case SmartDirTimeSemantic::Calendar:
         return calendarRange(condition.calendar, now);
-    case SmartDirTimeSemantic::Relative:
-        return relativeRange(condition, now);
+    case SmartDirTimeSemantic::Relative: {
+        const auto range = relativeRange(condition, now);
+        if (!range && error)
+            *error = QStringLiteral("invalid relative time range");
+        return range;
+    }
     case SmartDirTimeSemantic::Fixed: {
         if (!condition.start.isValid() || !condition.end.isValid()
             || condition.start > condition.end) {

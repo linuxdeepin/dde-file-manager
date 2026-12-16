@@ -17,7 +17,7 @@ namespace {
 bool hasFilters(const SmartDirOptionsRequest &request)
 {
     return !request.extensions.isEmpty() || !request.size.isUnbounded()
-            || request.timeCondition.has_value();
+            || !request.timeConditions.isEmpty();
 }
 
 }   // namespace
@@ -95,19 +95,22 @@ bool SmartDirOptionsBuilder::build(const SmartDirOptionsRequest &request,
         built.setSizeRangeFilter(sizeFilter);
     }
 
-    if (request.timeCondition.has_value()) {
-        const auto range = SmartDirTimeEvaluator::resolve(request.timeCondition.value(),
-                                                          request.now, error);
-        if (!range.has_value())
-            return false;
+    if (!request.timeConditions.isEmpty()) {
+        QList<TimeRangeFilter> timeFilters;
+        timeFilters.reserve(request.timeConditions.size());
+        for (const SmartDirTimeCondition &condition : request.timeConditions) {
+            const auto range = SmartDirTimeEvaluator::resolve(condition, request.now, error);
+            if (!range.has_value())
+                return false;
 
-        TimeRangeFilter timeFilter;
-        timeFilter.setTimeField(SmartDirTimeEvaluator::searchField(
-                request.timeCondition->field));
-        timeFilter.setRange(range->start, range->end);
-        timeFilter.setIncludeLower(range->includeLower);
-        timeFilter.setIncludeUpper(range->includeUpper);
-        built.setTimeRangeFilter(timeFilter);
+            TimeRangeFilter timeFilter;
+            timeFilter.setTimeField(SmartDirTimeEvaluator::searchField(condition.field));
+            timeFilter.setRange(range->start, range->end);
+            timeFilter.setIncludeLower(range->includeLower);
+            timeFilter.setIncludeUpper(range->includeUpper);
+            timeFilters.append(timeFilter);
+        }
+        built.setTimeRangeFilters(timeFilters);
     }
 
     *query = buildQuery(request.keywords, hasFilters(request));
