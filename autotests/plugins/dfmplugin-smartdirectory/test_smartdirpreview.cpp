@@ -12,6 +12,9 @@
 #include "views/smartdirrulebar.h"
 
 #include <DToolButton>
+#include <QFontInfo>
+#include <QIcon>
+#include <QLabel>
 #include <QDir>
 #include <QTemporaryDir>
 
@@ -150,4 +153,94 @@ TEST(SmartDirPreviewTest, RuleBarHidesPreviewControls)
     EXPECT_TRUE(edit->isHidden());
 
     SmartDirPreviewRegistry::instance()->remove(url);
+}
+
+TEST(SmartDirPreviewTest, RuleBarUsesDesignChipLayoutAndFont)
+{
+    SmartDirDefinition draft;
+    draft.id = QStringLiteral("preview-chip-layout");
+    draft.name = QStringLiteral("Draft");
+    draft.fileTypes = { QStringLiteral("pdf") };
+    draft.targets = { QStringLiteral("fileName") };
+
+    const QUrl url = SmartDirHelper::previewUrl(draft.id);
+    SmartDirPreviewRegistry::instance()->set(url, draft);
+
+    SmartDirRuleBar bar;
+    bar.resize(900, 40);
+    bar.setUrl(url);
+    bar.show();
+    QCoreApplication::processEvents();
+
+    auto *title = bar.findChild<QLabel *>(QStringLiteral("smartDirRuleBarTitle"));
+    ASSERT_NE(title, nullptr);
+    EXPECT_TRUE(title->text().startsWith(QStringLiteral("Classification conditions")));
+    EXPECT_EQ(QFontInfo(title->font()).pixelSize(), 14);
+
+    const QList<QLabel *> tags = bar.findChildren<QLabel *>(QStringLiteral("smartDirRuleBarTag"));
+    ASSERT_EQ(tags.size(), 1);
+    QLabel *pdfTag = tags.first();
+    EXPECT_EQ(pdfTag->accessibleName(), QStringLiteral("PDF"));
+    const int expectedMinWidth = 4 + 16 + 4
+            + pdfTag->fontMetrics().horizontalAdvance(QStringLiteral("PDF")) + 6;
+    EXPECT_GE(pdfTag->sizeHint().width(), expectedMinWidth);
+    EXPECT_GE(pdfTag->width(), expectedMinWidth);
+
+    SmartDirPreviewRegistry::instance()->remove(url);
+}
+
+TEST(SmartDirPreviewTest, RuleBarOverflowUsesEllipsisAndShowsHiddenTags)
+{
+    SmartDirDefinition draft;
+    draft.id = QStringLiteral("preview-overflow");
+    draft.name = QStringLiteral("Draft");
+    draft.keywords = { QStringLiteral("invoice"), QStringLiteral("receipt"),
+                       QStringLiteral("tax"), QStringLiteral("finance") };
+    draft.fileTypes = { QStringLiteral("word"), QStringLiteral("image"),
+                        QStringLiteral("excel"), QStringLiteral("pdf") };
+    draft.targets = { QStringLiteral("fileName") };
+    draft.roots = { SmartDirRoot { QUrl::fromLocalFile(QDir::homePath()), true } };
+    draft.size.min = 10LL * 1024 * 1024;
+
+    const QUrl url = SmartDirHelper::previewUrl(draft.id);
+    SmartDirPreviewRegistry::instance()->set(url, draft);
+
+    SmartDirRuleBar bar;
+    bar.resize(520, 40);
+    bar.setUrl(url);
+    bar.show();
+    QCoreApplication::processEvents();
+
+    auto *more = bar.findChild<DTK_WIDGET_NAMESPACE::DToolButton *>(
+            QStringLiteral("smartDirRuleBarMore"));
+    ASSERT_NE(more, nullptr);
+    EXPECT_FALSE(more->isHidden());
+    EXPECT_EQ(more->text(), QStringLiteral("…"));
+    EXPECT_FALSE(more->toolTip().isEmpty());
+    EXPECT_LE(more->width(), 32);
+
+    SmartDirPreviewRegistry::instance()->remove(url);
+}
+
+TEST(SmartDirPreviewTest, RuleBarPlacesEditLeftOfRefresh)
+{
+    SmartDirRuleBar bar;
+    bar.resize(1040, 40);
+    bar.setUrl(SmartDirHelper::resultUrl(QStringLiteral("sd-controls-order")));
+    auto *edit = bar.findChild<DTK_WIDGET_NAMESPACE::DToolButton *>(
+            QStringLiteral("smartDirRuleBarEdit"));
+    auto *refresh = bar.findChild<DTK_WIDGET_NAMESPACE::DToolButton *>(
+            QStringLiteral("smartDirRuleBarRefresh"));
+    ASSERT_NE(edit, nullptr);
+    ASSERT_NE(refresh, nullptr);
+
+    edit->show();
+    bar.show();
+    QCoreApplication::processEvents();
+    EXPECT_FALSE(refresh->icon().isNull());
+    EXPECT_EQ(refresh->width(), 30);
+    EXPECT_EQ(edit->width(), 30);
+    EXPECT_LT(edit->x(), refresh->x());
+    EXPECT_LE(refresh->geometry().right(), bar.width() - 12);
+    EXPECT_GE(refresh->x() - edit->geometry().right() - 1, 20);
 }

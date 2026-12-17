@@ -109,3 +109,45 @@ TEST(SmartDirRuleTagBuilderTest, EmptyOptionalDimensionsProduceNoTags)
     ASSERT_EQ(tags.size(), 1);
     EXPECT_TRUE(tags.first().text.contains(QStringLiteral("tmp")));
 }
+
+TEST(SmartDirRuleTagBuilderTest, SizeLabelsUseDesignWording)
+{
+    const auto buildSizeTag = [](const SmartDirSize &size) {
+        SmartDirDefinition definition;
+        definition.size = size;
+        const QList<SmartDirRuleTag> tags = SmartDirRuleTagBuilder::build(
+                definition, QDateTime(QDate(2026, 12, 10), QTime(12, 0)));
+        return tags.isEmpty() ? QString() : tags.first().text;
+    };
+
+    SmartDirSize range;
+    range.min = 1LL * 1024 * 1024;
+    range.max = 5LL * 1024 * 1024;
+    EXPECT_EQ(buildSizeTag(range), QStringLiteral("Between 1-5 MB"));
+
+    range.min = 1536LL * 1024;
+    EXPECT_EQ(buildSizeTag(range), QStringLiteral("Between 1.5-5 MB"));
+
+    range.minInclusive = false;
+    range.maxInclusive = false;
+    EXPECT_EQ(buildSizeTag(range),
+              QStringLiteral("Greater than 1.5 MB and Less than 5 MB"));
+    range.minInclusive = false;
+    range.maxInclusive = true;
+    EXPECT_EQ(buildSizeTag(range),
+              QStringLiteral("Greater than 1.5 MB and Less than or equal to 5 MB"));
+
+    SmartDirSize lower;
+    lower.min = 500LL * 1024 * 1024;
+    lower.minInclusive = false;
+    EXPECT_EQ(buildSizeTag(lower), QStringLiteral("Greater than 500 MB"));
+    lower.minInclusive = true;
+    EXPECT_EQ(buildSizeTag(lower), QStringLiteral("Greater than or equal to 500 MB"));
+
+    SmartDirSize upper;
+    upper.max = 10LL * 1024 * 1024;
+    upper.maxInclusive = false;
+    EXPECT_EQ(buildSizeTag(upper), QStringLiteral("Less than 10 MB"));
+    upper.maxInclusive = true;
+    EXPECT_EQ(buildSizeTag(upper), QStringLiteral("Less than or equal to 10 MB"));
+}

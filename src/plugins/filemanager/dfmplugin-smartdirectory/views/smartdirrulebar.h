@@ -19,6 +19,7 @@ class QHBoxLayout;
 class QResizeEvent;
 
 DWIDGET_BEGIN_NAMESPACE
+class DLabel;
 class DToolButton;
 class DSpinner;
 DWIDGET_END_NAMESPACE
@@ -39,8 +40,10 @@ public:
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
 private:
+    void updateActionIcons();
     void rebuildTags(const SmartDirDefinition &definition);
     void relayoutTags();
     void applyState(const SmartDirQueryState &state);
@@ -52,10 +55,12 @@ private:
     QUrl currentUrl;
     QString ruleId;
     QList<SmartDirRuleTag> tags;
+    QList<SmartDirRuleTag> hiddenTags;
 
     QHBoxLayout *mainLayout { nullptr };
     QHBoxLayout *tagsLayout { nullptr };
-    QList<DTK_WIDGET_NAMESPACE::DToolButton *> tagButtons;
+    DTK_WIDGET_NAMESPACE::DLabel *titleLabel { nullptr };
+    QList<QWidget *> tagLabels;
     DTK_WIDGET_NAMESPACE::DToolButton *moreButton { nullptr };
     DTK_WIDGET_NAMESPACE::DToolButton *alertButton { nullptr };
     DTK_WIDGET_NAMESPACE::DToolButton *refreshButton { nullptr };
