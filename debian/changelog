@@ -1,3 +1,24 @@
+dde-file-manager (6.6.16) unstable; urgency=medium
+
+  * i18n: Translate dde-file-manager.ts in sv
+  * i18n: Translate dde-file-manager.ts in sv
+  * i18n: Translate dde-file-manager.ts in es
+  * i18n: Translate dde-file-manager.ts in es
+  * i18n: Translate dde-file-manager.ts in es
+  * i18n: Translate dde-file-manager.ts in es
+  * i18n: Translate dde-file-manager.ts in es
+  * i18n: Translate dde-file-manager.ts in es
+  * i18n: Translate dde-file-manager.ts in es
+  * i18n: Translate dde-file-manager.ts in es
+  * i18n: Translate dde-file-manager.ts in es
+  * i18n: Translate dde-file-manager.ts in es
+  * i18n: Translate dde-file-manager.ts in es
+  * fix(ut): add lcov ignore-errors with version gate in run-ut.sh
+  * fix(ut): version-gate lcov summary call in gen-ut-summary.py
+  * fix(packaging): ship the USB repair dialog executable with the disk mount plugin
+
+ -- liuzhangjian <liuzhangjian@uniontech.com>  Thu, 17 Dec 2026 20:27:09 +0800
+
 dde-file-manager (6.6.15) unstable; urgency=medium
 
   * test: update joliet path-length UT for master change
