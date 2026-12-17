@@ -224,7 +224,7 @@ void SmartDirEditorDialog::buildUi()
     if (!available.isValid())
         available = QRect(0, 0, 1280, 800);
 
-    dialogWidth = qMin(560, qMax(360, available.width() - 24));
+    dialogWidth = qMin(440, qMax(360, available.width() - 24));
     const int contentWidth = dialogWidth - 40;
     setFixedWidth(dialogWidth);
     setContentLayoutContentsMargins(QMargins(0, 0, 0, 0));
@@ -893,7 +893,7 @@ void SmartDirEditorDialog::updateConditionsLayout()
         totalHeight += rowHeight;
         if (index + 1 < conditionRows.size()) {
             const int gap = row->dimension() == SmartDirEditorDimension::Keyword
-                    ? 8
+                    ? 16
                     : (row->dimension() == SmartDirEditorDimension::FileType ? 17 : 16);
             conditionsLayout->addSpacing(gap);
             totalHeight += gap;
