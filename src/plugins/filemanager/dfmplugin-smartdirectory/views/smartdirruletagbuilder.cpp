@@ -137,33 +137,68 @@ QString targetScope(const QStringList &targets)
     return names.isEmpty() ? QString() : tr("Search in: %1").arg(names.join(QStringLiteral(", ")));
 }
 
-QString sizeValue(qint64 bytes)
+struct SizeDisplay
+{
+    QString number;
+    QString unit;
+};
+
+QString formatSizeNumber(double value)
+{
+    QString text = QString::number(value, 'f', 1);
+    if (text.endsWith(QLatin1String(".0")))
+        text.chop(2);
+    return text;
+}
+
+SizeDisplay sizeDisplay(qint64 bytes)
 {
     const double value = static_cast<double>(bytes);
     if (bytes >= 1024LL * 1024LL * 1024LL)
-        return QStringLiteral("%1 GB").arg(value / (1024.0 * 1024.0 * 1024.0), 0, 'f', 1);
+        return { formatSizeNumber(value / (1024.0 * 1024.0 * 1024.0)), QStringLiteral("GB") };
     if (bytes >= 1024LL * 1024LL)
-        return QStringLiteral("%1 MB").arg(value / (1024.0 * 1024.0), 0, 'f', 1);
+        return { formatSizeNumber(value / (1024.0 * 1024.0)), QStringLiteral("MB") };
     if (bytes >= 1024LL)
-        return QStringLiteral("%1 KB").arg(value / 1024.0, 0, 'f', 1);
-    return QStringLiteral("%1 B").arg(bytes);
+        return { formatSizeNumber(value / 1024.0), QStringLiteral("KB") };
+    return { QString::number(bytes), QStringLiteral("B") };
+}
+
+QString sizeValue(qint64 bytes)
+{
+    const SizeDisplay display = sizeDisplay(bytes);
+    return QStringLiteral("%1 %2").arg(display.number, display.unit);
 }
 
 QString sizeText(const SmartDirSize &size)
 {
     if (size.min.has_value() && size.max.has_value()) {
-        return QStringLiteral("%1%2 – %3%4")
-                .arg(size.minInclusive ? QStringLiteral("≥") : QStringLiteral(">"),
-                     sizeValue(size.min.value()),
-                     size.maxInclusive ? QStringLiteral("≤") : QStringLiteral("<"),
-                     sizeValue(size.max.value()));
+        const SizeDisplay minDisplay = sizeDisplay(size.min.value());
+        const SizeDisplay maxDisplay = sizeDisplay(size.max.value());
+        if (size.minInclusive && size.maxInclusive) {
+            if (minDisplay.unit == maxDisplay.unit) {
+                return tr("Between %1-%2 %3")
+                        .arg(minDisplay.number, maxDisplay.number, minDisplay.unit);
+            }
+            return tr("Between %1 and %2")
+                    .arg(sizeValue(size.min.value()), sizeValue(size.max.value()));
+        }
+
+        const QString lower = size.minInclusive
+                ? tr("Greater than or equal to %1").arg(sizeValue(size.min.value()))
+                : tr("Greater than %1").arg(sizeValue(size.min.value()));
+        const QString upper = size.maxInclusive
+                ? tr("Less than or equal to %1").arg(sizeValue(size.max.value()))
+                : tr("Less than %1").arg(sizeValue(size.max.value()));
+        return tr("%1 and %2").arg(lower, upper);
     }
     if (size.min.has_value()) {
-        return QStringLiteral("%1 %2").arg(size.minInclusive ? QStringLiteral("≥") : QStringLiteral(">"),
-                                           sizeValue(size.min.value()));
+        return size.minInclusive
+                ? tr("Greater than or equal to %1").arg(sizeValue(size.min.value()))
+                : tr("Greater than %1").arg(sizeValue(size.min.value()));
     }
-    return QStringLiteral("%1 %2").arg(size.maxInclusive ? QStringLiteral("≤") : QStringLiteral("<"),
-                                       sizeValue(size.max.value()));
+    return size.maxInclusive
+            ? tr("Less than or equal to %1").arg(sizeValue(size.max.value()))
+            : tr("Less than %1").arg(sizeValue(size.max.value()));
 }
 
 QStringList locationDetails(const SmartDirDefinition &definition)
@@ -199,7 +234,7 @@ QList<SmartDirRuleTag> SmartDirRuleTagBuilder::build(const SmartDirDefinition &d
         if (!scope.isEmpty())
             details.append(scope);
 
-        tags.append({ QStringLiteral("system-search-symbolic"),
+        tags.append({ QStringLiteral("smartdir-tag-keyword"),
                       visible.join(QStringLiteral(" ")),
                       details.join(QLatin1Char('\n')),
                       details });
@@ -236,7 +271,7 @@ QList<SmartDirRuleTag> SmartDirRuleTagBuilder::build(const SmartDirDefinition &d
         if (all.size() > visible.size())
             visible.append(QStringLiteral("+%1").arg(all.size() - visible.size()));
 
-        tags.append({ QStringLiteral("text-x-generic-symbolic"),
+        tags.append({ QStringLiteral("smartdir-tag-file-type"),
                       visible.join(QStringLiteral(", ")),
                       details.join(QLatin1Char('\n')),
                       details });
@@ -244,7 +279,7 @@ QList<SmartDirRuleTag> SmartDirRuleTagBuilder::build(const SmartDirDefinition &d
 
     for (const SmartDirTimeCondition &condition : definition.timeConditions) {
         const QStringList details = timeDetails(condition, now);
-        tags.append({ QStringLiteral("appointment-new-symbolic"),
+        tags.append({ QStringLiteral("smartdir-tag-time"),
                       details.first(),
                       details.join(QLatin1Char('\n')),
                       details });
@@ -260,7 +295,7 @@ QList<SmartDirRuleTag> SmartDirRuleTagBuilder::build(const SmartDirDefinition &d
             visible.append(QStringLiteral("+%1").arg(definition.roots.size() - 2));
 
         const QStringList details = locationDetails(definition);
-        tags.append({ QStringLiteral("folder-symbolic"),
+        tags.append({ QStringLiteral("smartdir-tag-location"),
                       visible.join(QStringLiteral(", ")),
                       details.join(QLatin1Char('\n')),
                       details });
@@ -268,7 +303,7 @@ QList<SmartDirRuleTag> SmartDirRuleTagBuilder::build(const SmartDirDefinition &d
 
     if (!definition.size.isUnbounded()) {
         const QString text = sizeText(definition.size);
-        tags.append({ QStringLiteral("drive-harddisk-symbolic"),
+        tags.append({ QStringLiteral("smartdir-tag-size"),
                       text, text, QStringList { text } });
     }
 
