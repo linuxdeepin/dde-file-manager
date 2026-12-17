@@ -8,6 +8,8 @@
 #include "query/smartdirtypeextensions.h"
 #include "views/smartdireditormodel.h"
 
+#include <dfm-base/utils/protocolutils.h>
+
 #include <DComboBox>
 #include <DLabel>
 #include <DLineEdit>
@@ -1719,7 +1721,10 @@ bool SmartDirConditionRow::locationContains(const QUrl &url) const
 
 void SmartDirConditionRow::toggleLocationRoot(const QUrl &url)
 {
-    const QString path = QDir::cleanPath(url.toLocalFile());
+    const QString rawPath = url.toLocalFile();
+    if (rawPath.isEmpty())
+        return;
+    const QString path = QDir::cleanPath(rawPath);
     for (int index = 0; index < data.roots.size(); ++index) {
         if (QDir::cleanPath(data.roots.at(index).url.toLocalFile()) == path) {
             data.roots.removeAt(index);
@@ -1728,7 +1733,10 @@ void SmartDirConditionRow::toggleLocationRoot(const QUrl &url)
             return;
         }
     }
-    data.roots.append(SmartDirRoot { QUrl::fromLocalFile(path), locationRecursive });
+    const QUrl localUrl = QUrl::fromLocalFile(path);
+    if (DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(localUrl))
+        return;
+    data.roots.append(SmartDirRoot { localUrl, locationRecursive });
     updateLocationTrigger();
     Q_EMIT conditionChanged();
 }
@@ -1908,6 +1916,8 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
         if (directory.isEmpty())
             return;
         const QUrl url = QUrl::fromLocalFile(QDir::cleanPath(directory));
+        if (DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(url))
+            return;
         if (!locationContains(url)) {
             data.roots.append(SmartDirRoot { url, locationRecursive });
             updateLocationTrigger();

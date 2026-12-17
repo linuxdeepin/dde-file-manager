@@ -2,8 +2,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "protocolutils.h"
 
+#include "private/protocolutils_p.h"
+
 #include <dfm-base/base/schemefactory.h>
 #include <dfm-base/base/device/deviceproxymanager.h>
+
+#include <QDir>
+#include <QMutex>
+#include <QMutexLocker>
+
+#include <libmount.h>
+#include <sys/stat.h>
 
 DFMBASE_BEGIN_NAMESPACE
 
@@ -103,6 +112,140 @@ bool isRemoteFile(const QUrl &url)
 
     const QString path = matchPath(url);
     return isGvfsPath(path) || isMediaSmbMountPath(path);
+}
+
+bool isNetworkFileSystemType(const QString &fsType)
+{
+    static const QSet<QString> kNetworkFsTypes {
+        QStringLiteral("cifs"), QStringLiteral("smb3"), QStringLiteral("smbfs"),
+        QStringLiteral("nfs"), QStringLiteral("nfs4"),
+        QStringLiteral("afs"), QStringLiteral("coda"), QStringLiteral("9p"),
+        QStringLiteral("ceph"), QStringLiteral("cephfs"), QStringLiteral("glusterfs"),
+        QStringLiteral("sshfs"), QStringLiteral("fuse.sshfs"),
+        QStringLiteral("rclone"), QStringLiteral("fuse.rclone"),
+        QStringLiteral("davfs"), QStringLiteral("davfs2"),
+        QStringLiteral("fuse.davfs"), QStringLiteral("fuse.davfs2"),
+        QStringLiteral("curlftpfs"), QStringLiteral("fuse.curlftpfs"),
+        QStringLiteral("s3fs"), QStringLiteral("fuse.s3fs"),
+        QStringLiteral("smbnetfs"), QStringLiteral("fuse.smbnetfs"),
+        QStringLiteral("webdav"), QStringLiteral("fuse.webdav"),
+        QStringLiteral("fuse.gvfsd-fuse")
+    };
+    return kNetworkFsTypes.contains(fsType.trimmed().toLower());
+}
+
+bool isPathOnNetworkMount(const QString &path, const QList<MountEntry> &mounts)
+{
+    if (path.isEmpty() || mounts.isEmpty())
+        return false;
+
+    const QString cleanPath = QDir::cleanPath(path);
+    if (!QDir::isAbsolutePath(cleanPath))
+        return false;
+
+    int bestLength = -1;
+    QString bestFsType;
+    for (const MountEntry &entry : mounts) {
+        if (entry.mountPoint.isEmpty())
+            continue;
+        const QString mountPoint = QDir::cleanPath(entry.mountPoint);
+        if (!QDir::isAbsolutePath(mountPoint))
+            continue;
+
+        const bool matches = mountPoint == QLatin1String("/")
+                ? cleanPath.startsWith(QLatin1Char('/'))
+                : (cleanPath == mountPoint
+                   || cleanPath.startsWith(mountPoint + QLatin1Char('/')));
+        if (!matches)
+            continue;
+
+        // Longest mount point wins (nested mounts). For stacked mounts at the
+        // same point, keep the later mountinfo entry, which is the visible one.
+        if (mountPoint.size() >= bestLength) {
+            bestLength = mountPoint.size();
+            bestFsType = entry.fsType;
+        }
+    }
+    return bestLength >= 0 && isNetworkFileSystemType(bestFsType);
+}
+
+namespace {
+
+QList<MountEntry> readMountTable()
+{
+    QList<MountEntry> entries;
+    libmnt_table *table = mnt_new_table();
+    libmnt_iter *iter = mnt_new_iter(MNT_ITER_FORWARD);
+    if (!table || !iter) {
+        if (iter)
+            mnt_free_iter(iter);
+        if (table)
+            mnt_free_table(table);
+        return entries;
+    }
+
+    if (mnt_table_parse_mtab(table, nullptr) == 0) {
+        libmnt_fs *fs = nullptr;
+        while (mnt_table_next_fs(table, iter, &fs) == 0) {
+            if (!fs)
+                continue;
+            const char *target = mnt_fs_get_target(fs);
+            const char *fsType = mnt_fs_get_fstype(fs);
+            if (!target || !fsType || !*target || !*fsType)
+                continue;
+            entries.append(MountEntry { QDir::cleanPath(QString::fromLocal8Bit(target)),
+                                        QString::fromLatin1(fsType) });
+        }
+    }
+
+    mnt_free_iter(iter);
+    mnt_free_table(table);
+    return entries;
+}
+
+QList<MountEntry> cachedMountTable()
+{
+    static QMutex mutex;
+    static QList<MountEntry> entries;
+    static bool loaded = false;
+    static time_t mtimeSec = 0;
+    static long mtimeNsec = 0;
+
+    struct stat st {};
+    const bool hasStat = ::stat("/proc/self/mountinfo", &st) == 0;
+    const time_t sec = hasStat ? st.st_mtim.tv_sec : 0;
+    const long nsec = hasStat ? st.st_mtim.tv_nsec : 0;
+
+    QMutexLocker locker(&mutex);
+    if (hasStat) {
+        if (!loaded || sec != mtimeSec || nsec != mtimeNsec) {
+            entries = readMountTable();
+            loaded = true;
+            mtimeSec = sec;
+            mtimeNsec = nsec;
+        }
+    } else if (!loaded) {
+        entries = readMountTable();
+        loaded = true;
+    }
+    return entries;
+}
+
+}   // namespace
+
+bool isRemoteOrNetworkMount(const QUrl &url)
+{
+    if (!url.isValid())
+        return false;
+    if (isRemoteFile(url))
+        return true;
+    if (!url.isLocalFile())
+        return false;
+
+    const QString path = url.toLocalFile();
+    if (path.isEmpty())
+        return false;
+    return isPathOnNetworkMount(path, cachedMountTable());
 }
 
 bool isMTPFile(const QUrl &url)

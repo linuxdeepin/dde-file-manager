@@ -4,6 +4,8 @@
 
 #include "smartdirdefinition.h"
 
+#include <dfm-base/utils/protocolutils.h>
+
 #include <QDir>
 #include <QFileInfo>
 #include <QHash>
@@ -622,7 +624,8 @@ bool SmartDirDefinition::isLocalAbsoluteUrl(const QUrl &url)
         return false;
 
     const QString path = url.toLocalFile();
-    return !path.isEmpty() && QDir::isAbsolutePath(path);
+    return !path.isEmpty() && QDir::isAbsolutePath(path)
+            && !DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(url);
 }
 
 QString SmartDirDefinition::errorString(SmartDirError error)

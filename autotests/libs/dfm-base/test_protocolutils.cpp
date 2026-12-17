@@ -22,6 +22,8 @@
  *   - isNFSFile()       - scheme + gvfs path
  *   - isDavFile()       - scheme + gvfs path + ssl=false
  *   - isDavsFile()      - scheme + gvfs path + ssl=true
+ *   - isRemoteOrNetworkMount() - remote scheme/gvfs + cached mount table
+ *   - isNetworkFileSystemType() / isPathOnNetworkMount() - mount table matching
  *   - Invalid URLs      - all functions return false
  */
 
@@ -29,6 +31,7 @@
 #include <QUrl>
 
 #include <dfm-base/utils/protocolutils.h>
+#include <dfm-base/utils/private/protocolutils_p.h>
 #include <dfm-base/dfm_global_defines.h>
 #include <dfm-base/base/device/deviceproxymanager.h>
 #include <stub.h>
@@ -662,4 +665,104 @@ TEST_F(TestGvfsMountRoot, NoMountSpec_ReturnsEmpty)
     // so there is no root to return.
     EXPECT_TRUE(ProtocolUtils::gvfsMountRoot(gvfsPath(1000, "")).isEmpty());
     EXPECT_TRUE(ProtocolUtils::gvfsMountRoot("/run/user/1000/gvfs").isEmpty());
+}
+
+// =============================================================================
+// isRemoteOrNetworkMount
+// =============================================================================
+
+TEST_F(TestProtocolUtils, RemoteOrNetworkMount_RemoteSchemesAndGvfsPaths)
+{
+    EXPECT_TRUE(ProtocolUtils::isRemoteOrNetworkMount(QUrl("smb://server/share")));
+    EXPECT_TRUE(ProtocolUtils::isRemoteOrNetworkMount(QUrl("nfs://server/export")));
+    EXPECT_TRUE(ProtocolUtils::isRemoteOrNetworkMount(QUrl("sftp://user@host/home")));
+    EXPECT_TRUE(ProtocolUtils::isRemoteOrNetworkMount(
+            QUrl::fromLocalFile("/run/user/1000/gvfs/smb-share:server=s,share=d")));
+    EXPECT_TRUE(ProtocolUtils::isRemoteOrNetworkMount(
+            QUrl::fromLocalFile("/root/.gvfs/sftp:host=h/home")));
+    EXPECT_TRUE(ProtocolUtils::isRemoteOrNetworkMount(
+            QUrl::fromLocalFile("/media/user/smbmounts/share/file")));
+    EXPECT_TRUE(ProtocolUtils::isRemoteOrNetworkMount(
+            QUrl::fromLocalFile("/run/media/user/smbmounts/share")));
+}
+
+TEST_F(TestProtocolUtils, RemoteOrNetworkMount_LocalAndBlockDevicePathsAllowed)
+{
+    EXPECT_FALSE(ProtocolUtils::isRemoteOrNetworkMount(QUrl()));
+    EXPECT_FALSE(ProtocolUtils::isRemoteOrNetworkMount(QUrl::fromLocalFile("/home/user/Documents")));
+    EXPECT_FALSE(ProtocolUtils::isRemoteOrNetworkMount(QUrl::fromLocalFile("/media/user/UDISK/data")));
+    EXPECT_FALSE(ProtocolUtils::isRemoteOrNetworkMount(QUrl::fromLocalFile("/run/media/user/MyDisk")));
+    EXPECT_FALSE(ProtocolUtils::isRemoteOrNetworkMount(QUrl("smartdirectory:///sd-test")));
+}
+
+TEST_F(TestProtocolUtils, RemoteOrNetworkMount_DoesNotMisclassifyCurrentMounts)
+{
+    // The process's local filesystem must never be treated as a network mount.
+    EXPECT_FALSE(ProtocolUtils::isRemoteOrNetworkMount(QUrl::fromLocalFile(QStringLiteral("/"))));
+    EXPECT_FALSE(ProtocolUtils::isRemoteOrNetworkMount(
+            QUrl::fromLocalFile(QStringLiteral("/tmp"))));
+}
+
+TEST(TestNetworkMountHelpers, ClassifiesNetworkFileSystems)
+{
+    for (const char *type : { "cifs", "CIFS", "smb3", "smbfs", "nfs", "nfs4",
+                               "fuse.sshfs", "sshfs", "davfs", "davfs2",
+                               "9p", "ceph", "glusterfs", "fuse.rclone",
+                               "fuse.gvfsd-fuse" }) {
+        EXPECT_TRUE(ProtocolUtils::isNetworkFileSystemType(QString::fromLatin1(type)))
+                << type;
+    }
+    for (const char *type : { "ext4", "xfs", "btrfs", "vfat", "exfat", "ntfs3",
+                               "fuseblk", "fuse.encfs", "tmpfs", "overlay", "" }) {
+        EXPECT_FALSE(ProtocolUtils::isNetworkFileSystemType(QString::fromLatin1(type)))
+                << type;
+    }
+}
+
+TEST(TestNetworkMountHelpers, MatchesLongestMountPointPrefix)
+{
+    const QList<ProtocolUtils::MountEntry> mounts {
+        { QStringLiteral("/"), QStringLiteral("ext4") },
+        { QStringLiteral("/mnt"), QStringLiteral("ext4") },
+        { QStringLiteral("/mnt/share"), QStringLiteral("cifs") },
+        { QStringLiteral("/mnt/nfs/"), QStringLiteral("nfs4") },
+        { QStringLiteral("/media/user/UDISK"), QStringLiteral("vfat") },
+    };
+    EXPECT_TRUE(ProtocolUtils::isPathOnNetworkMount("/mnt/share", mounts));
+    EXPECT_TRUE(ProtocolUtils::isPathOnNetworkMount("/mnt/share/sub", mounts));
+    EXPECT_TRUE(ProtocolUtils::isPathOnNetworkMount("/mnt/share/", mounts));
+    EXPECT_FALSE(ProtocolUtils::isPathOnNetworkMount("/mnt/share-other", mounts));
+    EXPECT_TRUE(ProtocolUtils::isPathOnNetworkMount("/mnt/nfs/file", mounts));
+    EXPECT_FALSE(ProtocolUtils::isPathOnNetworkMount("/mnt/other/file", mounts));
+    EXPECT_FALSE(ProtocolUtils::isPathOnNetworkMount("/media/user/UDISK/photo", mounts));
+    EXPECT_FALSE(ProtocolUtils::isPathOnNetworkMount("/home/user", mounts));
+    EXPECT_FALSE(ProtocolUtils::isPathOnNetworkMount("relative/path", mounts));
+
+    const QList<ProtocolUtils::MountEntry> empty;
+    EXPECT_FALSE(ProtocolUtils::isPathOnNetworkMount("/mnt/share", empty));
+}
+
+TEST(TestNetworkMountHelpers, MatchesNetworkParentRegardlessOfOrder)
+{
+    const QList<ProtocolUtils::MountEntry> mounts {
+        { QStringLiteral("/mnt/share"), QStringLiteral("cifs") },
+        { QStringLiteral("/mnt"), QStringLiteral("ext4") },
+        { QStringLiteral("/"), QStringLiteral("ext4") },
+    };
+    EXPECT_TRUE(ProtocolUtils::isPathOnNetworkMount("/mnt/share/doc", mounts));
+}
+
+TEST(TestNetworkMountHelpers, LaterStackedMountWins)
+{
+    const QList<ProtocolUtils::MountEntry> hiddenByLocal {
+        { QStringLiteral("/mnt/x"), QStringLiteral("cifs") },
+        { QStringLiteral("/mnt/x"), QStringLiteral("ext4") },
+    };
+    EXPECT_FALSE(ProtocolUtils::isPathOnNetworkMount("/mnt/x/a", hiddenByLocal));
+
+    const QList<ProtocolUtils::MountEntry> hiddenByNetwork {
+        { QStringLiteral("/mnt/x"), QStringLiteral("ext4") },
+        { QStringLiteral("/mnt/x"), QStringLiteral("cifs") },
+    };
+    EXPECT_TRUE(ProtocolUtils::isPathOnNetworkMount("/mnt/x/a", hiddenByNetwork));
 }
