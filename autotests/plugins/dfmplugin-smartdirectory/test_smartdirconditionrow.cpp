@@ -184,6 +184,73 @@ TEST(SmartDirConditionRowTest, SizeEditsConvertToBytes)
     EXPECT_EQ(updated.sizeMax.value(), 20LL * 1024LL);
 }
 
+TEST(SmartDirConditionRowTest, LayoutUsesDesignWidthsAndStaysWithinContentWidth)
+{
+    constexpr int kContentWidth = 400;
+    const auto prepareRow = [](SmartDirConditionRow &row, int width) {
+        row.resize(width, row.sizeHint().height());
+        row.show();
+        QApplication::processEvents();
+    };
+
+    SmartDirConditionRow timeRow(
+            SmartDirEditorCondition::makeEmptyTime(SmartDirTimeField::Modified));
+    prepareRow(timeRow, kContentWidth);
+    auto *timeDimension = timeRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirDimensionCombo"));
+    auto *timeField = timeRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirTimeFieldCombo"));
+    auto *timeValue = timeRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirTimeValueCombo"));
+    auto *timeDelete = timeRow.findChild<QWidget *>(
+            QStringLiteral("smartDirDeleteCondition"));
+    ASSERT_NE(timeDimension, nullptr);
+    ASSERT_NE(timeField, nullptr);
+    ASSERT_NE(timeValue, nullptr);
+    ASSERT_NE(timeDelete, nullptr);
+    EXPECT_EQ(timeDimension->width(), 100);
+    EXPECT_EQ(timeField->width(), 100);
+    EXPECT_EQ(timeValue->width(), 134);
+    EXPECT_EQ(timeDelete->geometry().right(), kContentWidth - 1);
+
+    // The time row remains adaptive on a narrow dialog instead of overflowing.
+    prepareRow(timeRow, 320);
+    EXPECT_EQ(timeDelete->geometry().right(), 320 - 1);
+
+    SmartDirConditionRow locationRow(SmartDirEditorCondition::makeLocation());
+    prepareRow(locationRow, kContentWidth);
+    auto *locationDimension = locationRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirDimensionCombo"));
+    auto *locationTrigger = locationRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirLocationTrigger"));
+    ASSERT_NE(locationDimension, nullptr);
+    ASSERT_NE(locationTrigger, nullptr);
+    EXPECT_EQ(locationDimension->width(), 100);
+    EXPECT_EQ(locationTrigger->width(), 240);
+
+    auto sizeCondition = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    SmartDirConditionRow sizeRow(sizeCondition);
+    prepareRow(sizeRow, kContentWidth);
+    auto *operatorCombo = sizeRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirSizeOperatorCombo"));
+    auto *minEdit = sizeRow.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMin"));
+    auto *maxEdit = sizeRow.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMax"));
+    auto *unitCombo = sizeRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirSizeUnit"));
+    auto *sizeRowWidget = sizeRow.findChild<QWidget *>(QStringLiteral("smartDirSizeRow"));
+    ASSERT_NE(operatorCombo, nullptr);
+    ASSERT_NE(minEdit, nullptr);
+    ASSERT_NE(maxEdit, nullptr);
+    ASSERT_NE(unitCombo, nullptr);
+    ASSERT_NE(sizeRowWidget, nullptr);
+    EXPECT_EQ(operatorCombo->width(), 240);
+    EXPECT_EQ(sizeRowWidget->width(), 364);
+    EXPECT_EQ(minEdit->width(), 130);
+    EXPECT_EQ(maxEdit->width(), 130);
+    EXPECT_EQ(unitCombo->width(), 74);
+    EXPECT_EQ(unitCombo->geometry().right(), sizeRowWidget->width() - 1);
+}
+
 
 namespace {
 

@@ -51,7 +51,7 @@ TEST(SmartDirEditorDialogTest, ParsesDescriptionAndAutoNames)
     dialog.show();
     QApplication::processEvents();
 
-    EXPECT_LE(dialog.width(), 560);
+    EXPECT_EQ(dialog.width(), 440);
 
     DLineEdit *description = editByObjectName(dialog, "smartDirDescriptionEdit");
     DLineEdit *name = editByObjectName(dialog, "smartDirNameEdit");
@@ -82,6 +82,7 @@ TEST(SmartDirEditorDialogTest, ParsesDescriptionAndAutoNames)
         rowsHeight += 8 * (rows.size() - 1);
     EXPECT_GE(conditionsScroll->height(), rowsHeight);
     EXPECT_FALSE(conditionsScroll->verticalScrollBar()->isVisible());
+    EXPECT_EQ(conditionsScroll->horizontalScrollBar()->maximum(), 0);
 
     auto *saveButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirSaveButton"));
     ASSERT_NE(saveButton, nullptr);
@@ -220,6 +221,7 @@ TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
     addDimensionByMenu(4);   // Size
     EXPECT_EQ(dialog.findChildren<SmartDirConditionRow *>().size(), 5);
     EXPECT_FALSE(addButton->isHidden());
+    EXPECT_EQ(scroll->horizontalScrollBar()->maximum(), 0);
 
     // A second different time field can still be added; only the repeated
     // field is disallowed.
@@ -293,7 +295,7 @@ TEST(SmartDirEditorDialogTest, DialogLayoutMatchesRequirements)
     for (int i = 0; i < 5; ++i)
         QApplication::processEvents();
 
-    EXPECT_EQ(dialog.width(), 560);
+    EXPECT_EQ(dialog.width(), 440);
     auto *icon = dialog.findChild<QLabel *>(QStringLiteral("smartDirAppIcon"));
     auto *title = dialog.findChild<QLabel *>(QStringLiteral("smartDirTitleLabel"));
     auto *close = dialog.findChild<QWidget *>(QStringLiteral("smartDirCloseButton"));
@@ -319,19 +321,19 @@ TEST(SmartDirEditorDialogTest, DialogLayoutMatchesRequirements)
     EXPECT_FALSE(icon->pixmap().isNull());
     EXPECT_EQ(icon->mapTo(&dialog, QPoint(0, 0)), QPoint(10, 10));
     EXPECT_EQ(icon->size(), QSize(20, 20));
-    EXPECT_EQ(close->mapTo(&dialog, QPoint(0, 0)), QPoint(520, 0));
+    EXPECT_EQ(close->mapTo(&dialog, QPoint(0, 0)), QPoint(400, 0));
     EXPECT_EQ(close->size(), QSize(40, 40));
     EXPECT_EQ(title->mapTo(&dialog, QPoint(0, 0)).x() + title->width() / 2,
               dialog.width() / 2);
 
     EXPECT_EQ(description->mapTo(&dialog, QPoint(0, 0)), QPoint(20, 115));
-    EXPECT_EQ(description->size(), QSize(520, 30));
-    EXPECT_EQ(name->size(), QSize(520, 30));
-    EXPECT_EQ(cancel->size(), QSize(257, 30));
-    EXPECT_EQ(save->size(), QSize(257, 30));
+    EXPECT_EQ(description->size(), QSize(400, 30));
+    EXPECT_EQ(name->size(), QSize(400, 30));
+    EXPECT_EQ(cancel->size(), QSize(197, 30));
+    EXPECT_EQ(save->size(), QSize(197, 30));
     EXPECT_EQ(cancel->mapTo(&dialog, QPoint(0, 0)).x(), 20);
-    EXPECT_EQ(save->mapTo(&dialog, QPoint(0, 0)).x(), 283);
-    EXPECT_EQ(addButton->size(), QSize(520, 30));
+    EXPECT_EQ(save->mapTo(&dialog, QPoint(0, 0)).x(), 223);
+    EXPECT_EQ(addButton->size(), QSize(400, 30));
 
     // The preview status shares the classification row and fits in English.
     auto *status = dialog.findChild<QLabel *>(QStringLiteral("smartDirPreviewStatus"));

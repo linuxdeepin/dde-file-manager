@@ -39,6 +39,8 @@
 #include <QStandardItemModel>
 #include <QStandardPaths>
 #include <QStyle>
+#include <QStyleOptionComboBox>
+#include <QStylePainter>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -510,6 +512,42 @@ protected:
         DComboBox::mousePressEvent(event);
     }
 
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event)
+        QStylePainter painter(this);
+        QStyleOptionComboBox option;
+        initStyleOption(&option);
+
+        const QString text = option.currentText;
+        // The combo style reserves a wide icon/padding gutter even when no
+        // icon is present. Paint the native control chrome first, then draw
+        // the label in a tighter rect so design-width combos keep short
+        // labels complete while long values still elide cleanly.
+        option.currentText.clear();
+        painter.drawComplexControl(QStyle::CC_ComboBox, option);
+        if (text.isEmpty())
+            return;
+
+        const QRect editRect = style()->subControlRect(
+                QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, this);
+        const QRect textRect = editRect.adjusted(10, 0, -4, 0);
+        if (textRect.width() <= 0)
+            return;
+        const QString shown = fontMetrics().elidedText(
+                text, Qt::ElideRight, textRect.width());
+        // Follow the palette group from the style option rather than
+        // hasFocus(): DTK keeps the same label color when focus moves
+        // between sibling widgets and only switches on window activation
+        // or the disabled state.
+        const QPalette::ColorGroup group = isEnabled()
+                ? option.palette.currentColorGroup()
+                : QPalette::Disabled;
+        painter.setPen(option.palette.color(group, QPalette::ButtonText));
+        painter.setFont(font());
+        painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, shown);
+    }
+
     void mouseReleaseEvent(QMouseEvent *event) override
     {
         if (event->button() == Qt::LeftButton) {
@@ -686,8 +724,12 @@ void SmartDirConditionRow::resizeEvent(QResizeEvent *event)
 
 void SmartDirConditionRow::updateSecondaryRowWidths()
 {
-    const int rowWidth = width() > 0 ? width() : 520;
-    const int secondaryWidth = qMax(220, rowWidth - 38);
+    // Secondary rows align with the right edge of the main control: reserve
+    // the delete button and the gap before it, but keep the width adaptive.
+    constexpr int kDeleteReserve = 36;
+    constexpr int kDefaultRowWidth = 400;
+    const int rowWidth = testAttribute(Qt::WA_Resized) ? width() : kDefaultRowWidth;
+    const int secondaryWidth = qMax(220, rowWidth - kDeleteReserve);
     if (keywordChips)
         keywordChips->setFixedWidth(secondaryWidth);
     if (extensionChips)
@@ -704,7 +746,7 @@ void SmartDirConditionRow::updateSecondaryRowWidths()
     if (sizeMinEdit && sizeMaxEdit && sizeDashLabel && sizeUnitCombo) {
         constexpr int kDashWidth = 24;
         constexpr int kGap = 6;
-        constexpr int kUnitWidth = 84;
+        constexpr int kUnitWidth = 74;
         const int valueWidth = qMax(90, (secondaryWidth - kDashWidth - kGap - kUnitWidth) / 2);
         sizeMinEdit->setFixedWidth(valueWidth);
         sizeMaxEdit->setFixedWidth(valueWidth);
@@ -796,7 +838,7 @@ void SmartDirConditionRow::rebuildUi()
     dimensionCombo->setObjectName(QStringLiteral("smartDirDimensionCombo"));
     connect(static_cast<MenuCombo *>(dimensionCombo), &MenuCombo::popupRequested, this,
             [this]() { openItemMenu(dimensionCombo); });
-    dimensionCombo->setFixedSize(136, 30);
+    dimensionCombo->setFixedSize(100, 30);
     const QList<SmartDirEditorDimension> dimensions {
         SmartDirEditorDimension::Keyword,
         SmartDirEditorDimension::FileType,
@@ -840,7 +882,7 @@ void SmartDirConditionRow::rebuildUi()
         break;
     }
 
-    topLine->addSpacing(8);
+    topLine->addSpacing(6);
     auto *deleteButton = new DToolButton(bodyWidget);
     deleteButton->setObjectName(QStringLiteral("smartDirDeleteCondition"));
     deleteButton->setAutoRaise(true);
@@ -1318,7 +1360,7 @@ void SmartDirConditionRow::buildTimeBody(QHBoxLayout *topLine)
     timeFieldCombo->setObjectName(QStringLiteral("smartDirTimeFieldCombo"));
     connect(static_cast<MenuCombo *>(timeFieldCombo), &MenuCombo::popupRequested, this,
             [this]() { openItemMenu(timeFieldCombo); });
-    timeFieldCombo->setFixedSize(128, 30);
+    timeFieldCombo->setFixedSize(100, 30);
     for (SmartDirTimeField field : SmartDirEditorModel::timeFields()) {
         timeFieldCombo->addItem(SmartDirEditorModel::timeFieldLabel(field),
                                 static_cast<int>(field));
@@ -1333,8 +1375,10 @@ void SmartDirConditionRow::buildTimeBody(QHBoxLayout *topLine)
     timeValueCombo->setObjectName(QStringLiteral("smartDirTimeValueCombo"));
     connect(static_cast<MenuCombo *>(timeValueCombo), &MenuCombo::popupRequested, this,
             [this]() { openItemMenu(timeValueCombo); });
-    timeValueCombo->setMinimumWidth(120);
+    timeValueCombo->setMinimumWidth(0);
     timeValueCombo->setFixedHeight(30);
+    timeValueCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    timeValueCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     topLine->addWidget(timeValueCombo, 1);
     connect(timeValueCombo, QOverload<int>::of(&QComboBox::activated), this,
             &SmartDirConditionRow::onTimeValueActivated);
@@ -1945,7 +1989,7 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
     sizeUnitCombo->setObjectName(QStringLiteral("smartDirSizeUnit"));
     connect(static_cast<MenuCombo *>(sizeUnitCombo), &MenuCombo::popupRequested, this,
             [this]() { openItemMenu(sizeUnitCombo); });
-    sizeUnitCombo->setFixedSize(84, 30);
+    sizeUnitCombo->setFixedSize(74, 30);
     sizeUnitCombo->addItem(QStringLiteral("KB"), 0);
     sizeUnitCombo->addItem(QStringLiteral("MB"), 1);
     sizeUnitCombo->addItem(QStringLiteral("GB"), 2);
