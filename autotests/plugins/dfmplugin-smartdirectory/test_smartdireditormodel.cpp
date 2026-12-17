@@ -435,3 +435,17 @@ TEST(SmartDirIntentMappingTest, InvalidDateIsNotSemanticallyParsed)
 
     EXPECT_EQ(findMappedCondition(mapped, SmartDirEditorDimension::Time), nullptr);
 }
+
+TEST(SmartDirEditorModelTest, RemoteNetworkLocationIsRejected)
+{
+    SmartDirEditorState state = validKeywordState();
+    state.conditions.append(SmartDirEditorCondition::makeLocation(
+            { SmartDirRoot { QUrl::fromLocalFile(
+                                     QStringLiteral("/run/user/1000/gvfs/smb-share:server=server,share=share")),
+                             true } }));
+
+    QString error;
+    EXPECT_FALSE(SmartDirEditorModel::validateState(state, 4096, &error));
+    EXPECT_FALSE(error.isEmpty());
+    EXPECT_FALSE(SmartDirEditorModel::conditionComplete(state.conditions.last()));
+}

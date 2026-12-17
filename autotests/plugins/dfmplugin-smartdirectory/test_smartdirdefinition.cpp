@@ -226,3 +226,25 @@ TEST(SmartDirDefinitionTest, IdValidation)
     EXPECT_FALSE(SmartDirDefinition::isSafeId(QStringLiteral("sd-../x"), SmartDirKind::User));
     EXPECT_FALSE(SmartDirDefinition::isSafeId(QStringLiteral("preset-../x"), SmartDirKind::Preset));
 }
+
+TEST(SmartDirDefinitionTest, RemoteNetworkRootRejected)
+{
+    EXPECT_FALSE(SmartDirDefinition::isLocalAbsoluteUrl(
+            QUrl::fromLocalFile(QStringLiteral(
+                    "/run/user/1000/gvfs/smb-share:server=server,share=share"))));
+    EXPECT_FALSE(SmartDirDefinition::isLocalAbsoluteUrl(
+            QUrl::fromLocalFile(QStringLiteral("/media/user/smbmounts/share"))));
+    EXPECT_FALSE(SmartDirDefinition::isLocalAbsoluteUrl(QUrl(QStringLiteral("smb://server/share"))));
+    EXPECT_TRUE(SmartDirDefinition::isLocalAbsoluteUrl(
+            QUrl::fromLocalFile(QDir::tempPath())));
+    EXPECT_TRUE(SmartDirDefinition::isLocalAbsoluteUrl(
+            QUrl::fromLocalFile(QStringLiteral("/media/user/UDISK/data"))));
+
+    QJsonObject object = userRuleObject(
+            QStringLiteral("sd-remote"),
+            QStringLiteral("/run/user/1000/gvfs/smb-share:server=server,share=share"));
+    SmartDirDefinition definition;
+    const SmartDirError error = SmartDirDefinition::fromJson(
+            object, SmartDirKind::User, &definition);
+    EXPECT_EQ(errorCode(error), errorCode(SmartDirError::InvalidField));
+}

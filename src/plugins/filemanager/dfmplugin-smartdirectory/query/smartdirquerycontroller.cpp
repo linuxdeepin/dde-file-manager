@@ -9,6 +9,7 @@
 #include "query/smartdirtimeevaluator.h"
 #include "query/smartdirtypeextensions.h"
 
+#include <dfm-base/utils/protocolutils.h>
 #include <dfm-search/dsearch_global.h>
 
 #include <QDateTime>
@@ -175,7 +176,8 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     for (const SmartDirRoot &root : definition.roots) {
         const QString path = cleanRootPath(root.url.toLocalFile());
         const QFileInfo info(path);
-        if (!path.isEmpty() && info.exists() && info.isDir() && info.isReadable()) {
+        if (!path.isEmpty() && info.exists() && info.isDir() && info.isReadable()
+            && !DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(QUrl::fromLocalFile(path))) {
             if (!validRoots.contains(path))
                 validRoots.append(path);
         } else {

@@ -10,6 +10,7 @@ DFMBASE_BEGIN_NAMESPACE
 namespace ProtocolUtils {
 bool isLocalFile(const QUrl &url);
 bool isRemoteFile(const QUrl &url);
+bool isRemoteOrNetworkMount(const QUrl &url);
 bool isMTPFile(const QUrl &url);
 bool isGphotoFile(const QUrl &url);
 bool isFTPFile(const QUrl &url);

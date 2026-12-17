@@ -527,3 +527,21 @@ TEST(SmartDirConditionRowTest, CalendarPopupKeepsLightPalette)
               edit->palette().color(QPalette::Window));
     popup->hide();
 }
+
+TEST(SmartDirConditionRowTest, NetworkLocationSelectionIsIgnored)
+{
+    SmartDirConditionRow row(SmartDirEditorCondition::makeLocation());
+
+    row.toggleLocationRoot(QUrl::fromLocalFile(
+            QStringLiteral("/run/user/1000/gvfs/smb-share:server=server,share=share")));
+    EXPECT_TRUE(row.condition().roots.isEmpty());
+
+    row.toggleLocationRoot(QUrl::fromLocalFile(QStringLiteral("/media/user/smbmounts/share")));
+    EXPECT_TRUE(row.condition().roots.isEmpty());
+
+    const QString localPath = QDir::tempPath() + QStringLiteral("/smartdir-local");
+    row.toggleLocationRoot(QUrl::fromLocalFile(localPath));
+    ASSERT_EQ(row.condition().roots.size(), 1);
+    EXPECT_EQ(QDir::cleanPath(row.condition().roots.first().url.toLocalFile()),
+              QDir::cleanPath(localPath));
+}
