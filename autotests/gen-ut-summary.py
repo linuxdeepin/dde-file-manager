@@ -46,6 +46,18 @@ def parse_gtest_xml(xml_dir):
     return total, passed, failed
 
 
+def lcov_ignore_args():
+    """Version-gated --ignore-errors for lcov >= 2.x (no such flag in 1.x)."""
+    try:
+        out = subprocess.run(["lcov", "--version"], capture_output=True, text=True).stdout
+        m = re.search(r'(\d+)(\.\d+)?', out)
+        if m and int(m.group(1)) >= 2:
+            return ["--ignore-errors", "inconsistent,mismatch,unused,empty"]
+    except Exception:
+        pass
+    return []
+
+
 def parse_lcov_summary(coverage_info):
     """Parse lcov --summary output and return coverage dict."""
     result = {}
@@ -54,7 +66,8 @@ def parse_lcov_summary(coverage_info):
         return result
 
     lcov_out = subprocess.run(
-        ["lcov", "--summary", coverage_info, "--rc", "lcov_branch_coverage=1"],
+        ["lcov", "--summary", coverage_info, "--rc", "lcov_branch_coverage=1"]
+        + lcov_ignore_args(),
         capture_output=True, text=True
     )
     summary_text = lcov_out.stdout + lcov_out.stderr
