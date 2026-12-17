@@ -18,6 +18,11 @@
 #include "utils/filesortworker.h"
 #include "utils/workspacehelper.h"
 #include "models/fileitemdata.h"
+#include "models/fileviewmodel.h"
+#include "models/fileselectionmodel.h"
+
+#include <dfm-base/file/local/localfilewatcher.h>
+#include <dfm-base/file/local/localdiriterator.h>
 
 #include <QUrl>
 #include <QString>
@@ -25,6 +30,11 @@
 #include <QVariant>
 #include <QDir>
 #include <QTimer>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QFile>
+#include <QtTest>
+#include <QListView>
 
 using namespace dfmplugin_workspace;
 
@@ -1005,4 +1015,743 @@ TEST_F(FileSortWorkerTest, BUG320215_CheckFilters_IncompleteSortInfo_NoCrash)
     EXPECT_NO_THROW(ret = worker->checkFilters(incomplete, false));
     EXPECT_NO_THROW(worker->checkFilters(incomplete, true));
     Q_UNUSED(ret)
+}
+
+// ===== Rename in-place model update（feat/rename-inplace-model-update）=====
+namespace {
+
+// 注册 file scheme，保证 InfoFactory/遍历/watcher 能工作（与 test_rootinfo 用例一致）
+bool utEnsureScheme()
+{
+    static const bool reg = []() {
+        UrlRoute::regScheme(Global::Scheme::kFile, "/");
+        InfoFactory::regClass<SyncFileInfo>(Global::Scheme::kFile);
+        WatcherFactory::regClass<LocalFileWatcher>(Global::Scheme::kFile);
+        DirIteratorFactory::regClass<LocalDirIterator>(Global::Scheme::kFile);
+        return true;
+    }();
+    return reg;
+}
+
+// 与 RootInfoWorker::sortFileInfo 字段一致的测试镜像：从真实磁盘文件构造 SortInfo
+SortInfoPointer utMakeSortInfo(const QUrl &url)
+{
+    const auto info = InfoFactory::create<FileInfo>(url);
+    if (!info)
+        return nullptr;
+    SortInfoPointer si(new SortFileInfo);
+    si->setUrl(info->urlOf(UrlInfoType::kUrl));
+    si->setSize(info->size());
+    si->setFile(!info->isAttributes(OptInfoType::kIsDir));
+    si->setDir(info->isAttributes(OptInfoType::kIsDir));
+    si->setHide(info->isAttributes(OptInfoType::kIsHidden));
+    si->setSymlink(info->isAttributes(OptInfoType::kIsSymLink));
+    si->setReadable(info->isAttributes(OptInfoType::kIsReadable));
+    si->setWriteable(info->isAttributes(OptInfoType::kIsWritable));
+    si->setExecutable(info->isAttributes(OptInfoType::kIsExecutable));
+    si->setInfoCompleted(true);
+    return si;
+}
+
+QUrl utUrl(const QTemporaryDir &dir, const QString &fileName)
+{
+    return QUrl::fromLocalFile(dir.filePath(fileName));
+}
+
+void utCreateFile(const QString &path)
+{
+    QFile f(path);
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write("ut");
+    f.close();
+}
+
+// 按名升序排序 + 真实磁盘文件的 SortInfo 注入
+void utPrepareSortedWorker(FileSortWorker *target, const QList<QUrl> &urls)
+{
+    target->setSortArguments(Qt::AscendingOrder,
+                             DFMBASE_NAMESPACE::Global::ItemRoles::kItemFileDisplayNameRole, false);
+    QList<SortInfoPointer> children;
+    for (const auto &url : urls) {
+        auto si = utMakeSortInfo(url);
+        ASSERT_TRUE(si != nullptr);
+        children.append(si);
+    }
+    target->handleWatcherAddChildren(children);
+}
+
+}   // namespace
+
+// Flat：同位置 rename 只发 dataChanged，行数不变、无 insert/remove/move
+TEST_F(FileSortWorkerTest, RenameInPlace_SamePosition_EmitsDataChangedOnly)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QStringList names = { "a.txt", "b.txt", "c.txt" };
+    for (const auto &name : names)
+        utCreateFile(tempDir.filePath(name));
+
+    FileSortWorker renameWorker(QUrl::fromLocalFile(tempDir.path()), testKey);
+    QList<QUrl> urls;
+    for (const auto &name : names)
+        urls << utUrl(tempDir, name);
+    utPrepareSortedWorker(&renameWorker, urls);
+
+    QSignalSpy insertSpy(&renameWorker, &FileSortWorker::insertRows);
+    QSignalSpy removeSpy(&renameWorker, &FileSortWorker::removeRows);
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+    QSignalSpy dataSpy(&renameWorker, &FileSortWorker::dataChanged);
+
+    // b.txt -> bb.txt：按名排序位置不变（仍在 a.txt 与 c.txt 之间）
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("b.txt"), tempDir.filePath("bb.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "b.txt"), utUrl(tempDir, "bb.txt"));
+
+    EXPECT_EQ(renameWorker.childrenCount(), 3);
+    EXPECT_EQ(insertSpy.count(), 0);
+    EXPECT_EQ(removeSpy.count(), 0);
+    EXPECT_EQ(moveSpy.count(), 0);
+    EXPECT_GE(dataSpy.count(), 1);
+    EXPECT_EQ(renameWorker.childData(utUrl(tempDir, "b.txt")), nullptr);
+
+    // 新 FileItemData 携带新 URL（显示名随 rekey 更新）
+    auto data = renameWorker.childData(utUrl(tempDir, "bb.txt"));
+    ASSERT_TRUE(data != nullptr);
+    EXPECT_EQ(data->data(DFMBASE_NAMESPACE::Global::kItemFileDisplayNameRole).toString(), QString("bb.txt"));
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "bb.txt")), 1);
+    EXPECT_FALSE(renameWorker.getChildrenUrls().contains(utUrl(tempDir, "b.txt")));
+    EXPECT_TRUE(renameWorker.getChildrenUrls().contains(utUrl(tempDir, "bb.txt")));
+}
+
+// Flat：rename 引起排序位置前移/后移时发 moveRows(oldRow, 1, newRow)，行数不变
+TEST_F(FileSortWorkerTest, RenameInPlace_MoveForward_Backward_EmitsMoveRows)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QStringList names = { "a.txt", "b.txt", "c.txt", "d.txt" };
+    for (const auto &name : names)
+        utCreateFile(tempDir.filePath(name));
+
+    FileSortWorker renameWorker(QUrl::fromLocalFile(tempDir.path()), testKey);
+    QList<QUrl> urls;
+    for (const auto &name : names)
+        urls << utUrl(tempDir, name);
+    utPrepareSortedWorker(&renameWorker, urls);
+
+    QSignalSpy insertSpy(&renameWorker, &FileSortWorker::insertRows);
+    QSignalSpy removeSpy(&renameWorker, &FileSortWorker::removeRows);
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+    QSignalSpy dataSpy(&renameWorker, &FileSortWorker::dataChanged);
+
+    // 前移：a.txt -> e2.txt（移至 d.txt 之后），行 0 -> 行 3
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("a.txt"), tempDir.filePath("e2.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "a.txt"), utUrl(tempDir, "e2.txt"));
+
+    ASSERT_EQ(moveSpy.count(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(0).toInt(), 0);
+    EXPECT_EQ(moveSpy.at(0).at(1).toInt(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(2).toInt(), 3);
+    EXPECT_EQ(renameWorker.childrenCount(), 4);
+    EXPECT_EQ(insertSpy.count(), 0);
+    EXPECT_EQ(removeSpy.count(), 0);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "e2.txt")), 3);
+
+    // 后移：e2.txt -> ab.txt（移至 b.txt 之前），行 3 -> 行 0
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("e2.txt"), tempDir.filePath("ab.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "e2.txt"), utUrl(tempDir, "ab.txt"));
+
+    ASSERT_EQ(moveSpy.count(), 2);
+    EXPECT_EQ(moveSpy.at(1).at(0).toInt(), 3);
+    EXPECT_EQ(moveSpy.at(1).at(1).toInt(), 1);
+    EXPECT_EQ(moveSpy.at(1).at(2).toInt(), 0);
+    EXPECT_EQ(renameWorker.childrenCount(), 4);
+    EXPECT_EQ(insertSpy.count(), 0);
+    EXPECT_EQ(removeSpy.count(), 0);
+    EXPECT_GE(dataSpy.count(), 2);
+
+    // 最终平铺顺序 ab, b, c, d
+    const QList<QUrl> order = renameWorker.getChildrenUrls();
+    ASSERT_EQ(order.count(), 4);
+    EXPECT_EQ(order.at(0).fileName(), QString("ab.txt"));
+    EXPECT_EQ(order.at(1).fileName(), QString("b.txt"));
+    EXPECT_EQ(order.at(2).fileName(), QString("c.txt"));
+    EXPECT_EQ(order.at(3).fileName(), QString("d.txt"));
+}
+
+// 回归：rename 后过滤出局的分支必须同步清理 visibleTreeChildren，否则后续 resort
+// 会把已隐藏的文件重新插回视图（底层显示列表残留旧项）
+TEST_F(FileSortWorkerTest, RenameFilteredOut_ThenResort_DoesNotResurrectHidden)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QStringList names = { "a.txt", "b.txt", "c.txt" };
+    for (const auto &name : names)
+        utCreateFile(tempDir.filePath(name));
+
+    FileSortWorker renameWorker(QUrl::fromLocalFile(tempDir.path()), testKey);
+    QList<QUrl> urls;
+    for (const auto &name : names)
+        urls << utUrl(tempDir, name);
+    utPrepareSortedWorker(&renameWorker, urls);
+    renameWorker.handleFilters(QDir::Files | QDir::NoDotAndDotDot);
+    ASSERT_EQ(renameWorker.childrenCount(), 3);
+
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("b.txt"), tempDir.filePath(".b_hidden")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "b.txt"), utUrl(tempDir, ".b_hidden"));
+
+    ASSERT_EQ(renameWorker.childrenCount(), 2);
+    EXPECT_FALSE(renameWorker.getChildrenUrls().contains(utUrl(tempDir, ".b_hidden")));
+
+    // 重新排序（走 visibleTreeChildren → visibleChildren 的整表重建）
+    renameWorker.handleResort(Qt::DescendingOrder,
+                              DFMBASE_NAMESPACE::Global::ItemRoles::kItemFileDisplayNameRole,
+                              false);
+
+    EXPECT_EQ(renameWorker.childrenCount(), 2);
+    EXPECT_FALSE(renameWorker.getChildrenUrls().contains(utUrl(tempDir, ".b_hidden")));
+    EXPECT_TRUE(renameWorker.getChildrenUrls().contains(utUrl(tempDir, "a.txt")));
+    EXPECT_TRUE(renameWorker.getChildrenUrls().contains(utUrl(tempDir, "c.txt")));
+}
+
+// 回归：rename 后不再通过过滤器（改名为隐藏文件且未开隐藏显示）→ 仅走 legacy remove
+TEST_F(FileSortWorkerTest, RenameTargetFilteredOut_RunsLegacyRemove)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QStringList names = { "a.txt", "b.txt" };
+    for (const auto &name : names)
+        utCreateFile(tempDir.filePath(name));
+
+    FileSortWorker renameWorker(QUrl::fromLocalFile(tempDir.path()), testKey);
+    QList<QUrl> urls;
+    for (const auto &name : names)
+        urls << utUrl(tempDir, name);
+    utPrepareSortedWorker(&renameWorker, urls);
+
+    // 关闭隐藏文件显示
+    renameWorker.handleFilters(QDir::Files | QDir::NoDotAndDotDot);
+
+    QSignalSpy insertSpy(&renameWorker, &FileSortWorker::insertRows);
+    QSignalSpy removeSpy(&renameWorker, &FileSortWorker::removeRows);
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("b.txt"), tempDir.filePath(".b_hidden")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "b.txt"), utUrl(tempDir, ".b_hidden"));
+
+    EXPECT_EQ(renameWorker.childrenCount(), 1);
+    ASSERT_EQ(removeSpy.count(), 1);
+    EXPECT_EQ(removeSpy.at(0).at(0).toInt(), 1);
+    EXPECT_EQ(removeSpy.at(0).at(1).toInt(), 1);
+    EXPECT_EQ(insertSpy.count(), 0);
+    EXPECT_EQ(moveSpy.count(), 0);
+    EXPECT_EQ(renameWorker.childData(utUrl(tempDir, "b.txt")), nullptr);
+    // 目录子项仍在 children/childrenDataMap，只是不再可见
+    EXPECT_TRUE(renameWorker.childData(utUrl(tempDir, ".b_hidden")) != nullptr);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, ".b_hidden")), -1);
+}
+
+// Flat：oldUrl 不在模型中 → 仅按新增兜底处理新 URL
+TEST_F(FileSortWorkerTest, RenameOldUrlMissing_FallsBackToAdd)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    utCreateFile(tempDir.filePath("b.txt"));
+    utCreateFile(tempDir.filePath("x2.txt"));
+
+    FileSortWorker renameWorker(QUrl::fromLocalFile(tempDir.path()), testKey);
+    utPrepareSortedWorker(&renameWorker, { utUrl(tempDir, "b.txt") });
+
+    QSignalSpy insertSpy(&renameWorker, &FileSortWorker::insertRows);
+    QSignalSpy removeSpy(&renameWorker, &FileSortWorker::removeRows);
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+
+    // x.txt 从未加入模型 → remove 自然跳过，仅 add x2.txt
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "x.txt"), utUrl(tempDir, "x2.txt"));
+
+    EXPECT_EQ(renameWorker.childrenCount(), 2);
+    ASSERT_EQ(insertSpy.count(), 1);
+    EXPECT_EQ(removeSpy.count(), 0);
+    EXPECT_EQ(moveSpy.count(), 0);
+    EXPECT_TRUE(renameWorker.childData(utUrl(tempDir, "x2.txt")) != nullptr);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "x2.txt")), 1);
+}
+
+// Grouping：同组 rename → 组内重排（moveRows 参数为含组头的模型行，组头行不动、行数不变）
+TEST_F(FileSortWorkerTest, RenameSameGroup_ReordersWithinGroup)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    // 按名策略：a* 落入 A-H 组，q* 落入 Q-Z 组
+    const QStringList names = { "a1.txt", "a2.txt", "q1.txt", "q2.txt" };
+    for (const auto &name : names)
+        utCreateFile(tempDir.filePath(name));
+
+    FileSortWorker renameWorker(QUrl::fromLocalFile(tempDir.path()), testKey);
+    QList<QUrl> urls;
+    for (const auto &name : names)
+        urls << utUrl(tempDir, name);
+    utPrepareSortedWorker(&renameWorker, urls);
+    renameWorker.handleReGrouping(Qt::AscendingOrder, GroupStrategy::kName, QVariantHash());
+    ASSERT_TRUE(renameWorker.currentIsGroupingMode());
+
+    // 模型行：header_AH(0), a1(1), a2(2), header_QZ(3), q1(4), q2(5)
+    ASSERT_EQ(renameWorker.childrenCount(), 6);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "a1.txt")), 1);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "a2.txt")), 2);
+
+    QSignalSpy insertSpy(&renameWorker, &FileSortWorker::insertRows);
+    QSignalSpy removeSpy(&renameWorker, &FileSortWorker::removeRows);
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("a2.txt"), tempDir.filePath("a0.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "a2.txt"), utUrl(tempDir, "a0.txt"));
+
+    // a2(行2) -> a0(行1)：同组重排，行数与组头均不变
+    EXPECT_EQ(renameWorker.childrenCount(), 6);
+    EXPECT_EQ(renameWorker.getGroupItemCount(), 2);
+    ASSERT_EQ(moveSpy.count(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(0).toInt(), 2);
+    EXPECT_EQ(moveSpy.at(0).at(1).toInt(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(2).toInt(), 1);
+    EXPECT_EQ(insertSpy.count(), 0);
+    EXPECT_EQ(removeSpy.count(), 0);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "a0.txt")), 1);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "a1.txt")), 2);
+    EXPECT_EQ(renameWorker.childData(utUrl(tempDir, "a2.txt")), nullptr);
+}
+
+// Grouping：跨组 rename 且两组组头均保留 → 组间搬迁（moveRows，行数不变）
+TEST_F(FileSortWorkerTest, RenameCrossGroup_NoHeaderChurn_MoveRows)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QStringList names = { "a1.txt", "a2.txt", "q1.txt", "q2.txt" };
+    for (const auto &name : names)
+        utCreateFile(tempDir.filePath(name));
+
+    FileSortWorker renameWorker(QUrl::fromLocalFile(tempDir.path()), testKey);
+    QList<QUrl> urls;
+    for (const auto &name : names)
+        urls << utUrl(tempDir, name);
+    utPrepareSortedWorker(&renameWorker, urls);
+    renameWorker.handleReGrouping(Qt::AscendingOrder, GroupStrategy::kName, QVariantHash());
+    ASSERT_TRUE(renameWorker.currentIsGroupingMode());
+    ASSERT_EQ(renameWorker.childrenCount(), 6);
+
+    QSignalSpy insertSpy(&renameWorker, &FileSortWorker::insertRows);
+    QSignalSpy removeSpy(&renameWorker, &FileSortWorker::removeRows);
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("a1.txt"), tempDir.filePath("q9.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "a1.txt"), utUrl(tempDir, "q9.txt"));
+
+    // 搬迁后：header_AH(0), a2(1), header_QZ(2), q1(3), q2(4), q9(5) → 行 1 -> 行 5
+    EXPECT_EQ(renameWorker.childrenCount(), 6);
+    EXPECT_EQ(renameWorker.getGroupItemCount(), 2);
+    ASSERT_EQ(moveSpy.count(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(0).toInt(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(1).toInt(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(2).toInt(), 5);
+    EXPECT_EQ(insertSpy.count(), 0);
+    EXPECT_EQ(removeSpy.count(), 0);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "a2.txt")), 1);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "q9.txt")), 5);
+    EXPECT_EQ(renameWorker.childData(utUrl(tempDir, "a1.txt")), nullptr);
+    EXPECT_TRUE(renameWorker.childData(utUrl(tempDir, "q9.txt")) != nullptr);
+}
+
+// Grouping：跨组 rename 且旧组仅剩该文件（组头将被搬空）→ legacy remove+add，不出现 moveRows
+TEST_F(FileSortWorkerTest, RenameCrossGroup_HeaderChurn_FallsBack)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QStringList names = { "a1.txt", "q1.txt", "q2.txt" };
+    for (const auto &name : names)
+        utCreateFile(tempDir.filePath(name));
+
+    FileSortWorker renameWorker(QUrl::fromLocalFile(tempDir.path()), testKey);
+    QList<QUrl> urls;
+    for (const auto &name : names)
+        urls << utUrl(tempDir, name);
+    utPrepareSortedWorker(&renameWorker, urls);
+    renameWorker.handleReGrouping(Qt::AscendingOrder, GroupStrategy::kName, QVariantHash());
+    ASSERT_TRUE(renameWorker.currentIsGroupingMode());
+    // header_AH(0), a1(1), header_QZ(2), q1(3), q2(4)
+    ASSERT_EQ(renameWorker.childrenCount(), 5);
+
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+    QSignalSpy removeGroupSpy(&renameWorker, &FileSortWorker::removeGroupRows);
+    QSignalSpy insertGroupSpy(&renameWorker, &FileSortWorker::insertGroupRows);
+
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("a1.txt"), tempDir.filePath("q9.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "a1.txt"), utUrl(tempDir, "q9.txt"));
+
+    // 组头增减场景：行数变化，moveRows 不可用 → legacy 路径（分组引擎 remove + insert）
+    EXPECT_EQ(moveSpy.count(), 0);
+    EXPECT_GE(removeGroupSpy.count(), 1);
+    EXPECT_GE(insertGroupSpy.count(), 1);
+    EXPECT_EQ(renameWorker.childData(utUrl(tempDir, "a1.txt")), nullptr);
+    EXPECT_TRUE(renameWorker.childData(utUrl(tempDir, "q9.txt")) != nullptr);
+    EXPECT_GE(renameWorker.getChildShowIndex(utUrl(tempDir, "q9.txt")), 0);
+}
+
+// Tree：树视图下未展开条目 rename → 平铺索引原位一致（dataChanged / moveRows）
+TEST_F(FileSortWorkerTest, RenameFileInTreeView_InPlace)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QStringList names = { "a.txt", "b.txt", "c.txt" };
+    for (const auto &name : names)
+        utCreateFile(tempDir.filePath(name));
+
+    FileSortWorker renameWorker(QUrl::fromLocalFile(tempDir.path()), testKey);
+    renameWorker.setTreeView(true);
+    QList<QUrl> urls;
+    for (const auto &name : names)
+        urls << utUrl(tempDir, name);
+    utPrepareSortedWorker(&renameWorker, urls);
+
+    QSignalSpy insertSpy(&renameWorker, &FileSortWorker::insertRows);
+    QSignalSpy removeSpy(&renameWorker, &FileSortWorker::removeRows);
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+
+    // 同位置：b.txt -> bb.txt
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("b.txt"), tempDir.filePath("bb.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "b.txt"), utUrl(tempDir, "bb.txt"));
+
+    EXPECT_EQ(renameWorker.childrenCount(), 3);
+    EXPECT_EQ(insertSpy.count(), 0);
+    EXPECT_EQ(removeSpy.count(), 0);
+    EXPECT_EQ(moveSpy.count(), 0);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "bb.txt")), 1);
+
+    // 后移：a.txt -> e2.txt（行 0 -> 行 2），平铺索引正确
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("a.txt"), tempDir.filePath("e2.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "a.txt"), utUrl(tempDir, "e2.txt"));
+
+    ASSERT_EQ(moveSpy.count(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(0).toInt(), 0);
+    EXPECT_EQ(moveSpy.at(0).at(1).toInt(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(2).toInt(), 2);
+    EXPECT_EQ(renameWorker.childrenCount(), 3);
+    EXPECT_EQ(insertSpy.count(), 0);
+    EXPECT_EQ(removeSpy.count(), 0);
+
+    const QList<QUrl> order = renameWorker.getChildrenUrls();
+    ASSERT_EQ(order.count(), 3);
+    EXPECT_EQ(order.at(0).fileName(), QString("bb.txt"));
+    EXPECT_EQ(order.at(1).fileName(), QString("c.txt"));
+    EXPECT_EQ(order.at(2).fileName(), QString("e2.txt"));
+}
+
+// 回归（BUG-384321 后续报告）：分组 + 树形展开目录，rename 顶层文件重排
+// 展开目录的子项插在目录行之后，组内列表不再单调；旧实现用二分查找定位会落到子树内部，
+// 造成组内排序错乱（AOC 文档.doc 落到 GB23130 展开子树之后）
+TEST_F(FileSortWorkerTest, RenameSameGroup_TreeExpandedSibling_KeepsSortedOrder)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+
+    // 顶层：aa.txt / BBdir / ay.txt；BBdir 展开后有 m1.txt / m2.txt
+    utCreateFile(tempDir.filePath("aa.txt"));
+    utCreateFile(tempDir.filePath("ay.txt"));
+    ASSERT_TRUE(QDir(tempDir.path()).mkdir("BBdir"));
+    utCreateFile(tempDir.filePath("BBdir/m1.txt"));
+    utCreateFile(tempDir.filePath("BBdir/m2.txt"));
+
+    const QUrl rootUrl = QUrl::fromLocalFile(tempDir.path());
+    const QUrl dirUrl = utUrl(tempDir, "BBdir");
+
+    FileSortWorker renameWorker(rootUrl, testKey);
+    renameWorker.setTreeView(true);
+    utPrepareSortedWorker(&renameWorker, { utUrl(tempDir, "aa.txt"), dirUrl, utUrl(tempDir, "ay.txt") });
+
+    // 展开 BBdir：模型侧先置展开位，再按子树父目录插入子项（等价 fetchMore 结果）
+    auto dirItem = renameWorker.childData(dirUrl);
+    ASSERT_TRUE(dirItem != nullptr);
+    dirItem->setExpanded(true);
+    renameWorker.handleIteratorLocalChildren(testKey,
+                                             { utMakeSortInfo(utUrl(tempDir, "BBdir/m1.txt")),
+                                               utMakeSortInfo(utUrl(tempDir, "BBdir/m2.txt")) },
+                                             DFMIO::DEnumerator::SortRoleCompareFlag::kSortRoleCompareDefault,
+                                             Qt::AscendingOrder,
+                                             false);
+
+    renameWorker.handleReGrouping(Qt::AscendingOrder, GroupStrategy::kName, QVariantHash());
+    ASSERT_TRUE(renameWorker.currentIsGroupingMode());
+
+    // 顶层 aa / ay 与 BBdir 同属 A-H 组；展开子项按顶层祖先归组：
+    // header(0), BBdir(1), m1(2), m2(3), aa(4), ay(5)
+    ASSERT_EQ(renameWorker.childrenCount(), 6);
+    EXPECT_EQ(renameWorker.getGroupItemCount(), 1);
+    EXPECT_EQ(renameWorker.getChildShowIndex(dirUrl), 1);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "BBdir/m1.txt")), 2);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "BBdir/m2.txt")), 3);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "aa.txt")), 4);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "ay.txt")), 5);
+
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+
+    // ay.txt -> a0.txt：按名排序 a0.txt 应排在 aa.txt 之前（目录子树不参与比较）
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("ay.txt"), tempDir.filePath("a0.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "ay.txt"), utUrl(tempDir, "a0.txt"));
+
+    // 行数不变、组头不变 → moveRows 原位平移；目标行 4（aa 之前、展开子树之后）
+    EXPECT_EQ(renameWorker.childrenCount(), 6);
+    EXPECT_EQ(renameWorker.getGroupItemCount(), 1);
+    ASSERT_EQ(moveSpy.count(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(0).toInt(), 5);
+    EXPECT_EQ(moveSpy.at(0).at(1).toInt(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(2).toInt(), 4);
+
+    // 目标顺序：header, BBdir, m1, m2, a0, aa
+    EXPECT_EQ(renameWorker.getChildShowIndex(dirUrl), 1);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "BBdir/m1.txt")), 2);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "BBdir/m2.txt")), 3);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "a0.txt")), 4);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "aa.txt")), 5);
+
+    // 模型行相对 visibleChildren 的顺序必须一致（底层数据不变量）
+    const QList<QUrl> flat = renameWorker.getChildrenUrls();
+    ASSERT_EQ(flat.count(), 5);
+    auto indexOfFlat = [&flat](const QUrl &u) { return flat.indexOf(u); };
+    EXPECT_LT(indexOfFlat(dirUrl), indexOfFlat(utUrl(tempDir, "BBdir/m1.txt")));
+    EXPECT_LT(indexOfFlat(utUrl(tempDir, "BBdir/m2.txt")), indexOfFlat(utUrl(tempDir, "a0.txt")));
+    EXPECT_LT(indexOfFlat(utUrl(tempDir, "a0.txt")), indexOfFlat(utUrl(tempDir, "aa.txt")));
+}
+
+// Tree（非分组）：展开目录子树同样不可二分，rename 顶层文件应落在子系统后、正确同级位置
+TEST_F(FileSortWorkerTest, RenameTreeExpandedSibling_NoGroup_KeepsSortedOrder)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    utCreateFile(tempDir.filePath("aa.txt"));
+    utCreateFile(tempDir.filePath("ay.txt"));
+    ASSERT_TRUE(QDir(tempDir.path()).mkdir("BBdir"));
+    utCreateFile(tempDir.filePath("BBdir/m1.txt"));
+    utCreateFile(tempDir.filePath("BBdir/m2.txt"));
+
+    const QUrl rootUrl = QUrl::fromLocalFile(tempDir.path());
+    const QUrl dirUrl = utUrl(tempDir, "BBdir");
+
+    FileSortWorker renameWorker(rootUrl, testKey);
+    renameWorker.setTreeView(true);
+    utPrepareSortedWorker(&renameWorker, { utUrl(tempDir, "aa.txt"), dirUrl, utUrl(tempDir, "ay.txt") });
+
+    auto dirItem = renameWorker.childData(dirUrl);
+    ASSERT_TRUE(dirItem != nullptr);
+    dirItem->setExpanded(true);
+    renameWorker.handleIteratorLocalChildren(testKey,
+                                             { utMakeSortInfo(utUrl(tempDir, "BBdir/m1.txt")),
+                                               utMakeSortInfo(utUrl(tempDir, "BBdir/m2.txt")) },
+                                             DFMIO::DEnumerator::SortRoleCompareFlag::kSortRoleCompareDefault,
+                                             Qt::AscendingOrder,
+                                             false);
+
+    // 平铺顺序：BBdir(0), m1(1), m2(2), aa(3), ay(4)
+    ASSERT_EQ(renameWorker.childrenCount(), 5);
+    EXPECT_EQ(renameWorker.getChildShowIndex(dirUrl), 0);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "aa.txt")), 3);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "ay.txt")), 4);
+
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("ay.txt"), tempDir.filePath("a0.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "ay.txt"), utUrl(tempDir, "a0.txt"));
+
+    // 行 4 -> 行 3（展开子树 m1/m2 之后、aa 之前），行数不变
+    ASSERT_EQ(moveSpy.count(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(0).toInt(), 4);
+    EXPECT_EQ(moveSpy.at(0).at(1).toInt(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(2).toInt(), 3);
+    EXPECT_EQ(renameWorker.childrenCount(), 5);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "a0.txt")), 3);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "aa.txt")), 4);
+
+    const QList<QUrl> flat = renameWorker.getChildrenUrls();
+    ASSERT_EQ(flat.count(), 5);
+    EXPECT_EQ(flat.at(0), dirUrl);
+    EXPECT_EQ(flat.at(1).fileName(), QString("m1.txt"));
+    EXPECT_EQ(flat.at(2).fileName(), QString("m2.txt"));
+    EXPECT_EQ(flat.at(3).fileName(), QString("a0.txt"));
+    EXPECT_EQ(flat.at(4).fileName(), QString("aa.txt"));
+}
+
+// Grouping + Tree：rename 展开目录内部的文件 → 组隶属按顶层祖先，走 legacy remove+add 兜底
+TEST_F(FileSortWorkerTest, RenameInsideExpandedSubdir_Grouped_FallsBackSafely)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    utCreateFile(tempDir.filePath("aa.txt"));
+    ASSERT_TRUE(QDir(tempDir.path()).mkdir("BBdir"));
+    utCreateFile(tempDir.filePath("BBdir/m1.txt"));
+    utCreateFile(tempDir.filePath("BBdir/m2.txt"));
+
+    const QUrl rootUrl = QUrl::fromLocalFile(tempDir.path());
+    const QUrl dirUrl = utUrl(tempDir, "BBdir");
+
+    FileSortWorker renameWorker(rootUrl, testKey);
+    renameWorker.setTreeView(true);
+    utPrepareSortedWorker(&renameWorker, { utUrl(tempDir, "aa.txt"), dirUrl });
+
+    auto dirItem = renameWorker.childData(dirUrl);
+    ASSERT_TRUE(dirItem != nullptr);
+    dirItem->setExpanded(true);
+    renameWorker.handleIteratorLocalChildren(testKey,
+                                             { utMakeSortInfo(utUrl(tempDir, "BBdir/m1.txt")),
+                                               utMakeSortInfo(utUrl(tempDir, "BBdir/m2.txt")) },
+                                             DFMIO::DEnumerator::SortRoleCompareFlag::kSortRoleCompareDefault,
+                                             Qt::AscendingOrder,
+                                             false);
+
+    renameWorker.handleReGrouping(Qt::AscendingOrder, GroupStrategy::kName, QVariantHash());
+    ASSERT_TRUE(renameWorker.currentIsGroupingMode());
+    // header(0), BBdir(1), m1(2), m2(3), aa(4)
+    ASSERT_EQ(renameWorker.childrenCount(), 5);
+
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("BBdir/m2.txt"), tempDir.filePath("BBdir/m0.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "BBdir/m2.txt"), utUrl(tempDir, "BBdir/m0.txt"));
+
+    // 展开目录内部 rename 由入口守卫回退 legacy；行数、组头不变，新文件可定位
+    EXPECT_EQ(moveSpy.count(), 0);
+    EXPECT_EQ(renameWorker.childrenCount(), 5);
+    EXPECT_EQ(renameWorker.getGroupItemCount(), 1);
+    EXPECT_EQ(renameWorker.childData(utUrl(tempDir, "BBdir/m2.txt")), nullptr);
+    EXPECT_TRUE(renameWorker.childData(utUrl(tempDir, "BBdir/m0.txt")) != nullptr);
+    EXPECT_GE(renameWorker.getChildShowIndex(utUrl(tempDir, "BBdir/m0.txt")), 0);
+    // m0 排在 m1 之前
+    EXPECT_LT(renameWorker.getChildShowIndex(utUrl(tempDir, "BBdir/m0.txt")),
+              renameWorker.getChildShowIndex(utUrl(tempDir, "BBdir/m1.txt")));
+}
+
+// Grouping + Tree：跨组 rename 且目标组含展开目录子树（非单调组列表）→ 行号仍正确
+TEST_F(FileSortWorkerTest, RenameCrossGroup_TreeExpandedTarget_MoveRowsCorrectly)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    utCreateFile(tempDir.filePath("aa.txt"));
+    ASSERT_TRUE(QDir(tempDir.path()).mkdir("BBdir"));
+    utCreateFile(tempDir.filePath("BBdir/m1.txt"));
+    ASSERT_TRUE(QDir(tempDir.path()).mkdir("QQdir"));
+    utCreateFile(tempDir.filePath("QQdir/n1.txt"));
+    utCreateFile(tempDir.filePath("qq.txt"));
+
+    const QUrl rootUrl = QUrl::fromLocalFile(tempDir.path());
+    const QUrl bDirUrl = utUrl(tempDir, "BBdir");
+    const QUrl qDirUrl = utUrl(tempDir, "QQdir");
+
+    FileSortWorker renameWorker(rootUrl, testKey);
+    renameWorker.setTreeView(true);
+    utPrepareSortedWorker(&renameWorker,
+                          { utUrl(tempDir, "aa.txt"), bDirUrl, qDirUrl, utUrl(tempDir, "qq.txt") });
+
+    // 展开两个目录
+    ASSERT_TRUE(renameWorker.childData(bDirUrl) != nullptr);
+    ASSERT_TRUE(renameWorker.childData(qDirUrl) != nullptr);
+    renameWorker.childData(bDirUrl)->setExpanded(true);
+    renameWorker.childData(qDirUrl)->setExpanded(true);
+    renameWorker.handleIteratorLocalChildren(testKey,
+                                             { utMakeSortInfo(utUrl(tempDir, "BBdir/m1.txt")) },
+                                             DFMIO::DEnumerator::SortRoleCompareFlag::kSortRoleCompareDefault,
+                                             Qt::AscendingOrder,
+                                             false);
+    renameWorker.handleIteratorLocalChildren(testKey,
+                                             { utMakeSortInfo(utUrl(tempDir, "QQdir/n1.txt")) },
+                                             DFMIO::DEnumerator::SortRoleCompareFlag::kSortRoleCompareDefault,
+                                             Qt::AscendingOrder,
+                                             false);
+
+    renameWorker.handleReGrouping(Qt::AscendingOrder, GroupStrategy::kName, QVariantHash());
+    ASSERT_TRUE(renameWorker.currentIsGroupingMode());
+
+    // 行：A-H header(0), BBdir(1), m1(2), aa(3) | Q-Z header(4), QQdir(5), n1(6), qq(7)
+    ASSERT_EQ(renameWorker.childrenCount(), 8);
+    EXPECT_EQ(renameWorker.getGroupItemCount(), 2);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "aa.txt")), 3);
+
+    QSignalSpy moveSpy(&renameWorker, &FileSortWorker::moveRows);
+
+    // aa.txt -> q0.txt：A-H -> Q-Z，两组都保留 → 原位跨组搬迁
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("aa.txt"), tempDir.filePath("q0.txt")));
+    renameWorker.handleWatcherRenameChildren(utUrl(tempDir, "aa.txt"), utUrl(tempDir, "q0.txt"));
+
+    // 行：A-H header(0), BBdir(1), m1(2) | Q-Z header(3), QQdir(4), n1(5), q0(6), qq(7)
+    EXPECT_EQ(renameWorker.childrenCount(), 8);
+    EXPECT_EQ(renameWorker.getGroupItemCount(), 2);
+    ASSERT_EQ(moveSpy.count(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(0).toInt(), 3);
+    EXPECT_EQ(moveSpy.at(0).at(1).toInt(), 1);
+    EXPECT_EQ(moveSpy.at(0).at(2).toInt(), 6);
+
+    EXPECT_EQ(renameWorker.getChildShowIndex(bDirUrl), 1);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "BBdir/m1.txt")), 2);
+    EXPECT_EQ(renameWorker.getChildShowIndex(qDirUrl), 4);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "QQdir/n1.txt")), 5);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "q0.txt")), 6);
+    EXPECT_EQ(renameWorker.getChildShowIndex(utUrl(tempDir, "qq.txt")), 7);
+}
+
+// Integration：FileViewModel + FileSelectionModel，moveRows 后持久索引（选区/currentIndex）自动重映射
+TEST_F(FileSortWorkerTest, RenameKeepsSelectionIndex)
+{
+    ASSERT_TRUE(utEnsureScheme());
+    QTemporaryDir tempDir;
+    ASSERT_TRUE(tempDir.isValid());
+    const QStringList names = { "a.txt", "b.txt", "c.txt" };
+    for (const auto &name : names)
+        utCreateFile(tempDir.filePath(name));
+
+    QListView view;
+    FileViewModel model(&view);
+    model.setRootUrl(QUrl::fromLocalFile(tempDir.path()));
+    QTRY_COMPARE(model.rowCount(), 3);
+
+    const QUrl urlA = utUrl(tempDir, "a.txt");
+    const QUrl urlA2 = utUrl(tempDir, "zz.txt");
+    ASSERT_TRUE(QFile::rename(tempDir.filePath("a.txt"), tempDir.filePath("zz.txt")));
+
+    FileSelectionModel selModel(&model);
+    const QModelIndex idxA = model.getIndexByUrl(urlA);
+    ASSERT_TRUE(idxA.isValid());
+    ASSERT_EQ(idxA.row(), 0);
+    selModel.setCurrentIndex(idxA, QItemSelectionModel::Current);
+    QItemSelection sel(idxA, idxA);
+    selModel.select(sel, QItemSelectionModel::Select);
+    ASSERT_TRUE(selModel.isSelected(idxA));
+    ASSERT_TRUE(selModel.currentIndex().isValid());
+    ASSERT_EQ(selModel.currentIndex().row(), 0);
+
+    // 模型行 0 -> 行 2（zz.txt 排到 c.txt 之后），经 moveRows 后持久索引应跟随
+    ASSERT_TRUE(model.filterSortWorker != nullptr);
+    model.filterSortWorker->handleWatcherRenameChildren(urlA, urlA2);
+
+    QTRY_COMPARE(model.rowCount(), 3);
+    const QModelIndex idxNew = model.getIndexByUrl(urlA2);
+    EXPECT_TRUE(idxNew.isValid());
+    EXPECT_EQ(idxNew.row(), 2);
+
+    // FileSelectionModel 的 currentIndex/选区基于 QPersistentModelIndex，随 moveRows 重映射；
+    // selectedIndexes 的普通索引缓存也由模型结构性信号自动失效，无需调用方手工清理
+    QTRY_COMPARE(selModel.currentIndex().row(), 2);
+    EXPECT_TRUE(selModel.currentIndex().isValid());
+    EXPECT_EQ(selModel.currentIndex().data(DFMBASE_NAMESPACE::Global::kItemUrlRole).toUrl(), urlA2);
+    EXPECT_TRUE(selModel.isSelected(idxNew));
+    EXPECT_EQ(selModel.selectedIndexes().count(), 1);
+    EXPECT_EQ(selModel.selectedIndexes().at(0).row(), 2);
+    EXPECT_EQ(selModel.selectedIndexes().at(0).data(DFMBASE_NAMESPACE::Global::kItemUrlRole).toUrl(), urlA2);
+    EXPECT_FALSE(model.getIndexByUrl(urlA).isValid());
 }

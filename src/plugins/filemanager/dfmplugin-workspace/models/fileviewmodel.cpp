@@ -460,7 +460,7 @@ QVariant FileViewModel::data(const QModelIndex &index, int role) const
         return QVariant();
     }
 
-    if (itemData->data(ItemRoles::kItemUrlRole).toUrl().scheme() == "group-header") {
+    if (itemData->data(ItemRoles::kItemUrlRole).toUrl().scheme() == Global::Scheme::kGroupHeader) {
         QVariant groupHeaderValue = filterSortWorker->groupHeaderData(index.row(), role);
         if (groupHeaderValue.isValid())
             return groupHeaderValue;
@@ -1188,6 +1188,38 @@ void FileViewModel::onRemoveFinish()
         WorkspaceEventCaller::sendModelFilesEmpty();
 }
 
+void FileViewModel::onMove(int first, int count, int destinationChild)
+{
+    // 普通与分组模式均走此路径（分组模式行号为含组头的模型行，findFileStartPos 保证一致）。
+    // Qt 语义：向下移动目的行需 +count；begin/endMoveRows 在单 slot 内原子完成，
+    // 选区/currentIndex/FileSelectionModel 缓存等持久索引由框架自动重映射，无需人工干预
+    const int dstChild = destinationChild > first ? destinationChild + count : destinationChild;
+    if (!beginMoveRows(rootIndex(), first, first + count - 1, rootIndex(), dstChild)) {
+        fmWarning() << "Invalid move rows: first =" << first << "count =" << count
+                    << "destination =" << destinationChild;
+        // 正常发射点（rename 平移，count=1 且目标行≠当前行）换算后必然落在
+        // beginMoveRows 的合法域内，拒绝属防御分支；一旦走到说明 worker 侧顺序
+        // 已变而模型无信号，持久索引会忠实跟在旧行号上指到邻居文件。用 reset
+        // 兜底而非手动重映射：语义绝对正确，无需按块移动算术，代价是列表重建。
+        beginResetModel();
+        endResetModel();
+        return;
+    }
+    endMoveRows();
+
+    // R3：仅 rename 平移场景进入此路径；当前项（经重映射后）在移动行内时做 EnsureVisible 最小滚动，
+    // 不使用 PositionAtTop，不影响粘贴/进目录/搜索跳转等既有滚动行为
+    auto *view = qobject_cast<FileView *>(QObject::parent());
+    if (!view)
+        return;
+    const QModelIndex cur = view->currentIndex();
+    if (!cur.isValid())
+        return;
+    const int curRow = cur.row();
+    if (curRow >= destinationChild && curRow < destinationChild + count)
+        view->scrollTo(cur, QAbstractItemView::EnsureVisible);
+}
+
 void FileViewModel::onGroupInsert(int firstIndex, int count)
 {
     if (filterSortWorker && !filterSortWorker->currentIsGroupingMode()) {
@@ -1369,6 +1401,7 @@ void FileViewModel::connectRootAndFilterSortWork(RootInfo *root, const bool refr
     connect(root, &RootInfo::watcherUpdateFile, filterSortWorker.data(), &FileSortWorker::handleWatcherUpdateFile, Qt::QueuedConnection);
     connect(root, &RootInfo::watcherUpdateFiles, filterSortWorker.data(), &FileSortWorker::handleWatcherUpdateFiles, Qt::QueuedConnection);
     connect(root, &RootInfo::watcherUpdateHideFile, filterSortWorker.data(), &FileSortWorker::handleWatcherUpdateHideFile, Qt::QueuedConnection);
+    connect(root, &RootInfo::watcherRenameFile, filterSortWorker.data(), &FileSortWorker::handleWatcherRenameChildren, Qt::QueuedConnection);
     connect(root, &RootInfo::traversalFinished, filterSortWorker.data(), &FileSortWorker::handleTraversalFinish, Qt::QueuedConnection);
     connect(root, &RootInfo::requestSort, filterSortWorker.data(), &FileSortWorker::handleSortDir, Qt::QueuedConnection);
 
@@ -1527,6 +1560,7 @@ void FileViewModel::connectFilterSortWorkSignals()
     connect(filterSortWorker.data(), &FileSortWorker::insertFinish, this, &FileViewModel::onInsertFinish, Qt::QueuedConnection);
     connect(filterSortWorker.data(), &FileSortWorker::removeRows, this, &FileViewModel::onRemove, Qt::QueuedConnection);
     connect(filterSortWorker.data(), &FileSortWorker::removeFinish, this, &FileViewModel::onRemoveFinish, Qt::QueuedConnection);
+    connect(filterSortWorker.data(), &FileSortWorker::moveRows, this, &FileViewModel::onMove, Qt::QueuedConnection);
     connect(filterSortWorker.data(), &FileSortWorker::insertGroupRows, this, &FileViewModel::onGroupInsert, Qt::QueuedConnection);
     connect(filterSortWorker.data(), &FileSortWorker::insertGroupFinish, this, &FileViewModel::onGroupInsertFinish, Qt::QueuedConnection);
     connect(filterSortWorker.data(), &FileSortWorker::removeGroupRows, this, &FileViewModel::onGroupRemove, Qt::QueuedConnection);
