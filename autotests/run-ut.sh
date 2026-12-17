@@ -144,6 +144,15 @@ if [ "${COVERAGE}" = true ]; then
     mkdir -p "${COVERAGE_DIR}"
 
     # --- Baseline from .gcno (compiled-but-unrun source files) ---
+    # lcov 2.x strict validation: single .gcda inconsistent/mismatch with source
+    # (e.g. a test binary aborted mid-run) aborts the whole capture, losing all
+    # other results. Version-gate --ignore-errors (lcov 1.x has no such flag).
+    LCOV_MAJOR=$(lcov --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -1 | cut -d. -f1)
+    LCOV_IGN=""
+    if [ -n "${LCOV_MAJOR}" ] && [ "${LCOV_MAJOR}" -ge 2 ]; then
+        LCOV_IGN="--ignore-errors inconsistent,mismatch,unused,empty"
+    fi
+
     # lcov --capture only reads .gcda runtime data and silently drops every
     # file that was compiled with --coverage but never executed. That shrinks
     # the denominator and inflates the coverage %. Capturing an initial
@@ -152,19 +161,19 @@ if [ "${COVERAGE}" = true ]; then
     # denominator rather than only what tests happened to touch.
     lcov --capture --initial --directory "${BUILD_DIR}" \
         --output-file "${COVERAGE_DIR}/baseline.info" \
-        --rc lcov_branch_coverage=1 2>/dev/null || true
+        --rc lcov_branch_coverage=1 ${LCOV_IGN} 2>/dev/null || true
 
     # --- Runtime coverage from .gcda (after test execution) ---
     lcov --capture --directory "${BUILD_DIR}" \
         --output-file "${COVERAGE_DIR}/run.info" \
-        --rc lcov_branch_coverage=1 2>/dev/null || true
+        --rc lcov_branch_coverage=1 ${LCOV_IGN} 2>/dev/null || true
 
     # --- Merge: keep real hit counts; files only in the baseline stay at 0% ---
     if [ -s "${COVERAGE_DIR}/baseline.info" ]; then
         lcov --add-tracefile "${COVERAGE_DIR}/baseline.info" \
             --add-tracefile "${COVERAGE_DIR}/run.info" \
             --output-file "${COVERAGE_DIR}/coverage.info" \
-            --rc lcov_branch_coverage=1 2>/dev/null || true
+            --rc lcov_branch_coverage=1 ${LCOV_IGN} 2>/dev/null || true
     else
         cp "${COVERAGE_DIR}/run.info" "${COVERAGE_DIR}/coverage.info"
     fi
@@ -177,19 +186,19 @@ if [ "${COVERAGE}" = true ]; then
         '*/build*' \
         '/usr/*' \
         --output-file "${COVERAGE_DIR}/coverage-filtered.info" \
-        --rc lcov_branch_coverage=1 2>/dev/null || true
+        --rc lcov_branch_coverage=1 ${LCOV_IGN} 2>/dev/null || true
 
     # Generate HTML report
     genhtml "${COVERAGE_DIR}/coverage-filtered.info" \
         --output-directory "${COVERAGE_DIR}/html" \
         --branch-coverage \
         --legend \
-        --title "DDE File Manager - Unit Test Coverage" 2>/dev/null || true
+        --title "DDE File Manager - Unit Test Coverage" ${LCOV_IGN} 2>/dev/null || true
 
     # Print summary
     echo ""
     echo "Coverage report generated at: ${COVERAGE_DIR}/html/index.html"
-    lcov --summary "${COVERAGE_DIR}/coverage-filtered.info" --rc lcov_branch_coverage=1 2>/dev/null || \
+    lcov --summary "${COVERAGE_DIR}/coverage-filtered.info" --rc lcov_branch_coverage=1 ${LCOV_IGN} 2>/dev/null || \
         echo "Warning: Could not generate coverage summary (lcov may not be installed)"
 fi
 
