@@ -272,7 +272,13 @@ bool FileOperatorHelper::pasteTraditionalFiles(const FileView *view)
     auto sourceUrls = ClipBoard::instance()->clipboardFileUrlList();
     auto windowId = WorkspaceHelper::instance()->windowId(view);
 
-    if (action == ClipBoard::kUnknownAction || sourceUrls.isEmpty()) {
+    // 远程复制（深信服云桌面等）和远程协助的 clipboardFileUrlList 为空，
+    // 远程复制需要在复制任务中通过 ClipBoard::getRemoteUrls() 按需获取 URL，
+    // 远程协助直接使用当前目录，不能在此因 sourceUrls 为空提前返回。
+    if (action == ClipBoard::kUnknownAction
+        || (action != ClipBoard::kRemoteAction
+            && action != ClipBoard::kRemoteCopiedAction
+            && sourceUrls.isEmpty())) {
         return false;
     }
 
