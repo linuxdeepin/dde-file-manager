@@ -35,7 +35,11 @@ SearchQuery SmartDirOptionsBuilder::buildQuery(const QStringList &keywords, bool
     if (keywords.size() == 1)
         return SearchQuery::createSimpleQuery(keywords.first());
 
-    return SearchQuery::createBooleanQuery(keywords, SearchQuery::BooleanOperator::OR);
+    // Multiple keywords follow the structured query semantics of the normal
+    // search (BooleanQueryStrategy), so every term must match; this also
+    // keeps a transplanted search equivalent to its original result set
+    // (AC-03-01).
+    return SearchQuery::createBooleanQuery(keywords, SearchQuery::BooleanOperator::AND);
 }
 
 bool SmartDirOptionsBuilder::build(const SmartDirOptionsRequest &request,

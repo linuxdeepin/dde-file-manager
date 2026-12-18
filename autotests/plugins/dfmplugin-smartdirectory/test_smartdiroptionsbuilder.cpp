@@ -48,7 +48,9 @@ TEST(SmartDirOptionsBuilderTest, QueryShapes)
     const auto multi = SmartDirOptionsBuilder::buildQuery(
             { QStringLiteral("invoice"), QStringLiteral("receipt") }, true);
     EXPECT_EQ(multi.type(), DFMSEARCH::SearchQuery::Type::Boolean);
-    EXPECT_EQ(multi.booleanOperator(), DFMSEARCH::SearchQuery::BooleanOperator::OR);
+    // Multiple keywords follow the structured query semantics (AND), matching
+    // the normal search so a transplanted search keeps its result set.
+    EXPECT_EQ(multi.booleanOperator(), DFMSEARCH::SearchQuery::BooleanOperator::AND);
     EXPECT_EQ(multi.subQueries().size(), 2);
 }
 
