@@ -314,12 +314,21 @@ QString SmartDirEditorModel::typeLabel(const QString &type)
 
 QList<SmartDirTimeField> SmartDirEditorModel::timeFields()
 {
-    return { SmartDirTimeField::Modified, SmartDirTimeField::Created };
+    return { SmartDirTimeField::Modified, SmartDirTimeField::Created,
+             SmartDirTimeField::Accessed };
 }
 
 QString SmartDirEditorModel::timeFieldLabel(SmartDirTimeField field)
 {
-    return field == SmartDirTimeField::Created ? tr("Created") : tr("Modified");
+    switch (field) {
+    case SmartDirTimeField::Created:
+        return tr("Created");
+    case SmartDirTimeField::Modified:
+        return tr("Modified");
+    case SmartDirTimeField::Accessed:
+        return tr("Accessed");
+    }
+    return tr("Modified");
 }
 
 QString SmartDirEditorModel::calendarLabel(SmartDirCalendar calendar)

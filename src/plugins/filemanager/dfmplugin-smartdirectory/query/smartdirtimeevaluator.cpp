@@ -164,6 +164,13 @@ std::optional<SmartDirResolvedTimeRange> SmartDirTimeEvaluator::resolve(
 
 DFMSEARCH::TimeField SmartDirTimeEvaluator::searchField(SmartDirTimeField field)
 {
-    return field == SmartDirTimeField::Created ? DFMSEARCH::TimeField::BirthTime
-                                               : DFMSEARCH::TimeField::ModifyTime;
+    switch (field) {
+    case SmartDirTimeField::Created:
+        return DFMSEARCH::TimeField::BirthTime;
+    case SmartDirTimeField::Modified:
+        return DFMSEARCH::TimeField::ModifyTime;
+    case SmartDirTimeField::Accessed:
+        return DFMSEARCH::TimeField::AccessTime;
+    }
+    return DFMSEARCH::TimeField::ModifyTime;
 }

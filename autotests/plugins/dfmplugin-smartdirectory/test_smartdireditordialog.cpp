@@ -235,8 +235,8 @@ TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
     EXPECT_FALSE(addButton->isHidden());
     EXPECT_EQ(scroll->horizontalScrollBar()->maximum(), 0);
 
-    // A second different time field can still be added; only the repeated
-    // field is disallowed.
+    // A second and third different time field can still be added; only the
+    // repeated field is disallowed.
     QMenu *timeMenu = openMenu();
     ASSERT_NE(timeMenu, nullptr);
     ASSERT_GT(timeMenu->actions().size(), 2);
@@ -247,8 +247,22 @@ TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
     QApplication::processEvents();
     QApplication::processEvents();
 
-    const QList<SmartDirConditionRow *> rows = dialog.findChildren<SmartDirConditionRow *>();
+    QList<SmartDirConditionRow *> rows = dialog.findChildren<SmartDirConditionRow *>();
     ASSERT_EQ(rows.size(), 6);
+    EXPECT_FALSE(addButton->isHidden());
+    EXPECT_EQ(scroll->height(), 168);
+
+    timeMenu = openMenu();
+    ASSERT_NE(timeMenu, nullptr);
+    ASSERT_GT(timeMenu->actions().size(), 2);
+    EXPECT_TRUE(timeMenu->actions().at(2)->isEnabled());
+    timeMenu->actions().at(2)->trigger();
+    timeMenu->close();
+    QApplication::processEvents();
+    QApplication::processEvents();
+
+    rows = dialog.findChildren<SmartDirConditionRow *>();
+    ASSERT_EQ(rows.size(), 7);
     QSet<int> timeFields;
     int timeRows = 0;
     for (SmartDirConditionRow *row : rows) {
@@ -257,8 +271,8 @@ TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
             timeFields.insert(static_cast<int>(row->condition().time.field));
         }
     }
-    EXPECT_EQ(timeRows, 2);
-    EXPECT_EQ(timeFields.size(), 2);
+    EXPECT_EQ(timeRows, 3);
+    EXPECT_EQ(timeFields.size(), 3);
     EXPECT_EQ(scroll->height(), 168);
     EXPECT_TRUE(addButton->isHidden());
     // Building the Time condition must not leak calendar palette/fill settings
@@ -288,6 +302,7 @@ TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
             continue;
         auto *fieldCombo = row->findChild<QComboBox *>(QStringLiteral("smartDirTimeFieldCombo"));
         ASSERT_NE(fieldCombo, nullptr);
+        EXPECT_EQ(fieldCombo->count(), 3);
         const int own = static_cast<int>(row->condition().time.field);
         for (int i = 0; i < fieldCombo->count(); ++i) {
             const int field = fieldCombo->itemData(i).toInt();

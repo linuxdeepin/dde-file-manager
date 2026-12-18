@@ -25,7 +25,6 @@ SmartDirOptionsRequest baseRequest()
     request.roots = { QStringLiteral("/tmp") };
     request.now = QDateTime(QDate(2026, 12, 10), QTime(12, 0));
     request.method = DFMSEARCH::SearchMethod::Realtime;
-    request.timeoutSeconds = 30;
     return request;
 }
 
@@ -63,8 +62,6 @@ TEST(SmartDirOptionsBuilderTest, BuildsOptions)
     request.size.max = 100;
     request.size.minInclusive = false;
     request.size.maxInclusive = true;
-    request.timeoutSeconds = 7;
-    request.maxResults = 20;
 
     SmartDirTimeCondition condition;
     condition.field = SmartDirTimeField::Modified;
@@ -81,8 +78,6 @@ TEST(SmartDirOptionsBuilderTest, BuildsOptions)
 
     EXPECT_EQ(options.searchPaths(), QStringList { QStringLiteral("/tmp") });
     EXPECT_EQ(options.method(), DFMSEARCH::SearchMethod::Realtime);
-    EXPECT_EQ(options.syncSearchTimeout(), 7);
-    EXPECT_EQ(options.maxResults(), 20);
     EXPECT_TRUE(options.hasTimeRangeFilter());
     EXPECT_EQ(options.timeRangeFilter().timeField(), DFMSEARCH::TimeField::ModifyTime);
     EXPECT_TRUE(options.hasSizeRangeFilter());
@@ -110,7 +105,13 @@ TEST(SmartDirOptionsBuilderTest, BuildsMultipleTimeFiltersAsAnd)
     created.semantic = SmartDirTimeSemantic::Calendar;
     created.calendar = SmartDirCalendar::Today;
 
-    request.timeConditions = { modified, created };
+    SmartDirTimeCondition accessed;
+    accessed.field = SmartDirTimeField::Accessed;
+    accessed.semantic = SmartDirTimeSemantic::Relative;
+    accessed.durationValue = 7;
+    accessed.durationUnit = SmartDirTimeUnit::Day;
+
+    request.timeConditions = { modified, created, accessed };
 
     DFMSEARCH::SearchQuery query;
     DFMSEARCH::SearchOptions options;
@@ -119,9 +120,10 @@ TEST(SmartDirOptionsBuilderTest, BuildsMultipleTimeFiltersAsAnd)
             << error.toStdString();
 
     const QList<DFMSEARCH::TimeRangeFilter> filters = options.timeRangeFilters();
-    ASSERT_EQ(filters.size(), 2);
+    ASSERT_EQ(filters.size(), 3);
     EXPECT_EQ(filters.at(0).timeField(), DFMSEARCH::TimeField::ModifyTime);
     EXPECT_EQ(filters.at(1).timeField(), DFMSEARCH::TimeField::BirthTime);
+    EXPECT_EQ(filters.at(2).timeField(), DFMSEARCH::TimeField::AccessTime);
     EXPECT_EQ(options.timeRangeFilter().timeField(), DFMSEARCH::TimeField::ModifyTime);
     EXPECT_TRUE(options.hasTimeRangeFilters());
 }

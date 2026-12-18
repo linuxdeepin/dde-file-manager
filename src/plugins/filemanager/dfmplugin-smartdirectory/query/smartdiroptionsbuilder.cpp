@@ -74,9 +74,6 @@ bool SmartDirOptionsBuilder::build(const SmartDirOptionsRequest &request,
     built.setCaseSensitive(false);
     built.setIncludeHidden(false);
     built.setDetailedResultsEnabled(true);
-    built.setSyncSearchTimeout(qMax(1, request.timeoutSeconds));
-    if (request.maxResults > 0)
-        built.setMaxResults(request.maxResults);
 
     if (!request.extensions.isEmpty()) {
         if (request.target == SmartDirTarget::FileName) {

@@ -46,17 +46,6 @@
             "permissions": "readwrite",
             "visibility": "private"
         },
-        "smartdirectory.query.timeout.seconds": {
-            "value": 30,
-            "serial": 0,
-            "flags": [],
-            "name": "Smart directory query timeout",
-            "name[zh_CN]": "智能目录查询超时",
-            "description": "Synchronous query timeout in seconds for smart directories",
-            "description[zh_CN]": "智能目录同步查询的超时时间（秒）",
-            "permissions": "readwrite",
-            "visibility": "private"
-        },
         "smartdirectory.preview.debounce.ms": {
             "value": 300,
             "serial": 0,

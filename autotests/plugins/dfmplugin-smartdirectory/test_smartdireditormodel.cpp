@@ -140,6 +140,17 @@ TEST(SmartDirEditorModelTest, DuplicateTimeFieldsAreRejected)
     EXPECT_FALSE(SmartDirEditorModel::validateState(state, 4096, &error));
 }
 
+TEST(SmartDirEditorModelTest, TimeFieldListIncludesAccessedLast)
+{
+    const QList<SmartDirTimeField> fields = SmartDirEditorModel::timeFields();
+    ASSERT_EQ(fields.size(), 3);
+    EXPECT_EQ(fields.at(0), SmartDirTimeField::Modified);
+    EXPECT_EQ(fields.at(1), SmartDirTimeField::Created);
+    EXPECT_EQ(fields.at(2), SmartDirTimeField::Accessed);
+    EXPECT_EQ(SmartDirEditorModel::timeFieldLabel(SmartDirTimeField::Accessed),
+              QStringLiteral("Accessed"));
+}
+
 TEST(SmartDirEditorModelTest, BuildDefinitionUsesHomeRootAndAllFields)
 {
     QTemporaryDir root;

@@ -30,8 +30,6 @@ struct SmartDirOptionsRequest
     QList<SmartDirTimeCondition> timeConditions;
     QDateTime now;
     DFMSEARCH::SearchMethod method { DFMSEARCH::SearchMethod::Realtime };
-    int timeoutSeconds { 30 };
-    int maxResults { -1 };
 };
 
 class SmartDirOptionsBuilder

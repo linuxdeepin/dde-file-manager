@@ -18,7 +18,6 @@ inline constexpr char kMaxUserDefinitions[] { "smartdirectory.max.user.definitio
 inline constexpr char kMaxExclusionsPerDefinition[] { "smartdirectory.max.exclusions.per.definition" };
 inline constexpr char kMaxTotalRuleBytes[] { "smartdirectory.max.total.rule.bytes" };
 inline constexpr char kMaxDescriptionLength[] { "smartdirectory.max.description.length" };
-inline constexpr char kQueryTimeoutSeconds[] { "smartdirectory.query.timeout.seconds" };
 inline constexpr char kPreviewDebounceMs[] { "smartdirectory.preview.debounce.ms" };
 }   // namespace SmartDirConfigKeys
 
@@ -28,7 +27,6 @@ struct SmartDirConfigValues
     int maxExclusionsPerDefinition { 10000 };
     qint64 maxTotalRuleBytes { 5 * 1024 * 1024 };
     int maxDescriptionLength { 4096 };
-    int queryTimeoutSeconds { 30 };
     int previewDebounceMs { 300 };
 };
 

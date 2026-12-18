@@ -103,7 +103,6 @@ SmartDirSearchResult DfmSearchBackend::search(const SmartDirSearchRequest &reque
     if (!expected.hasValue()) {
         const SearchError &error = expected.error();
         outcome.error = true;
-        outcome.timeout = error.code().value() == static_cast<int>(SearchErrorCode::SearchTimeout);
         outcome.errorString = error.message();
         return outcome;
     }
@@ -113,8 +112,6 @@ SmartDirSearchResult DfmSearchBackend::search(const SmartDirSearchRequest &reque
     for (const SearchResult &result : results)
         outcome.hits.append(makeHit(result, request.target));
 
-    const int maxResults = request.options.maxResults();
-    outcome.truncated = maxResults > 0 && outcome.hits.size() >= maxResults;
     return outcome;
 }
 

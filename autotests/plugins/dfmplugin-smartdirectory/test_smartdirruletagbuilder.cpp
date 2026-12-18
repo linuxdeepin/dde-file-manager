@@ -74,6 +74,26 @@ TEST(SmartDirRuleTagBuilderTest, BuildsTagsInStableOrder)
     EXPECT_EQ(tags.at(4).details.size(), 1);
 }
 
+TEST(SmartDirRuleTagBuilderTest, AccessTimeTagUsesAccessedWording)
+{
+    SmartDirDefinition definition;
+    SmartDirTimeCondition time;
+    time.field = SmartDirTimeField::Accessed;
+    time.semantic = SmartDirTimeSemantic::Relative;
+    time.durationValue = 30;
+    time.durationUnit = SmartDirTimeUnit::Day;
+    definition.timeConditions = { time };
+
+    const QList<SmartDirRuleTag> tags = SmartDirRuleTagBuilder::build(
+            definition, QDateTime(QDate(2026, 12, 10), QTime(12, 0)));
+
+    ASSERT_EQ(tags.size(), 1);
+    EXPECT_TRUE(tags.first().text.contains(QStringLiteral("30")));
+    EXPECT_TRUE(tags.first().text.contains(QStringLiteral("accessed")));
+    EXPECT_TRUE(tags.first().tooltip.contains(QStringLiteral("Access time")));
+    EXPECT_TRUE(tags.first().details.contains(QStringLiteral("Access time")));
+}
+
 TEST(SmartDirRuleTagBuilderTest, ExpandsTypeExtensionsOnlyInDetails)
 {
     SmartDirDefinition definition;

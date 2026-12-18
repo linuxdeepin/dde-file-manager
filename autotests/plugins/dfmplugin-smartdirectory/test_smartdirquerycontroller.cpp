@@ -60,7 +60,6 @@ SmartDirSearchResult resultWith(const QStringList &paths)
 SmartDirQueryContext queryContext(const QString &root)
 {
     SmartDirQueryContext context;
-    context.config.queryTimeoutSeconds = 5;
     context.homePath = root;
     context.useDefaultBlacklist = false;
     context.index.fileNameIndexReady = true;
@@ -123,7 +122,7 @@ TEST(SmartDirQueryControllerTest, MultiTargetUnionDeduplicates)
     EXPECT_EQ(backend.requests.at(1).target, SmartDirTarget::Content);
 }
 
-TEST(SmartDirQueryControllerTest, TwoTimeConditionsUseSingleQuery)
+TEST(SmartDirQueryControllerTest, ThreeTimeConditionsUseSingleQuery)
 {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
@@ -133,15 +132,18 @@ TEST(SmartDirQueryControllerTest, TwoTimeConditionsUseSingleQuery)
     SmartDirTimeCondition modified = relativeDayCondition();
     SmartDirTimeCondition created = relativeDayCondition();
     created.field = SmartDirTimeField::Created;
-    definition.timeConditions = { modified, created };
+    SmartDirTimeCondition accessed = relativeDayCondition();
+    accessed.field = SmartDirTimeField::Accessed;
+    definition.timeConditions = { modified, created, accessed };
 
     FakeBackend backend;
     backend.handler = [&](const SmartDirSearchRequest &request) {
         const auto filters = request.options.timeRangeFilters();
-        EXPECT_EQ(filters.size(), 2);
-        if (filters.size() == 2) {
+        EXPECT_EQ(filters.size(), 3);
+        if (filters.size() == 3) {
             EXPECT_EQ(filters.at(0).timeField(), DFMSEARCH::TimeField::ModifyTime);
             EXPECT_EQ(filters.at(1).timeField(), DFMSEARCH::TimeField::BirthTime);
+            EXPECT_EQ(filters.at(2).timeField(), DFMSEARCH::TimeField::AccessTime);
         }
         return resultWith({ root + QStringLiteral("/a.pdf"), root + QStringLiteral("/b.pdf") });
     };
@@ -327,33 +329,6 @@ TEST(SmartDirQueryControllerTest, EmptyIsNotFailure)
 
     EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Empty);
     EXPECT_EQ(outcome.state.resultCount, 0);
-}
-
-TEST(SmartDirQueryControllerTest, TruncatedIsDegraded)
-{
-    QTemporaryDir dir;
-    ASSERT_TRUE(dir.isValid());
-    const QString root = dir.path();
-    SmartDirDefinition definition = singleRootDefinition(root);
-
-    FakeBackend backend;
-    backend.handler = [&](const SmartDirSearchRequest &request) {
-        SmartDirSearchResult result = resultWith({ root + QStringLiteral("/a.pdf"),
-                                                   root + QStringLiteral("/b.pdf") });
-        result.truncated = request.options.maxResults() > 0
-                && result.hits.size() >= request.options.maxResults();
-        return result;
-    };
-
-    SmartDirQueryContext context = queryContext(root);
-    context.maxResults = 2;
-
-    SmartDirQueryController controller(&backend, context);
-    const SmartDirQueryOutcome outcome = controller.query(
-            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
-
-    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
-    EXPECT_TRUE(outcome.state.truncated);
 }
 
 TEST(SmartDirQueryControllerTest, DuplicateTimeFieldsRejected)
@@ -693,7 +668,7 @@ TEST(SmartDirQueryControllerTest, MixedRootsSplitIndexedAndRealtime)
     EXPECT_TRUE(paths.contains(realtimeRoot + QStringLiteral("/b.pdf")));
 }
 
-TEST(SmartDirQueryControllerTest, MixedRootsRespectMaxResultsAcrossGroups)
+TEST(SmartDirQueryControllerTest, MixedRootsMergeAcrossGroups)
 {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
@@ -719,15 +694,20 @@ TEST(SmartDirQueryControllerTest, MixedRootsRespectMaxResultsAcrossGroups)
     context.index.isInFileNameIndex = [indexedRoot, indexedCanonical](const QString &path) {
         return path == indexedRoot || (!indexedCanonical.isEmpty() && path == indexedCanonical);
     };
-    context.maxResults = 2;
 
     SmartDirQueryController controller(&backend, context);
     const SmartDirQueryOutcome outcome = controller.query(
             definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
 
     EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
-    EXPECT_TRUE(outcome.state.truncated);
-    EXPECT_EQ(outcome.hits.size(), 2);
+    ASSERT_EQ(outcome.hits.size(), 4);
+    QStringList paths;
+    for (const SmartDirSearchHit &hit : outcome.hits)
+        paths.append(hit.path);
+    EXPECT_TRUE(paths.contains(indexedRoot + QStringLiteral("/a.pdf")));
+    EXPECT_TRUE(paths.contains(indexedRoot + QStringLiteral("/b.pdf")));
+    EXPECT_TRUE(paths.contains(realtimeRoot + QStringLiteral("/c.pdf")));
+    EXPECT_TRUE(paths.contains(realtimeRoot + QStringLiteral("/d.pdf")));
 }
 
 TEST(SmartDirQueryControllerTest, MixedRootsCancelSkipsRealtimeGroup)

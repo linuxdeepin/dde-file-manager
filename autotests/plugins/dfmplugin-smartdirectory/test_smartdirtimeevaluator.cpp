@@ -133,3 +133,13 @@ TEST(SmartDirTimeEvaluatorTest, InvalidFixedRangeRejected)
                          .has_value());
     EXPECT_FALSE(error.isEmpty());
 }
+
+TEST(SmartDirTimeEvaluatorTest, MapsAllTimeFieldsToSearchFields)
+{
+    EXPECT_EQ(SmartDirTimeEvaluator::searchField(SmartDirTimeField::Created),
+              DFMSEARCH::TimeField::BirthTime);
+    EXPECT_EQ(SmartDirTimeEvaluator::searchField(SmartDirTimeField::Modified),
+              DFMSEARCH::TimeField::ModifyTime);
+    EXPECT_EQ(SmartDirTimeEvaluator::searchField(SmartDirTimeField::Accessed),
+              DFMSEARCH::TimeField::AccessTime);
+}

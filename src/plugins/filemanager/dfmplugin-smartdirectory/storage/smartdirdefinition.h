@@ -45,7 +45,8 @@ enum class SmartDirKind {
 
 enum class SmartDirTimeField {
     Created,
-    Modified
+    Modified,
+    Accessed
 };
 
 enum class SmartDirTimeSemantic {
