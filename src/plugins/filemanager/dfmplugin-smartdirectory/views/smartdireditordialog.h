@@ -55,6 +55,7 @@ public:
     SmartDirEditorState currentState() const;
     bool isFinished() const { return finished; }
     bool isPreviewActive() const { return previewActive; }
+    bool isInPlacePreview() const { return inPlacePreview; }
     QUrl previewUrl() const { return currentPreviewUrl; }
 
     // Commit/parse helpers used by the save flow and tests.
@@ -126,7 +127,10 @@ private:
     QUrl entry;
     QUrl currentPreviewUrl;
     QString previewId;
+    QString originalQuerySignature;
+    bool entryIsEditingResult { false };
     bool previewActive { false };
+    bool inPlacePreview { false };
     bool waitingForPreviewState { false };
     bool dirty { false };
     bool finished { false };

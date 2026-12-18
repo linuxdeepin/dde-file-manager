@@ -16,6 +16,7 @@
 #include <dfm-base/dfm_event_defines.h>
 #include <dfm-base/dfm_global_defines.h>
 #include <dfm-base/utils/private/ddeshellwindow_p.h>
+#include <dfm-base/utils/universalutils.h>
 #include <dfm-base/utils/windowutils.h>
 #include <dfm-base/widgets/filemanagerwindow.h>
 #include <dfm-base/widgets/filemanagerwindowsmanager.h>
@@ -235,6 +236,9 @@ SmartDirEditorDialog::SmartDirEditorDialog(quint64 winId,
             expectedRevision = definition->revision;
             nameManuallyEdited = true;   // existing name is protected while editing
             nameFollowsDescription = definition->nameFollowsDescription;
+            originalQuerySignature = SmartDirEditorModel::querySignature(originalDefinition);
+            entryIsEditingResult = UniversalUtils::urlEquals(
+                    entry, SmartDirHelper::resultUrl(editingRuleId));
             populateState(SmartDirEditorModel::fromDefinition(*definition));
         } else {
             populateState(SmartDirEditorState());
@@ -250,7 +254,8 @@ SmartDirEditorDialog::SmartDirEditorDialog(quint64 winId,
 
     connect(SmartDirQueryCoordinator::instance(), &SmartDirQueryCoordinator::stateChanged,
             this, [this](const SmartDirQueryState &state) {
-                if (previewActive && state.url == currentPreviewUrl)
+                if ((previewActive && state.url == currentPreviewUrl)
+                    || (inPlacePreview && state.url == entry))
                     onPreviewState(state);
             });
 }
@@ -1212,6 +1217,23 @@ void SmartDirEditorDialog::applyPreviewNow()
         return;
     }
     draft.id = previewId;
+    const QString signature = SmartDirEditorModel::querySignature(draft);
+
+    // Editing a rule from its own formal result page: while the draft query
+    // is identical to the saved rule (including opening without changes or
+    // editing only name/description), the page already shows this exact
+    // result set. Stay on it instead of navigating to a preview URL and
+    // re-running the full query. Only the first query-affecting edit enters
+    // the preview URL, so cancelling untouched work costs no query at all.
+    if (!previewActive && entryIsEditingResult
+        && signature == originalQuerySignature) {
+        inPlacePreview = true;
+        waitingForPreviewState = false;
+        lastPreviewSignature = signature;
+        lastPreviewState = SmartDirQueryCoordinator::instance()->stateFor(entry);
+        updatePreviewStatusLabel();
+        return;
+    }
 
     // Editing previews keep the rule's existing exclusions, so the preview
     // matches what saving will produce; create/search drafts start empty.
@@ -1220,8 +1242,8 @@ void SmartDirEditorDialog::applyPreviewNow()
             : QStringList();
     SmartDirPreviewRegistry::instance()->set(currentPreviewUrl, draft, previewExclusions);
 
-    const QString signature = SmartDirEditorModel::querySignature(draft);
     if (!previewActive) {
+        inPlacePreview = false;
         previewActive = true;
         waitingForPreviewState = true;
         lastPreviewSignature = signature;
@@ -1244,11 +1266,18 @@ void SmartDirEditorDialog::applyPreviewNow()
 void SmartDirEditorDialog::stopPreviewAndRestore()
 {
     if (!previewActive) {
+        if (inPlacePreview) {
+            inPlacePreview = false;
+            waitingForPreviewState = false;
+            lastPreviewSignature.clear();
+            lastPreviewState = SmartDirQueryState();
+        }
         updatePreviewStatusLabel();
         return;
     }
 
     previewActive = false;
+    inPlacePreview = false;
     waitingForPreviewState = false;
     lastPreviewSignature.clear();
     lastPreviewState = SmartDirQueryState();
@@ -1268,7 +1297,7 @@ void SmartDirEditorDialog::updatePreviewStatusLabel()
 
     const bool hasComplete = SmartDirEditorModel::hasCompleteCondition(rowConditions());
     const bool hasTargets = !targets.isEmpty();
-    if (!hasComplete || !hasTargets || !previewActive) {
+    if (!hasComplete || !hasTargets || (!previewActive && !inPlacePreview)) {
         previewStatusLabel->clear();
         previewStatusLabel->hide();
         return;
@@ -1309,7 +1338,10 @@ void SmartDirEditorDialog::updatePreviewStatusLabel()
 
 void SmartDirEditorDialog::onPreviewState(const SmartDirQueryState &state)
 {
-    if (!previewActive || state.url != currentPreviewUrl)
+    const QUrl activeUrl = previewActive
+            ? currentPreviewUrl
+            : (inPlacePreview ? entry : QUrl());
+    if (activeUrl.isEmpty() || state.url != activeUrl)
         return;
     lastPreviewState = state;
     waitingForPreviewState = false;
@@ -1360,6 +1392,7 @@ void SmartDirEditorDialog::cleanupPreview()
         SmartDirPreviewRegistry::instance()->remove(currentPreviewUrl);
     SmartDirReadOnlyGuard::instance()->leavePreview(windowId);
     previewActive = false;
+    inPlacePreview = false;
     waitingForPreviewState = false;
 }
 

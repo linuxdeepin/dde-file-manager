@@ -4,11 +4,15 @@
 
 #include "views/smartdireditordialog.h"
 
+#include "common/smartdirhelper.h"
 #include "common/smartdirreadonlyguard.h"
 #include "query/smartdirpreviewregistry.h"
 #include "storage/smartdiroperations.h"
 #include "storage/smartdirstorage.h"
 #include "views/smartdirconditionrow.h"
+
+#include <dfm-base/widgets/filemanagerwindow.h>
+#include <dfm-base/widgets/filemanagerwindowsmanager.h>
 
 #include <DLabel>
 #include <DLineEdit>
@@ -17,6 +21,7 @@
 #include <QCalendarWidget>
 #include <QComboBox>
 #include <QDateEdit>
+#include <QEventLoop>
 #include <QFrame>
 #include <QLabel>
 #include <QMenu>
@@ -31,6 +36,7 @@
 #include "stubext.h"
 
 DPSMARTDIR_USE_NAMESPACE
+DFMBASE_USE_NAMESPACE
 DWIDGET_USE_NAMESPACE
 
 namespace {
@@ -506,4 +512,81 @@ TEST(SmartDirEditorDialogTest, EditPreviewRegistersExistingExclusions)
     EXPECT_EQ(SmartDirPreviewRegistry::instance()->exclusions(url), exclusions);
 
     SmartDirPreviewRegistry::instance()->remove(url);
+}
+
+TEST(SmartDirEditorDialogTest, EditFromOwnResultPagePreviewsInPlaceUntilQueryChanges)
+{
+    QTemporaryDir root;
+    ASSERT_TRUE(root.isValid());
+
+    SmartDirDefinition rule;
+    rule.id = QStringLiteral("sd-edit-in-place");
+    rule.kind = SmartDirKind::User;
+    rule.name = QStringLiteral("Invoice rule");
+    rule.description = QStringLiteral("invoice");
+    rule.keywords = { QStringLiteral("invoice") };
+    rule.targets = { QStringLiteral("fileName") };
+    rule.roots = { SmartDirRoot { QUrl::fromLocalFile(root.path()), true } };
+    rule.revision = 1;
+
+    stub_ext::StubExt stub;
+    stub.set_lamda(ADDR(SmartDirStorage, definition),
+                   [&rule](SmartDirStorage *, const QString &id) -> const SmartDirDefinition * {
+                       return id == rule.id ? &rule : nullptr;
+                   });
+    stub.set_lamda(ADDR(SmartDirOperations, exclusions),
+                   [](SmartDirOperations *, const QString &) -> const QStringList & {
+                       static const QStringList none;
+                       return none;
+                   });
+
+    const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
+    FileManagerWindow *window = FMWindowsIns.createWindow(resultUrl);
+    ASSERT_NE(window, nullptr);
+    const quint64 winId = FMWindowsIns.findWindowId(window);
+    ASSERT_NE(winId, 0u);
+
+    {
+        SmartDirEditorDialog dialog(winId, SmartDirEditorDialog::Mode::Edit, rule.id, nullptr);
+        dialog.show();
+        QApplication::processEvents();
+
+        // The page already shows this rule's results; opening the editor must
+        // not enter the preview URL or register a preview draft.
+        EXPECT_FALSE(dialog.isPreviewActive());
+        EXPECT_TRUE(dialog.isInPlacePreview());
+        EXPECT_FALSE(SmartDirPreviewRegistry::instance()->contains(dialog.previewUrl()));
+
+        // Closing untouched must not navigate away from the formal result.
+        dialog.close();
+        QApplication::processEvents();
+        EXPECT_TRUE(dialog.isFinished());
+        EXPECT_EQ(window->currentUrl(), resultUrl);
+        EXPECT_FALSE(SmartDirPreviewRegistry::instance()->contains(dialog.previewUrl()));
+    }
+
+    {
+        SmartDirEditorDialog dialog(winId, SmartDirEditorDialog::Mode::Edit, rule.id, nullptr);
+        dialog.show();
+        QApplication::processEvents();
+        ASSERT_TRUE(dialog.isInPlacePreview());
+
+        // The first query-affecting change switches to the preview URL.
+        DLineEdit *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+        ASSERT_NE(description, nullptr);
+        description->setText(QStringLiteral("contract"));
+        dialog.parseDescriptionNow();
+        QApplication::processEvents();
+        EXPECT_TRUE(dialog.isPreviewActive());
+        EXPECT_FALSE(dialog.isInPlacePreview());
+        EXPECT_TRUE(SmartDirPreviewRegistry::instance()->contains(dialog.previewUrl()));
+
+        dialog.handleExternalNavigation(QUrl(QStringLiteral("file:///tmp")));
+        QApplication::processEvents();
+        EXPECT_FALSE(SmartDirPreviewRegistry::instance()->contains(dialog.previewUrl()));
+    }
+
+    window->close();
+    QApplication::processEvents(QEventLoop::AllEvents);
+    QApplication::processEvents(QEventLoop::AllEvents);
 }
