@@ -151,6 +151,12 @@ bool FileWatcherWorker::isSubFile(const QUrl &fileUrl)
 
     auto url = fileUrl;
     auto parentUrl = rootptr->url;
+    // Virtual roots (smartdirectory:///<id>, search://, recent://) produce
+    // items from arbitrary locations; their path is not a filesystem prefix
+    // of the child URLs. Only local directory roots use the prefix check.
+    if (parentUrl.scheme() != QLatin1String("file"))
+        return true;
+
     parentUrl.setUserInfo(QString());
     parentUrl.setQuery(QString());
     url.setUserInfo(QString());

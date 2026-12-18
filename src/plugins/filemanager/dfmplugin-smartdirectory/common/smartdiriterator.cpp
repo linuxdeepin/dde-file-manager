@@ -37,6 +37,7 @@ SmartDirIterator::SmartDirIterator(const QUrl &url,
         SmartDirDefinition preview;
         if (SmartDirPreviewRegistry::instance()->definition(url, &preview)) {
             currentDefinition = preview;
+            currentExclusions = SmartDirPreviewRegistry::instance()->exclusions(url);
             definitionValid = true;
         }
     } else {

@@ -11,6 +11,7 @@
 #include <QHash>
 #include <QMutex>
 #include <QString>
+#include <QStringList>
 #include <QUrl>
 
 DPSMARTDIR_BEGIN_NAMESPACE
@@ -23,17 +24,25 @@ class SmartDirPreviewRegistry
 public:
     static SmartDirPreviewRegistry *instance();
 
-    void set(const QUrl &url, const SmartDirDefinition &definition);
+    void set(const QUrl &url, const SmartDirDefinition &definition,
+             const QStringList &exclusions = QStringList());
     void remove(const QUrl &url);
     bool contains(const QUrl &url) const;
     bool definition(const QUrl &url, SmartDirDefinition *out = nullptr) const;
+    QStringList exclusions(const QUrl &url) const;
     QString name(const QUrl &url) const;
 
 private:
+    struct Entry
+    {
+        SmartDirDefinition definition;
+        QStringList exclusions;
+    };
+
     SmartDirPreviewRegistry() = default;
 
     mutable QMutex mutex;
-    QHash<QString, SmartDirDefinition> definitions;
+    QHash<QString, Entry> entries;
 };
 
 DPSMARTDIR_END_NAMESPACE

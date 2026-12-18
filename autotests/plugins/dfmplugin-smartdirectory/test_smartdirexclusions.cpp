@@ -4,11 +4,29 @@
 
 #include "test_utils.h"
 
+#include "common/smartdirhelper.h"
+#include "common/smartdirwatcher.h"
+#include "menus/smartdirmenuscene.h"
+#include "storage/smartdiroperations.h"
+
+#include <dfm-base/dfm_menu_defines.h>
+#include <dfm-base/utils/dialogmanager.h>
+
+#include <dfm-framework/dpf.h>
+
+#include <QAction>
+#include <memory>
 #include <QDir>
+#include <QFile>
+#include <QMenu>
+#include <QScopedPointer>
+#include <QVariantMap>
 
 #include <gtest/gtest.h>
+#include "stubext.h"
 
 DPSMARTDIR_USE_NAMESPACE
+DFMBASE_USE_NAMESPACE
 using namespace smartdir_test;
 
 namespace {
@@ -23,7 +41,326 @@ QString exclusionFile(const TestEnv &env, const QString &id)
     return env.exclusionsPath() + QLatin1Char('/') + id + QStringLiteral(".json");
 }
 
+constexpr char kRemoveActionId[] = "smartdir-remove-from-here";
+
+QAction *findRemoveAction(QMenu &menu)
+{
+    for (QAction *action : menu.actions()) {
+        if (action->property(ActionPropertyKey::kActionID).toString()
+            == QLatin1String(kRemoveActionId))
+            return action;
+    }
+    return nullptr;
+}
+
 }   // namespace
+
+namespace smartdir_exclusion_menu_test {
+
+class FakeWorkspaceSlots final : public QObject
+{
+    Q_OBJECT
+
+public:
+    struct HintCall
+    {
+        quint64 winId;
+        QVariantMap content;
+    };
+
+    static FakeWorkspaceSlots *instance()
+    {
+        static FakeWorkspaceSlots ins;
+        return &ins;
+    }
+
+    void install()
+    {
+        static const bool installed = [this]() {
+            dpfSlotChannel->connect(QStringLiteral("dfmplugin_workspace"),
+                                    QStringLiteral("slot_RefreshDir"),
+                                    this, &FakeWorkspaceSlots::handleRefreshDir);
+            dpfSlotChannel->connect(QStringLiteral("dfmplugin_workspace"),
+                                    QStringLiteral("slot_ShowViewHint"),
+                                    this, &FakeWorkspaceSlots::handleShowViewHint);
+            return true;
+        }();
+        Q_UNUSED(installed)
+    }
+
+    void reset()
+    {
+        refreshCalls.clear();
+        hintCalls.clear();
+    }
+
+    QList<QList<QUrl>> refreshCalls;
+    QList<HintCall> hintCalls;
+
+public slots:
+    void handleRefreshDir(const QList<QUrl> &urls)
+    {
+        refreshCalls.append(urls);
+    }
+
+    QObject *handleShowViewHint(const quint64 winId, const QVariantMap &content)
+    {
+        hintCalls.append({ winId, content });
+        return nullptr;
+    }
+};
+
+class SlotRegistrar final : public ::testing::Environment
+{
+public:
+    void SetUp() override
+    {
+        static const bool registered = []() {
+            dpfEvent->registerEventType(DPF_NAMESPACE::EventStratege::kSlot,
+                                        QStringLiteral("dfmplugin_workspace"),
+                                        QStringLiteral("slot_RefreshDir"));
+            dpfEvent->registerEventType(DPF_NAMESPACE::EventStratege::kSlot,
+                                        QStringLiteral("dfmplugin_workspace"),
+                                        QStringLiteral("slot_ShowViewHint"));
+            return true;
+        }();
+        Q_UNUSED(registered)
+    }
+};
+
+const auto exclusionMenuEnvRegistered = []() {
+    ::testing::AddGlobalTestEnvironment(new SlotRegistrar);
+    return true;
+}();
+
+}   // namespace smartdir_exclusion_menu_test
+
+class SmartDirExclusionMenuTest : public ::testing::Test
+{
+protected:
+    using FakeSlots = smartdir_exclusion_menu_test::FakeWorkspaceSlots;
+
+    void SetUp() override
+    {
+        stub.clear();
+        FakeSlots::instance()->install();
+        FakeSlots::instance()->reset();
+
+        rule = makeDefinition(QStringLiteral("sd-exclude"), tempDir.path(),
+                              QStringLiteral("Exclusion rule"));
+        rule.kind = SmartDirKind::User;
+        fileA = tempDir.path() + QStringLiteral("/a.pdf");
+        fileB = tempDir.path() + QStringLiteral("/b.pdf");
+        ASSERT_TRUE(writeRaw(fileA, "a"));
+        ASSERT_TRUE(writeRaw(fileB, "b"));
+
+        definitionAvailable = true;
+        addResult = SmartDirError::NoError;
+        exclusionCalls.clear();
+        errorDialogs.clear();
+
+        stub.set_lamda(ADDR(SmartDirOperations, definition),
+                       [this](SmartDirOperations *, const QString &id) -> const SmartDirDefinition * {
+                           return (definitionAvailable && id == rule.id) ? &rule : nullptr;
+                       });
+        stub.set_lamda(ADDR(SmartDirOperations, addExclusion),
+                       [this](SmartDirOperations *, const QString &id, const QString &path,
+                              QString *detail) -> SmartDirError {
+                           exclusionCalls.append({ id, path });
+                           if (addResult != SmartDirError::NoError && detail)
+                               *detail = QStringLiteral("stub detail");
+                           return addResult;
+                       });
+        stub.set_lamda(ADDR(DialogManager, showErrorDialog),
+                       [this](DialogManager *, const QString &title, const QString &message) {
+                           errorDialogs.append({ title, message });
+                       });
+    }
+
+    void TearDown() override
+    {
+        stub.clear();
+        FakeSlots::instance()->reset();
+    }
+
+    std::unique_ptr<SmartDirMenuScene> makeScene(const QUrl &currentDir,
+                                                 bool emptyArea,
+                                                 const QList<QUrl> &selected,
+                                                 quint64 winId = 4242)
+    {
+        SmartDirMenuCreator creator;
+        std::unique_ptr<SmartDirMenuScene> scene(
+                dynamic_cast<SmartDirMenuScene *>(creator.create()));
+        EXPECT_NE(scene.get(), nullptr);
+        QVariantHash params;
+        params.insert(MenuParamKey::kCurrentDir, currentDir);
+        params.insert(MenuParamKey::kIsEmptyArea, emptyArea);
+        params.insert(MenuParamKey::kSelectFiles, QVariant::fromValue(selected));
+        params.insert(MenuParamKey::kWindowId, QVariant::fromValue<qulonglong>(winId));
+        EXPECT_TRUE(scene->initialize(params));
+        return scene;
+    }
+
+    QTemporaryDir tempDir;
+    SmartDirDefinition rule;
+    QString fileA;
+    QString fileB;
+    bool definitionAvailable { true };
+    SmartDirError addResult { SmartDirError::NoError };
+    QList<QPair<QString, QString>> exclusionCalls;
+    QList<QPair<QString, QString>> errorDialogs;
+    stub_ext::StubExt stub;
+};
+
+TEST_F(SmartDirExclusionMenuTest, AddsActionForFormalUserResultAndRemovesFirstSelected)
+{
+    const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
+    auto scene =
+            makeScene(resultUrl, false, { QUrl::fromLocalFile(fileA), QUrl::fromLocalFile(fileB) });
+
+    QMenu menu;
+    ASSERT_TRUE(scene->create(&menu));
+    scene->updateState(&menu);
+
+    QAction *action = findRemoveAction(menu);
+    ASSERT_NE(action, nullptr);
+    EXPECT_TRUE(action->isVisible());
+    EXPECT_TRUE(action->isEnabled());
+    EXPECT_EQ(scene->scene(action), scene.get());
+
+    EXPECT_TRUE(scene->triggered(action));
+    ASSERT_EQ(exclusionCalls.size(), 1);
+    EXPECT_EQ(exclusionCalls.first().first, rule.id);
+    // Multi-selection excludes only the first selected item.
+    EXPECT_EQ(exclusionCalls.first().second, fileA);
+    ASSERT_EQ(FakeSlots::instance()->refreshCalls.size(), 1);
+    EXPECT_EQ(FakeSlots::instance()->refreshCalls.first(), QList<QUrl> { resultUrl });
+    EXPECT_TRUE(FakeSlots::instance()->hintCalls.isEmpty());
+    EXPECT_TRUE(errorDialogs.isEmpty());
+}
+
+TEST_F(SmartDirExclusionMenuTest, HiddenWhenNotUserFormalFileContext)
+{
+    const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
+    auto expectNoAction = [this](const QUrl &url, bool emptyArea, const QList<QUrl> &selected) {
+        auto scene = makeScene(url, emptyArea, selected);
+        QMenu menu;
+        EXPECT_TRUE(scene->create(&menu));
+        scene->updateState(&menu);
+        EXPECT_EQ(findRemoveAction(menu), nullptr);
+    };
+
+    expectNoAction(SmartDirHelper::previewUrl(QStringLiteral("preview-exclude")), false,
+                   { QUrl::fromLocalFile(fileA) });
+    expectNoAction(resultUrl, true, { QUrl::fromLocalFile(fileA) });
+    expectNoAction(resultUrl, false, {});
+    expectNoAction(resultUrl, false, { QUrl(QStringLiteral("trash:///a.pdf")) });
+    expectNoAction(resultUrl, false, { QUrl::fromLocalFile(tempDir.path()) });
+
+    rule.kind = SmartDirKind::Preset;
+    expectNoAction(resultUrl, false, { QUrl::fromLocalFile(fileA) });
+    rule.kind = SmartDirKind::User;
+
+    definitionAvailable = false;
+    expectNoAction(resultUrl, false, { QUrl::fromLocalFile(fileA) });
+}
+
+TEST_F(SmartDirExclusionMenuTest, LimitShowsInAppHintWithoutRefreshing)
+{
+    addResult = SmartDirError::LimitReached;
+    const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
+    auto scene =
+            makeScene(resultUrl, false, { QUrl::fromLocalFile(fileA) }, 7777);
+
+    QMenu menu;
+    ASSERT_TRUE(scene->create(&menu));
+    scene->updateState(&menu);
+    QAction *action = findRemoveAction(menu);
+    ASSERT_NE(action, nullptr);
+
+    EXPECT_TRUE(scene->triggered(action));
+    ASSERT_EQ(exclusionCalls.size(), 1);
+    EXPECT_TRUE(FakeSlots::instance()->refreshCalls.isEmpty());
+    ASSERT_EQ(FakeSlots::instance()->hintCalls.size(), 1);
+    EXPECT_EQ(FakeSlots::instance()->hintCalls.first().winId, 7777);
+    EXPECT_EQ(FakeSlots::instance()->hintCalls.first().content.value(QStringLiteral("text")).toString(),
+              QStringLiteral("Unable to remove. The removal limit for this directory has been reached."));
+    EXPECT_TRUE(errorDialogs.isEmpty());
+}
+
+TEST_F(SmartDirExclusionMenuTest, NotifiesMatchingWatcherInsteadOfFullRefresh)
+{
+    const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
+    SmartDirWatcher watcher(resultUrl);
+    QList<QUrl> removed;
+    QObject::connect(&watcher, &AbstractFileWatcher::fileDeleted, &watcher,
+                     [&removed](const QUrl &url) { removed.append(url); });
+
+    auto scene = makeScene(resultUrl, false,
+                           { QUrl::fromLocalFile(fileA), QUrl::fromLocalFile(fileB) });
+    QMenu menu;
+    ASSERT_TRUE(scene->create(&menu));
+    scene->updateState(&menu);
+    QAction *action = findRemoveAction(menu);
+    ASSERT_NE(action, nullptr);
+
+    EXPECT_TRUE(scene->triggered(action));
+    ASSERT_EQ(exclusionCalls.size(), 1);
+    EXPECT_EQ(removed, QList<QUrl> { QUrl::fromLocalFile(fileA) });
+    EXPECT_TRUE(FakeSlots::instance()->refreshCalls.isEmpty());
+}
+
+TEST(SmartDirWatcherTest, NotifyFileDeletedTargetsMatchingRootsOnly)
+{
+    const QUrl root = SmartDirHelper::resultUrl(QStringLiteral("sd-watch-root"));
+    const QUrl otherRoot = SmartDirHelper::resultUrl(QStringLiteral("sd-watch-other"));
+    const QUrl fileUrl = QUrl::fromLocalFile(QStringLiteral("/tmp/watch.pdf"));
+
+    QList<QUrl> first;
+    QList<QUrl> second;
+    QList<QUrl> other;
+    {
+        SmartDirWatcher firstWatcher(root);
+        SmartDirWatcher secondWatcher(root);
+        SmartDirWatcher otherWatcher(otherRoot);
+        QObject::connect(&firstWatcher, &AbstractFileWatcher::fileDeleted, &firstWatcher,
+                         [&first](const QUrl &url) { first.append(url); });
+        QObject::connect(&secondWatcher, &AbstractFileWatcher::fileDeleted, &secondWatcher,
+                         [&second](const QUrl &url) { second.append(url); });
+        QObject::connect(&otherWatcher, &AbstractFileWatcher::fileDeleted, &otherWatcher,
+                         [&other](const QUrl &url) { other.append(url); });
+
+        EXPECT_EQ(SmartDirWatcher::notifyFileDeleted(root, fileUrl), 2);
+        EXPECT_EQ(first, QList<QUrl> { fileUrl });
+        EXPECT_EQ(second, QList<QUrl> { fileUrl });
+        EXPECT_TRUE(other.isEmpty());
+
+        EXPECT_EQ(SmartDirWatcher::notifyFileDeleted(otherRoot, fileUrl), 1);
+        EXPECT_EQ(other, QList<QUrl> { fileUrl });
+    }
+    EXPECT_EQ(SmartDirWatcher::notifyFileDeleted(root, fileUrl), 0);
+}
+
+TEST_F(SmartDirExclusionMenuTest, FailureReportsErrorWithoutRefreshing)
+{
+    addResult = SmartDirError::IoError;
+    const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
+    auto scene =
+            makeScene(resultUrl, false, { QUrl::fromLocalFile(fileA) });
+
+    QMenu menu;
+    ASSERT_TRUE(scene->create(&menu));
+    scene->updateState(&menu);
+    QAction *action = findRemoveAction(menu);
+    ASSERT_NE(action, nullptr);
+
+    EXPECT_TRUE(scene->triggered(action));
+    ASSERT_EQ(exclusionCalls.size(), 1);
+    EXPECT_TRUE(FakeSlots::instance()->refreshCalls.isEmpty());
+    EXPECT_TRUE(FakeSlots::instance()->hintCalls.isEmpty());
+    ASSERT_EQ(errorDialogs.size(), 1);
+    EXPECT_EQ(errorDialogs.first().second, QStringLiteral("stub detail"));
+}
 
 TEST(SmartDirExclusionsTest, AddRemovePersist)
 {
@@ -137,3 +474,5 @@ TEST(SmartDirExclusionsTest, DeleteRuleCleansExclusion)
     reloaded.reload();
     EXPECT_FALSE(reloaded.containsDefinition(QStringLiteral("sd-one")));
 }
+
+#include "test_smartdirexclusions.moc"
