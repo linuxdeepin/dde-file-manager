@@ -25,6 +25,11 @@ int main(int argc, char *argv[])
     app.setApplicationName("dde-usb-repair-dialog");
     app.setQuitOnLastWindowClosed(true);
 
+    const QString appName = app.applicationName();
+    app.setApplicationName(QStringLiteral("dde-file-manager"));
+    app.loadTranslator();
+    app.setApplicationName(appName);
+
     QCommandLineParser parser;
     parser.setApplicationDescription("USB Repair Dialog");
     parser.addHelpOption();
