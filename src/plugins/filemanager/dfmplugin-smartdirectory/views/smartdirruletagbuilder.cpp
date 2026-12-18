@@ -22,7 +22,15 @@ QString tr(const char *text)
 
 QString fieldText(SmartDirTimeField field)
 {
-    return field == SmartDirTimeField::Created ? tr("created") : tr("modified");
+    switch (field) {
+    case SmartDirTimeField::Created:
+        return tr("created");
+    case SmartDirTimeField::Modified:
+        return tr("modified");
+    case SmartDirTimeField::Accessed:
+        return tr("accessed");
+    }
+    return tr("modified");
 }
 
 QString calendarText(SmartDirCalendar calendar)
@@ -94,9 +102,17 @@ QStringList timeDetails(const SmartDirTimeCondition &condition, const QDateTime 
                                ? tr("Fixed range")
                                : tr("Recalculated on refresh"));
     }
-    details.append(condition.field == SmartDirTimeField::Created
-                           ? tr("Creation time")
-                           : tr("Modification time"));
+    switch (condition.field) {
+    case SmartDirTimeField::Created:
+        details.append(tr("Creation time"));
+        break;
+    case SmartDirTimeField::Modified:
+        details.append(tr("Modification time"));
+        break;
+    case SmartDirTimeField::Accessed:
+        details.append(tr("Access time"));
+        break;
+    }
     return details;
 }
 

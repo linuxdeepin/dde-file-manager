@@ -27,7 +27,6 @@ struct SmartDirQueryContext
     QString homePath;
     QString typeRulesPath;   // empty -> default path resolution
     bool useDefaultBlacklist { true };
-    int maxResults { -1 };
 
     static SmartDirQueryContext current();
 };

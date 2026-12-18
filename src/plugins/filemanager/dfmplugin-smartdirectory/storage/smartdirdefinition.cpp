@@ -171,7 +171,15 @@ bool kindFromString(const QString &text, SmartDirKind *out)
 
 QString timeFieldToString(SmartDirTimeField field)
 {
-    return field == SmartDirTimeField::Created ? QStringLiteral("created") : QStringLiteral("modified");
+    switch (field) {
+    case SmartDirTimeField::Created:
+        return QStringLiteral("created");
+    case SmartDirTimeField::Modified:
+        return QStringLiteral("modified");
+    case SmartDirTimeField::Accessed:
+        return QStringLiteral("accessed");
+    }
+    return QStringLiteral("modified");
 }
 
 bool timeFieldFromString(const QString &text, SmartDirTimeField *out)
@@ -182,6 +190,10 @@ bool timeFieldFromString(const QString &text, SmartDirTimeField *out)
     }
     if (text == QLatin1String("modified")) {
         *out = SmartDirTimeField::Modified;
+        return true;
+    }
+    if (text == QLatin1String("accessed")) {
+        *out = SmartDirTimeField::Accessed;
         return true;
     }
     return false;
@@ -342,7 +354,15 @@ bool isKnownTarget(const QString &target)
 
 int timeFieldRank(SmartDirTimeField field)
 {
-    return field == SmartDirTimeField::Modified ? 0 : 1;
+    switch (field) {
+    case SmartDirTimeField::Modified:
+        return 0;
+    case SmartDirTimeField::Created:
+        return 1;
+    case SmartDirTimeField::Accessed:
+        return 2;
+    }
+    return 2;
 }
 
 QString normalizedLocalUrl(const QUrl &url)
@@ -833,7 +853,7 @@ SmartDirError SmartDirDefinition::validate(bool forPreset, int maxDescriptionLen
         return fail(SmartDirError::InvalidField, QStringLiteral("size"));
     }
 
-    if (timeConditions.size() > 2)
+    if (timeConditions.size() > 3)
         return fail(SmartDirError::InvalidField, QStringLiteral("timeConditions"));
 
     QSet<int> seenTimeFields;

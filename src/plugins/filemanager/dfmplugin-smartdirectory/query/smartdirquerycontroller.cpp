@@ -109,7 +109,6 @@ SmartDirQueryContext SmartDirQueryContext::current()
     context.index = SmartDirIndexSnapshot::current();
     context.homePath = QDir::homePath();
     context.useDefaultBlacklist = true;
-    context.maxResults = -1;
     return context;
 }
 
@@ -278,7 +277,6 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     QHash<QString, SmartDirSearchHit> hitMap;
     QStringList hitOrder;
     QSet<QString> seenPaths;
-    bool truncated = false;
     int successfulTargets = 0;
     int failedTargets = 0;
     QString firstError;
@@ -320,8 +318,6 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             request.timeConditions = definition.timeConditions;
             request.now = now;
             request.method = group.method;
-            request.timeoutSeconds = context.config.queryTimeoutSeconds;
-            request.maxResults = context.maxResults;
 
             SearchQuery query;
             SearchOptions options;
@@ -344,14 +340,13 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
                 return outcome;
             }
 
-            if (result.error || result.timeout) {
+            if (result.error) {
                 ++failedTargets;
                 firstError = result.errorString;
                 appendUnique(&degradedTargets, targetName(target));
                 continue;
             }
 
-            truncated = truncated || result.truncated;
             ++successfulTargets;
 
             for (const SmartDirSearchHit &hit : result.hits) {
@@ -362,12 +357,6 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
 
         QStringList targetPaths = targetHits.keys();
         targetPaths.sort();
-        // Split queries each bound their own result count; enforce the overall
-        // limit again after merging so maxResults stays a global cap per target.
-        if (context.maxResults > 0 && targetPaths.size() > context.maxResults) {
-            targetPaths = targetPaths.mid(0, context.maxResults);
-            truncated = true;
-        }
         for (const QString &path : targetPaths) {
             if (seenPaths.contains(path))
                 continue;
@@ -408,12 +397,11 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     state.resultCount = filteredHits.size();
     state.degradedTargets = degradedTargets;
     state.degradedRoots = degradedRoots;
-    state.truncated = truncated;
 
     if (successfulTargets == 0) {
         state.status = SmartDirQueryStatus::Failed;
         state.errorString = firstError.isEmpty() ? QStringLiteral("all-targets-failed") : firstError;
-    } else if (truncated || !degradedTargets.isEmpty() || !degradedRoots.isEmpty()
+    } else if (!degradedTargets.isEmpty() || !degradedRoots.isEmpty()
                || failedTargets > 0) {
         state.status = SmartDirQueryStatus::Degraded;
         state.errorString = firstError;

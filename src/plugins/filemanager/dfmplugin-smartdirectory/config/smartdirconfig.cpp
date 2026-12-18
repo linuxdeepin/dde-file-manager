@@ -23,8 +23,6 @@ constexpr qint64 kMinTotalRuleBytes { 1024 };
 constexpr qint64 kMaxTotalRuleBytes { 67108864 };
 constexpr int kMinDescriptionLength { 1 };
 constexpr int kMaxDescriptionLength { 65536 };
-constexpr int kMinQueryTimeoutSeconds { 1 };
-constexpr int kMaxQueryTimeoutSeconds { 300 };
 constexpr int kMinPreviewDebounceMs { 50 };
 constexpr int kMaxPreviewDebounceMs { 5000 };
 
@@ -106,10 +104,6 @@ void SmartDirConfig::load() const
             SmartDirConfigKeys::kMaxDescriptionLength,
             SmartDirConfigValues {}.maxDescriptionLength,
             kMinDescriptionLength, kMaxDescriptionLength);
-    cachedValues.queryTimeoutSeconds = readPositiveInt(
-            SmartDirConfigKeys::kQueryTimeoutSeconds,
-            SmartDirConfigValues {}.queryTimeoutSeconds,
-            kMinQueryTimeoutSeconds, kMaxQueryTimeoutSeconds);
     cachedValues.previewDebounceMs = readPositiveInt(
             SmartDirConfigKeys::kPreviewDebounceMs,
             SmartDirConfigValues {}.previewDebounceMs,

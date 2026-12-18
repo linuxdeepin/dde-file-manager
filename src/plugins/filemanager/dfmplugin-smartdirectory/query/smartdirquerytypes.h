@@ -57,8 +57,6 @@ struct SmartDirSearchResult
 {
     QList<SmartDirSearchHit> hits;
     bool error { false };
-    bool timeout { false };
-    bool truncated { false };
     QString errorString;
 };
 
@@ -70,7 +68,6 @@ struct SmartDirQueryState
     int resultCount { 0 };
     QStringList degradedTargets;
     QStringList degradedRoots;
-    bool truncated { false };
     QString errorString;
 };
 

@@ -63,8 +63,12 @@ TEST(SmartDirConditionRowTest, TimeAndLocationTriggersShowCurrentValue)
     time.semantic = SmartDirTimeSemantic::Calendar;
     time.calendar = SmartDirCalendar::Today;
     SmartDirConditionRow timeRow(SmartDirEditorCondition::makeTime(time));
+    auto *timeField = timeRow.findChild<QComboBox *>(QStringLiteral("smartDirTimeFieldCombo"));
     auto *timeValue = timeRow.findChild<QComboBox *>(QStringLiteral("smartDirTimeValueCombo"));
+    ASSERT_NE(timeField, nullptr);
     ASSERT_NE(timeValue, nullptr);
+    EXPECT_EQ(timeField->count(), 3);
+    EXPECT_GE(timeField->findText(QStringLiteral("Accessed")), 0);
     EXPECT_EQ(timeValue->currentText(), QStringLiteral("Today"));
 
     SmartDirConditionRow locationRow(SmartDirEditorCondition::makeLocation(

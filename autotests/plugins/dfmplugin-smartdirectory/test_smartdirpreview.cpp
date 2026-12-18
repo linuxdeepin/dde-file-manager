@@ -63,7 +63,6 @@ public:
 SmartDirQueryContext previewQueryContext(const QString &root)
 {
     SmartDirQueryContext context;
-    context.config.queryTimeoutSeconds = 5;
     context.homePath = root;
     context.useDefaultBlacklist = false;
     context.index.fileNameIndexReady = true;
