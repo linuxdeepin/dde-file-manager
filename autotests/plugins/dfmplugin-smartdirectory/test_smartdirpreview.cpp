@@ -40,19 +40,23 @@ public:
     {
         requests.append(request);
         SmartDirSearchResult result;
-        if (hitPath.isEmpty())
-            return result;
-        SmartDirSearchHit hit;
-        hit.path = hitPath;
-        hit.size = 1;
-        hit.readable = true;
-        result.hits.append(hit);
+        QStringList paths = hitPaths;
+        if (paths.isEmpty() && !hitPath.isEmpty())
+            paths.append(hitPath);
+        for (const QString &path : paths) {
+            SmartDirSearchHit hit;
+            hit.path = path;
+            hit.size = 1;
+            hit.readable = true;
+            result.hits.append(hit);
+        }
         return result;
     }
 
     void cancel() override {}
 
     QString hitPath;
+    QStringList hitPaths;
     QList<SmartDirSearchRequest> requests;
 };
 
@@ -257,6 +261,42 @@ TEST(SmartDirPreviewTest, IteratorQueriesDraftDefinitionFromRegistry)
     EXPECT_EQ(backend.requests.size(), 1);
 
     SmartDirPreviewRegistry::instance()->remove(url);
+}
+
+TEST(SmartDirPreviewTest, IteratorAppliesPreviewExclusions)
+{
+    QTemporaryDir root;
+    ASSERT_TRUE(root.isValid());
+
+    const QString keepPath = root.path() + QStringLiteral("/keep.pdf");
+    const QString excludedPath = root.path() + QStringLiteral("/excluded.pdf");
+    ASSERT_TRUE(smartdir_test::writeRaw(keepPath, "x"));
+    ASSERT_TRUE(smartdir_test::writeRaw(excludedPath, "x"));
+
+    SmartDirDefinition draft;
+    draft.id = QStringLiteral("preview-iterator-exclusions");
+    draft.name = QStringLiteral("Draft");
+    draft.keywords = { QStringLiteral("pdf") };
+    draft.targets = { QStringLiteral("fileName") };
+    draft.roots = { SmartDirRoot { QUrl::fromLocalFile(root.path()), true } };
+
+    const QUrl url = SmartDirHelper::previewUrl(draft.id);
+    SmartDirPreviewRegistry::instance()->set(url, draft, { excludedPath });
+    EXPECT_EQ(SmartDirPreviewRegistry::instance()->exclusions(url),
+              QStringList { excludedPath });
+
+    PreviewFakeBackend backend;
+    backend.hitPaths = { keepPath, excludedPath };
+    SmartDirQueryContext context = previewQueryContext(root.path());
+    SmartDirIterator iterator(url, {}, QDir::NoFilter, QDirIterator::NoIteratorFlags,
+                              &backend, &context, nullptr);
+
+    const QList<QSharedPointer<SortFileInfo>> hits = iterator.sortFileInfoList();
+    ASSERT_EQ(hits.size(), 1);
+    EXPECT_EQ(hits.first()->fileUrl(), QUrl::fromLocalFile(keepPath));
+
+    SmartDirPreviewRegistry::instance()->remove(url);
+    EXPECT_TRUE(SmartDirPreviewRegistry::instance()->exclusions(url).isEmpty());
 }
 
 TEST(SmartDirPreviewTest, RuleBarHidesPreviewControls)

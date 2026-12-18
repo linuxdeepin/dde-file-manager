@@ -6,10 +6,12 @@
 #define SMARTDIRMENUSCENE_H
 
 #include "dfmplugin_smartdirectory_global.h"
+#include "storage/smartdirdefinition.h"
 
 #include <dfm-base/interfaces/abstractmenuscene.h>
 #include <dfm-base/interfaces/abstractscenecreator.h>
 
+#include <QList>
 #include <QUrl>
 
 DPSMARTDIR_BEGIN_NAMESPACE
@@ -43,15 +45,24 @@ public:
     bool create(QMenu *parent) override;
     void updateState(QMenu *parent) override;
     bool triggered(QAction *action) override;
+    DFMBASE_NAMESPACE::AbstractMenuScene *scene(QAction *action) const override;
 
 private:
-    static bool isAllowedFileAction(const QString &actionId);
-    static bool isAllowedEmptyAction(const QString &actionId);
+    bool canRemoveSelectedFile() const;
+    void handleRemoveSelectedFile();
+    void notifyExclusionLimit();
+    void notifyExclusionFailure(SmartDirError error, const QString &detail);
 
     QUrl currentDir;
+    QUrl removeFileUrl;
+    QList<QUrl> selectFiles;
+    QString ruleId;
+    QString removeFilePath;
+    QAction *removeAction { nullptr };
     quint64 windowId { 0 };
     bool isEmptyArea { false };
     bool previewMode { false };
+    bool canRemove { false };
 };
 
 DPSMARTDIR_END_NAMESPACE

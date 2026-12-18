@@ -5,13 +5,19 @@
 #include "smartdirmenuscene.h"
 
 #include "common/smartdirhelper.h"
+#include "common/smartdirwatcher.h"
+#include "storage/smartdiroperations.h"
 
 #include "plugins/common/dfmplugin-menu/menu_eventinterface_helper.h"
 #include "plugins/common/dfmplugin-menu/menuscene/action_defines.h"
 
 #include <dfm-base/dfm_menu_defines.h>
+#include <dfm-base/utils/dialogmanager.h>
+#include <dfm-framework/dpf.h>
 
 #include <QAction>
+#include <QDir>
+#include <QFileInfo>
 #include <QMenu>
 #include <QStringList>
 
@@ -22,6 +28,10 @@ namespace {
 
 constexpr char kWorkspaceMenuSceneName[] = "WorkspaceMenu";
 constexpr char kDConfigMenuFilterSceneName[] = "DConfigMenuFilter";
+constexpr char kRemoveFromSmartDirActionId[] = "smartdir-remove-from-here";
+constexpr char kWorkspaceEventSpace[] = "dfmplugin_workspace";
+constexpr char kRefreshDirSlot[] = "slot_RefreshDir";
+constexpr char kShowViewHintSlot[] = "slot_ShowViewHint";
 
 QString actionId(const QAction *action)
 {
@@ -138,12 +148,25 @@ bool SmartDirMenuScene::initialize(const QVariantHash &params)
     currentDir = params.value(MenuParamKey::kCurrentDir).toUrl();
     windowId = params.value(MenuParamKey::kWindowId).toULongLong();
     isEmptyArea = params.value(MenuParamKey::kIsEmptyArea).toBool();
+    selectFiles = params.value(MenuParamKey::kSelectFiles).value<QList<QUrl>>();
+    removeAction = nullptr;
+    removeFileUrl = QUrl();
+    removeFilePath.clear();
+    ruleId.clear();
+    previewMode = false;
+    canRemove = false;
     if (!currentDir.isValid())
         return false;
 
     // The preview page has no refresh entry anywhere (guide section 4.4);
     // formal result pages keep it in the rule bar and the empty-area menu.
     previewMode = SmartDirHelper::isPreviewUrl(currentDir);
+    ruleId = SmartDirHelper::ruleId(currentDir);
+    canRemove = canRemoveSelectedFile();
+    if (canRemove) {
+        removeFileUrl = selectFiles.first();
+        removeFilePath = removeFileUrl.toLocalFile();
+    }
 
     QList<AbstractMenuScene *> currentScene;
     if (auto workspaceScene = dfmplugin_menu_util::menuSceneCreateScene(kWorkspaceMenuSceneName))
@@ -156,9 +179,44 @@ bool SmartDirMenuScene::initialize(const QVariantHash &params)
     return AbstractMenuScene::initialize(params);
 }
 
+bool SmartDirMenuScene::canRemoveSelectedFile() const
+{
+    if (isEmptyArea || previewMode || selectFiles.isEmpty())
+        return false;
+    if (currentDir.scheme() != SmartDirHelper::resultScheme() || ruleId.isEmpty())
+        return false;
+
+    const SmartDirDefinition *definition = SmartDirOperations::instance()->definition(ruleId);
+    if (!definition || definition->kind != SmartDirKind::User)
+        return false;
+
+    const QUrl selected = selectFiles.first();
+    if (!selected.isLocalFile())
+        return false;
+    const QString path = selected.toLocalFile();
+    if (path.isEmpty() || !QDir::isAbsolutePath(path))
+        return false;
+    const QFileInfo info(path);
+    return info.exists() && info.isFile();
+}
+
 bool SmartDirMenuScene::create(QMenu *parent)
 {
-    return AbstractMenuScene::create(parent);
+    const bool created = AbstractMenuScene::create(parent);
+    if (parent && canRemove && !removeAction) {
+        removeAction = parent->addAction(tr("Remove from this smart directory"));
+        removeAction->setObjectName(QStringLiteral("smartDirRemoveAction"));
+        removeAction->setProperty(ActionPropertyKey::kActionID,
+                                  QString::fromLatin1(kRemoveFromSmartDirActionId));
+    }
+    return created;
+}
+
+AbstractMenuScene *SmartDirMenuScene::scene(QAction *action) const
+{
+    if (action && action == removeAction)
+        return const_cast<SmartDirMenuScene *>(this);
+    return AbstractMenuScene::scene(action);
 }
 
 void SmartDirMenuScene::updateState(QMenu *parent)
@@ -179,6 +237,11 @@ void SmartDirMenuScene::updateState(QMenu *parent)
             continue;
         }
 
+        if (action == removeAction) {
+            action->setVisible(canRemove && !isEmptyArea && !previewMode);
+            continue;
+        }
+
         const QString sceneName = actionSceneName(this, action);
         if (!scenes.contains(sceneName)) {
             action->setVisible(false);
@@ -196,6 +259,11 @@ void SmartDirMenuScene::updateState(QMenu *parent)
 bool SmartDirMenuScene::triggered(QAction *action)
 {
     if (action) {
+        if (action == removeAction) {
+            handleRemoveSelectedFile();
+            return true;
+        }
+
         const QString id = actionId(action);
         // Write actions are swallowed wherever they come from; the preview
         // page additionally has no refresh path (guide section 4.4).
@@ -203,4 +271,46 @@ bool SmartDirMenuScene::triggered(QAction *action)
             return true;
     }
     return AbstractMenuScene::triggered(action);
+}
+
+void SmartDirMenuScene::handleRemoveSelectedFile()
+{
+    if (ruleId.isEmpty() || removeFilePath.isEmpty())
+        return;
+
+    QString detail;
+    SmartDirError result = SmartDirOperations::instance()->addExclusion(ruleId, removeFilePath, &detail);
+    if (result == SmartDirError::NoError) {
+        // Remove just this row through the standard watcher path, matching
+        // how a normal file view reacts to a deleted file. Only fall back to
+        // a full refresh if no result view holds a watcher for this rule.
+        if (SmartDirWatcher::notifyFileDeleted(currentDir, removeFileUrl) == 0) {
+            const QList<QUrl> urls { currentDir };
+            dpfSlotChannel->push(kWorkspaceEventSpace, kRefreshDirSlot, urls);
+        }
+        return;
+    }
+    if (result == SmartDirError::LimitReached) {
+        notifyExclusionLimit();
+        return;
+    }
+    notifyExclusionFailure(result, detail);
+}
+
+void SmartDirMenuScene::notifyExclusionLimit()
+{
+    if (windowId == 0)
+        return;
+    QVariantMap content;
+    content.insert(QStringLiteral("icon"), QStringLiteral("dialog-information"));
+    content.insert(QStringLiteral("text"),
+                   tr("Unable to remove. The removal limit for this directory has been reached."));
+    dpfSlotChannel->push(kWorkspaceEventSpace, kShowViewHintSlot, windowId, content);
+}
+
+void SmartDirMenuScene::notifyExclusionFailure(SmartDirError error, const QString &detail)
+{
+    DialogManager::instance()->showErrorDialog(
+            tr("Failed to remove from smart directory"),
+            detail.isEmpty() ? SmartDirDefinition::errorString(error) : detail);
 }

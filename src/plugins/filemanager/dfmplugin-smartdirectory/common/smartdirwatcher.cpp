@@ -5,12 +5,29 @@
 #include "smartdirwatcher.h"
 
 #include <dfm-base/interfaces/private/abstractfilewatcher_p.h>
+#include <dfm-base/utils/universalutils.h>
+
+#include <QList>
+#include <QMutex>
+#include <QMutexLocker>
 
 DFMBASE_USE_NAMESPACE
 
 namespace dfmplugin_smartdirectory {
 
 namespace {
+
+QMutex &watcherRegistryMutex()
+{
+    static QMutex mutex;
+    return mutex;
+}
+
+QList<SmartDirWatcher *> &watcherRegistry()
+{
+    static QList<SmartDirWatcher *> instances;
+    return instances;
+}
 
 // P0 placeholder watcher: it only exists so the virtual root has a lifecycle
 // owner. It must NOT report success like a real monitor would, so start/stop
@@ -41,15 +58,35 @@ public:
 SmartDirWatcher::SmartDirWatcher(const QUrl &url, QObject *parent)
     : AbstractFileWatcher(new SmartDirWatcherPrivate(url, this), parent)
 {
+    QMutexLocker locker(&watcherRegistryMutex());
+    watcherRegistry().append(this);
 }
 
 SmartDirWatcher::~SmartDirWatcher()
 {
+    QMutexLocker locker(&watcherRegistryMutex());
+    watcherRegistry().removeAll(this);
+}
+
+int SmartDirWatcher::notifyFileDeleted(const QUrl &rootUrl, const QUrl &fileUrl)
+{
+    QList<SmartDirWatcher *> targets;
+    {
+        QMutexLocker locker(&watcherRegistryMutex());
+        for (SmartDirWatcher *watcher : watcherRegistry()) {
+            if (watcher && UniversalUtils::urlEquals(watcher->url(), rootUrl))
+                targets.append(watcher);
+        }
+    }
+
+    for (SmartDirWatcher *watcher : targets)
+        Q_EMIT watcher->fileDeleted(fileUrl);
+    return targets.size();
 }
 
 void SmartDirWatcher::setEnabledSubfileWatcher(const QUrl &subfileUrl, bool enabled)
 {
-    // P0: no real-time monitoring for smart directories (guide section 4.2)
+    // No real-time monitoring for smart directories (guide section 4.2)
     Q_UNUSED(subfileUrl)
     Q_UNUSED(enabled)
 }

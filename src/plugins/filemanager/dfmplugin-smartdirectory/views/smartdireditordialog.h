@@ -55,6 +55,7 @@ public:
     SmartDirEditorState currentState() const;
     bool isFinished() const { return finished; }
     bool isPreviewActive() const { return previewActive; }
+    QUrl previewUrl() const { return currentPreviewUrl; }
 
     // Commit/parse helpers used by the save flow and tests.
     void commitPendingInputs();

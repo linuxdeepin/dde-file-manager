@@ -5,6 +5,9 @@
 #include "views/smartdireditordialog.h"
 
 #include "common/smartdirreadonlyguard.h"
+#include "query/smartdirpreviewregistry.h"
+#include "storage/smartdiroperations.h"
+#include "storage/smartdirstorage.h"
 #include "views/smartdirconditionrow.h"
 
 #include <DLabel>
@@ -22,8 +25,10 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSet>
+#include <QTemporaryDir>
 
 #include <gtest/gtest.h>
+#include "stubext.h"
 
 DPSMARTDIR_USE_NAMESPACE
 DWIDGET_USE_NAMESPACE
@@ -461,4 +466,44 @@ TEST(SmartDirEditorDialogTest, PreviewEntersAndLeavesReadOnlyGuard)
 
     dialog.handleExternalNavigation(QUrl(QStringLiteral("file:///tmp")));
     EXPECT_FALSE(dialog.isPreviewActive());
+}
+
+TEST(SmartDirEditorDialogTest, EditPreviewRegistersExistingExclusions)
+{
+    QTemporaryDir root;
+    ASSERT_TRUE(root.isValid());
+
+    SmartDirDefinition rule;
+    rule.id = QStringLiteral("sd-edit-preview-exclusions");
+    rule.kind = SmartDirKind::User;
+    rule.name = QStringLiteral("Invoice rule");
+    rule.description = QStringLiteral("invoice pdf");
+    rule.keywords = { QStringLiteral("invoice") };
+    rule.targets = { QStringLiteral("fileName") };
+    rule.roots = { SmartDirRoot { QUrl::fromLocalFile(root.path()), true } };
+    rule.revision = 3;
+
+    const QStringList exclusions { root.path() + QStringLiteral("/excluded.pdf") };
+
+    stub_ext::StubExt stub;
+    stub.set_lamda(ADDR(SmartDirStorage, definition),
+                   [&rule](SmartDirStorage *, const QString &id) -> const SmartDirDefinition * {
+                       return id == rule.id ? &rule : nullptr;
+                   });
+    stub.set_lamda(ADDR(SmartDirOperations, exclusions),
+                   [&exclusions](SmartDirOperations *, const QString &) -> const QStringList & {
+                       return exclusions;
+                   });
+
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Edit, rule.id, nullptr);
+    dialog.show();
+    QApplication::processEvents();
+    ASSERT_TRUE(dialog.isPreviewActive());
+
+    const QUrl url = dialog.previewUrl();
+    EXPECT_TRUE(url.isValid());
+    ASSERT_TRUE(SmartDirPreviewRegistry::instance()->contains(url));
+    EXPECT_EQ(SmartDirPreviewRegistry::instance()->exclusions(url), exclusions);
+
+    SmartDirPreviewRegistry::instance()->remove(url);
 }

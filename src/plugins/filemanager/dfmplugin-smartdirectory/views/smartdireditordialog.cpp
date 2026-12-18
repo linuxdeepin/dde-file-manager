@@ -1213,7 +1213,12 @@ void SmartDirEditorDialog::applyPreviewNow()
     }
     draft.id = previewId;
 
-    SmartDirPreviewRegistry::instance()->set(currentPreviewUrl, draft);
+    // Editing previews keep the rule's existing exclusions, so the preview
+    // matches what saving will produce; create/search drafts start empty.
+    const QStringList previewExclusions = editorMode == Mode::Edit
+            ? SmartDirOperations::instance()->exclusions(editingRuleId)
+            : QStringList();
+    SmartDirPreviewRegistry::instance()->set(currentPreviewUrl, draft, previewExclusions);
 
     const QString signature = SmartDirEditorModel::querySignature(draft);
     if (!previewActive) {
