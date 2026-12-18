@@ -362,6 +362,34 @@ QString SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit unit)
     return QString();
 }
 
+bool SmartDirEditorModel::isAvailableRootPath(const QString &path)
+{
+    const QString cleaned = QDir::cleanPath(path);
+    if (cleaned.isEmpty() || !QDir::isAbsolutePath(cleaned))
+        return false;
+
+    const QFileInfo info(cleaned);
+    if (!info.exists() || !info.isDir())
+        return false;
+
+    const QString trashDir = QDir::cleanPath(
+            QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
+            + QStringLiteral("/Trash"));
+    if (!trashDir.isEmpty()
+        && (cleaned == trashDir
+            || cleaned.startsWith(trashDir + QLatin1Char('/')))) {
+        return false;
+    }
+
+    const QString legacyTrash = QDir::cleanPath(
+            QDir::homePath() + QStringLiteral("/.Trash"));
+    if (cleaned == legacyTrash
+        || cleaned.startsWith(legacyTrash + QLatin1Char('/'))) {
+        return false;
+    }
+    return true;
+}
+
 QString SmartDirEditorModel::pathLabel(const QUrl &url)
 {
     if (!url.isLocalFile())
@@ -667,7 +695,13 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
     for (const QString &path : intent.searchDirectories()) {
         if (path.isEmpty())
             continue;
-        const QUrl url = QUrl::fromLocalFile(path);
+        const QString cleaned = QDir::cleanPath(path);
+        if (!isAvailableRootPath(cleaned)) {
+            appendUnique(&result.notices,
+                         tr("Location is not available: %1").arg(cleaned));
+            continue;
+        }
+        const QUrl url = QUrl::fromLocalFile(cleaned);
         bool exists = false;
         for (const SmartDirRoot &root : roots) {
             if (root.url == url) {

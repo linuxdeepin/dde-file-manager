@@ -190,7 +190,10 @@ TEST(SmartDirConditionRowTest, LayoutUsesDesignWidthsAndStaysWithinContentWidth)
     const auto prepareRow = [](SmartDirConditionRow &row, int width) {
         row.resize(width, row.sizeHint().height());
         row.show();
-        QApplication::processEvents();
+        for (int i = 0; i < 5; ++i) {
+            QCoreApplication::sendPostedEvents();
+            QApplication::processEvents();
+        }
     };
 
     SmartDirConditionRow timeRow(
@@ -505,13 +508,13 @@ TEST(SmartDirConditionRowTest, CalendarPopupKeepsLightPalette)
     QWidget *popup = calendar->parentWidget();
     ASSERT_NE(popup, nullptr);
 
-    EXPECT_EQ(calendar->palette().color(QPalette::Window),
-              edit->palette().color(QPalette::Window));
-    EXPECT_EQ(calendar->palette().color(QPalette::Base),
-              edit->palette().color(QPalette::Base));
-    EXPECT_EQ(popup->palette().color(QPalette::Window),
-              edit->palette().color(QPalette::Window));
-    EXPECT_NE(calendar->palette().color(QPalette::Window), QColor(Qt::black));
+    EXPECT_EQ(calendar->palette().color(QPalette::Active, QPalette::Window),
+              edit->palette().color(QPalette::Active, QPalette::Window));
+    EXPECT_EQ(calendar->palette().color(QPalette::Active, QPalette::Base),
+              edit->palette().color(QPalette::Active, QPalette::Base));
+    EXPECT_EQ(popup->palette().color(QPalette::Active, QPalette::Window),
+              edit->palette().color(QPalette::Active, QPalette::Window));
+    EXPECT_NE(calendar->palette().color(QPalette::Active, QPalette::Window), QColor(Qt::black));
 
     QPalette dark;
     dark.setColor(QPalette::Window, Qt::black);
@@ -521,10 +524,10 @@ TEST(SmartDirConditionRowTest, CalendarPopupKeepsLightPalette)
     calendar->setPalette(dark);
     popup->show();
     QApplication::processEvents();
-    EXPECT_EQ(calendar->palette().color(QPalette::Window),
-              edit->palette().color(QPalette::Window));
-    EXPECT_EQ(popup->palette().color(QPalette::Window),
-              edit->palette().color(QPalette::Window));
+    EXPECT_EQ(calendar->palette().color(QPalette::Active, QPalette::Window),
+              edit->palette().color(QPalette::Active, QPalette::Window));
+    EXPECT_EQ(popup->palette().color(QPalette::Active, QPalette::Window),
+              edit->palette().color(QPalette::Active, QPalette::Window));
     popup->hide();
 }
 

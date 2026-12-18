@@ -34,3 +34,14 @@ TEST(SmartDirFileInfoTest, ResultPageOfAnUnknownRuleDoesNotExist)
     SmartDirFileInfo missing(SmartDirHelper::resultUrl(QStringLiteral("sd-unknown-for-test")));
     EXPECT_FALSE(missing.exists());
 }
+
+TEST(SmartDirFileInfoTest, ResultRootReportsWritableToKeepShortcutsSilent)
+{
+    // Smart directory pages enforce read-only through hooks and menu
+    // filtering. The fileoperations plugin follows the same workspace
+    // shortcut hooks and pops a "no permission" dialog for non-writable
+    // roots before the smart directory hook runs, so the virtual root has
+    // to report itself writable; the write is then blocked silently.
+    SmartDirFileInfo root(SmartDirHelper::resultUrl(QStringLiteral("sd-writable-test")));
+    EXPECT_TRUE(root.isAttributes(FileInfo::FileIsType::kIsWritable));
+}

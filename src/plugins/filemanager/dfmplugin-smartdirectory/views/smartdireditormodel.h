@@ -60,6 +60,7 @@ public:
     static QString calendarLabel(SmartDirCalendar calendar);
     static QString timeUnitLabel(SmartDirTimeUnit unit);
     static QString pathLabel(const QUrl &url);
+    static bool isAvailableRootPath(const QString &path);
 
     static QString autoName(const QString &description,
                             const QList<SmartDirEditorCondition> &conditions);
