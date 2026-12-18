@@ -155,15 +155,23 @@ bool mapUnit(TimeUnit unit, SmartDirTimeUnit *out)
 
 SmartDirTimeField mapTimeField(TimeField field)
 {
-    return field == TimeField::BirthTime ? SmartDirTimeField::Created
-                                         : SmartDirTimeField::Modified;
+    switch (field) {
+    case TimeField::BirthTime:
+        return SmartDirTimeField::Created;
+    case TimeField::AccessTime:
+        return SmartDirTimeField::Accessed;
+    default:
+        return SmartDirTimeField::Modified;
+    }
 }
 
 bool buildMappedTimeCondition(const TimeConstraint &constraint,
+                              bool preferAccessTime,
                               SmartDirEditorCondition *condition)
 {
     SmartDirTimeCondition time;
-    time.field = mapTimeField(constraint.timeField());
+    time.field = preferAccessTime ? SmartDirTimeField::Accessed
+                                  : mapTimeField(constraint.timeField());
 
     switch (constraint.kind()) {
     case TimeConstraintKind::None:
@@ -634,7 +642,7 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
     }
 
     const bool hiddenMatched = intent.hiddenOnly();
-    const bool recentIgnored = intent.recentOnly();
+    const bool recentMatched = intent.recentOnly();
 
     QStringList keywordSources = intent.keywords();
     if (hiddenMatched) {
@@ -649,10 +657,6 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
         }
         result.notices.append(
                 tr("Filtering by hidden attributes is not supported yet; searched as keywords."));
-    }
-    if (recentIgnored) {
-        result.notices.append(
-                tr("Filtering by access time is not supported yet; that condition was ignored."));
     }
 
     QStringList keywords;
@@ -695,8 +699,20 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
     }
 
     SmartDirEditorCondition timeCondition;
-    if (!recentIgnored && intent.timeConstraint().isValid()
-        && buildMappedTimeCondition(intent.timeConstraint(), &timeCondition)) {
+    if (recentMatched) {
+        if (intent.timeConstraint().isValid()
+            && buildMappedTimeCondition(intent.timeConstraint(), true, &timeCondition)) {
+            result.conditions.append(timeCondition);
+        } else {
+            SmartDirTimeCondition recentTime;
+            recentTime.field = SmartDirTimeField::Accessed;
+            recentTime.semantic = SmartDirTimeSemantic::Relative;
+            recentTime.durationValue = 30;
+            recentTime.durationUnit = SmartDirTimeUnit::Day;
+            result.conditions.append(SmartDirEditorCondition::makeTime(recentTime));
+        }
+    } else if (intent.timeConstraint().isValid()
+               && buildMappedTimeCondition(intent.timeConstraint(), false, &timeCondition)) {
         result.conditions.append(timeCondition);
     }
 
@@ -772,7 +788,7 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
         }
     }
 
-    if (result.conditions.isEmpty() && !hiddenMatched && !recentIgnored)
+    if (result.conditions.isEmpty() && !hiddenMatched && !recentMatched)
         result.notices.append(tr("No valid conditions were recognized."));
 
     return result;
