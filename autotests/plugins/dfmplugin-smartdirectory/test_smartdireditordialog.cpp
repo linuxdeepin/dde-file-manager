@@ -401,7 +401,7 @@ TEST(SmartDirEditorDialogTest, ConditionsScrollViewportIsTransparent)
               dialog.palette().color(QPalette::Inactive, QPalette::Base));
 }
 
-TEST(SmartDirEditorDialogTest, UnsupportedIntentShowsNoticeAndKeepsDraft)
+TEST(SmartDirEditorDialogTest, BrowsingIntentMapsToAccessTimeWithoutNotice)
 {
     SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
     dialog.show();
@@ -414,12 +414,19 @@ TEST(SmartDirEditorDialogTest, UnsupportedIntentShowsNoticeAndKeepsDraft)
     dialog.parseDescriptionNow();
 
     const SmartDirEditorState state = dialog.currentState();
-    ASSERT_EQ(state.conditions.size(), 1);
-    EXPECT_EQ(state.conditions.first().dimension, SmartDirEditorDimension::Keyword);
+    ASSERT_EQ(state.conditions.size(), 2);
+    EXPECT_EQ(state.conditions.at(0).dimension, SmartDirEditorDimension::Keyword);
+    EXPECT_EQ(state.conditions.at(1).dimension, SmartDirEditorDimension::Time);
+    EXPECT_EQ(state.conditions.at(1).time.field, SmartDirTimeField::Accessed);
+    EXPECT_EQ(state.conditions.at(1).time.semantic, SmartDirTimeSemantic::Calendar);
+    EXPECT_EQ(state.conditions.at(1).time.calendar, SmartDirCalendar::Yesterday);
+    EXPECT_TRUE(state.notices.isEmpty());
     auto *notices = dialog.findChild<QLabel *>(QStringLiteral("smartDirPreviewNotices"));
     ASSERT_NE(notices, nullptr);
-    EXPECT_FALSE(notices->isHidden());
-    EXPECT_TRUE(notices->text().contains(QStringLiteral("access time"), Qt::CaseInsensitive));
+    EXPECT_TRUE(notices->text().isEmpty());
+    auto *container = dialog.findChild<QWidget *>(QStringLiteral("SmartDirNoticesContainer"));
+    ASSERT_NE(container, nullptr);
+    EXPECT_TRUE(container->isHidden());
 }
 
 TEST(SmartDirEditorDialogTest, ExternalNavigationEndsDraftSilently)

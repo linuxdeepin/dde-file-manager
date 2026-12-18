@@ -395,17 +395,55 @@ TEST(SmartDirIntentMappingTest, HiddenAttributeDegradesToKeyword)
     EXPECT_EQ(mapped.targets, SmartDirEditorModel::defaultTargets());
 }
 
-TEST(SmartDirIntentMappingTest, AccessTimePhraseIsIgnoredWithNotice)
+TEST(SmartDirIntentMappingTest, BrowsingPhraseMapsToAccessTime)
 {
     const SmartDirMappedIntent mapped =
             SmartDirEditorModel::mapDescription(QStringLiteral("昨天打开过的合同"));
 
-    EXPECT_EQ(findMappedCondition(mapped, SmartDirEditorDimension::Time), nullptr);
+    const SmartDirEditorCondition *time =
+            findMappedCondition(mapped, SmartDirEditorDimension::Time);
+    ASSERT_NE(time, nullptr);
+    EXPECT_TRUE(time->timeSelected);
+    EXPECT_EQ(time->time.field, SmartDirTimeField::Accessed);
+    EXPECT_EQ(time->time.semantic, SmartDirTimeSemantic::Calendar);
+    EXPECT_EQ(time->time.calendar, SmartDirCalendar::Yesterday);
     const SmartDirEditorCondition *keyword =
             findMappedCondition(mapped, SmartDirEditorDimension::Keyword);
     ASSERT_NE(keyword, nullptr);
     EXPECT_TRUE(keyword->keywords.contains(QStringLiteral("合同")));
-    EXPECT_TRUE(mappedNoticesContain(mapped, QStringLiteral("access time")));
+    EXPECT_TRUE(mapped.notices.isEmpty());
+}
+
+TEST(SmartDirIntentMappingTest, RecentBrowsingPhraseMapsToAccessTimeWithoutNotice)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("最近看过的文档时"));
+
+    const SmartDirEditorCondition *time =
+            findMappedCondition(mapped, SmartDirEditorDimension::Time);
+    ASSERT_NE(time, nullptr);
+    EXPECT_EQ(time->time.field, SmartDirTimeField::Accessed);
+    EXPECT_EQ(time->time.semantic, SmartDirTimeSemantic::Fixed);
+    const SmartDirEditorCondition *type =
+            findMappedCondition(mapped, SmartDirEditorDimension::FileType);
+    ASSERT_NE(type, nullptr);
+    EXPECT_TRUE(type->fileTypes.contains(QStringLiteral("document")));
+    EXPECT_TRUE(mapped.notices.isEmpty());
+}
+
+TEST(SmartDirIntentMappingTest, BrowsingPhraseWithoutTimeUsesRecentAccessRange)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("看过的合同"));
+
+    const SmartDirEditorCondition *time =
+            findMappedCondition(mapped, SmartDirEditorDimension::Time);
+    ASSERT_NE(time, nullptr);
+    EXPECT_EQ(time->time.field, SmartDirTimeField::Accessed);
+    EXPECT_EQ(time->time.semantic, SmartDirTimeSemantic::Relative);
+    EXPECT_EQ(time->time.durationValue, 30);
+    EXPECT_EQ(time->time.durationUnit, SmartDirTimeUnit::Day);
+    EXPECT_TRUE(mapped.notices.isEmpty());
 }
 
 TEST(SmartDirIntentMappingTest, SizeAndVideoTypeAreMapped)
