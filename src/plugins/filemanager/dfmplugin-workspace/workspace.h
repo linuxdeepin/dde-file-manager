@@ -99,6 +99,9 @@ class Workspace : public dpf::Plugin
     DPF_EVENT_REG_HOOK(hook_ShortCut_MoveToTrash)
     DPF_EVENT_REG_HOOK(hook_ShortCut_EnterPressed)
     DPF_EVENT_REG_HOOK(hook_ShortCut_PreViewFiles)
+    DPF_EVENT_REG_HOOK(hook_ShortCut_UndoFiles)
+    DPF_EVENT_REG_HOOK(hook_ShortCut_RedoFiles)
+    DPF_EVENT_REG_HOOK(hook_ShortCut_TouchFolder)
 
     DPF_EVENT_REG_HOOK(hook_Delegate_PaintListItem)
     DPF_EVENT_REG_HOOK(hook_Delegate_LayoutText)

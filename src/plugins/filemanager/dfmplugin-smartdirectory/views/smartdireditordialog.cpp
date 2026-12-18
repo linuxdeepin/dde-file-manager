@@ -5,6 +5,7 @@
 #include "smartdireditordialog.h"
 
 #include "common/smartdirhelper.h"
+#include "common/smartdirreadonlyguard.h"
 #include "config/smartdirconfig.h"
 #include "query/smartdirpreviewregistry.h"
 #include "query/smartdirquerycoordinator.h"
@@ -76,6 +77,19 @@ void makeWidgetTransparent(QWidget *widget)
     widget->setAutoFillBackground(false);
 }
 
+QPalette explicitPalette(const QPalette &source)
+{
+    QPalette result(source);
+    for (int group = 0; group < QPalette::NColorGroups; ++group) {
+        const QPalette::ColorGroup colorGroup = static_cast<QPalette::ColorGroup>(group);
+        for (int role = 0; role < QPalette::NColorRoles; ++role) {
+            const QPalette::ColorRole colorRole = static_cast<QPalette::ColorRole>(role);
+            result.setColor(colorGroup, colorRole, source.color(colorGroup, colorRole));
+        }
+    }
+    return result;
+}
+
 // The conditions scroller must not paint any surface of its own: the dialog
 // background is provided by DDialog's translucent window chrome.
 class TransparentScrollViewport final : public QWidget
@@ -99,6 +113,8 @@ public:
         transparentViewport->setObjectName(QStringLiteral("SmartDirConditionsViewport"));
         transparentViewport->setAutoFillBackground(false);
         setViewport(transparentViewport);
+        if (QWidget *topLevel = window())
+            topLevel->installEventFilter(this);
         syncViewportPalette();
     }
 
@@ -106,8 +122,38 @@ protected:
     void changeEvent(QEvent *event) override
     {
         QScrollArea::changeEvent(event);
-        if (event->type() == QEvent::PaletteChange)
+        if (event->type() == QEvent::PaletteChange
+            || event->type() == QEvent::StyleChange
+            || event->type() == QEvent::ApplicationPaletteChange
+            || event->type() == QEvent::ThemeChange
+            || event->type() == QEvent::Polish) {
             syncViewportPalette();
+        }
+    }
+
+    void showEvent(QShowEvent *event) override
+    {
+        if (QWidget *topLevel = window())
+            topLevel->installEventFilter(this);
+        QScrollArea::showEvent(event);
+        syncViewportPalette();
+        QTimer::singleShot(0, this, [this]() { syncViewportPalette(); });
+    }
+
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (watched == window()) {
+            const QEvent::Type type = event->type();
+            if (type == QEvent::PaletteChange
+                || type == QEvent::StyleChange
+                || type == QEvent::ApplicationPaletteChange
+                || type == QEvent::ThemeChange
+                || type == QEvent::Polish
+                || type == QEvent::Show) {
+                syncViewportPalette();
+            }
+        }
+        return QScrollArea::eventFilter(watched, event);
     }
 
 private:
@@ -116,14 +162,18 @@ private:
         QWidget *viewportWidget = viewport();
         if (!viewportWidget)
             return;
-        // Keep the viewport palette identical to the scroll area so child
+        // Keep the viewport palette identical to the dialog theme so child
         // widgets (date edits, line edits...) inherit the normal theme colors.
         // The viewport itself stays transparent by skipping background painting
         // (empty paintEvent + autoFillBackground disabled), not by making its
         // palette colors transparent.
-        const QPalette viewportPalette = palette();
-        if (viewportWidget->palette() != viewportPalette)
-            viewportWidget->setPalette(viewportPalette);
+        const QPalette source = window() ? window()->palette() : palette();
+        const QPalette target = explicitPalette(source);
+        const QPalette current = viewportWidget->palette();
+        if (current.color(QPalette::Window) != target.color(QPalette::Window)
+            || current.color(QPalette::Base) != target.color(QPalette::Base)) {
+            viewportWidget->setPalette(target);
+        }
     }
 };
 
@@ -1172,6 +1222,7 @@ void SmartDirEditorDialog::applyPreviewNow()
         lastPreviewSignature = signature;
         lastPreviewState = SmartDirQueryState();
         navigateWindow(currentPreviewUrl);
+        SmartDirReadOnlyGuard::instance()->enterPreview(windowId, currentPreviewUrl);
         updatePreviewStatusLabel();
         return;
     }
@@ -1197,6 +1248,7 @@ void SmartDirEditorDialog::stopPreviewAndRestore()
     lastPreviewSignature.clear();
     lastPreviewState = SmartDirQueryState();
     SmartDirPreviewRegistry::instance()->remove(currentPreviewUrl);
+    SmartDirReadOnlyGuard::instance()->leavePreview(windowId);
 
     if (windowId != 0 && windowCurrentUrl() == currentPreviewUrl)
         navigateWindow(entry.isValid() ? entry : SmartDirHelper::homeRootUrl());
@@ -1256,6 +1308,7 @@ void SmartDirEditorDialog::onPreviewState(const SmartDirQueryState &state)
         return;
     lastPreviewState = state;
     waitingForPreviewState = false;
+    SmartDirReadOnlyGuard::instance()->refreshReadOnly(windowId);
     updatePreviewStatusLabel();
 }
 
@@ -1300,6 +1353,7 @@ void SmartDirEditorDialog::cleanupPreview()
 {
     if (previewActive || SmartDirPreviewRegistry::instance()->contains(currentPreviewUrl))
         SmartDirPreviewRegistry::instance()->remove(currentPreviewUrl);
+    SmartDirReadOnlyGuard::instance()->leavePreview(windowId);
     previewActive = false;
     waitingForPreviewState = false;
 }

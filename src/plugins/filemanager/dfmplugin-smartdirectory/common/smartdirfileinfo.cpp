@@ -55,9 +55,13 @@ bool SmartDirFileInfo::isAttributes(const FileIsType type) const
             return true;
         return FileInfo::isAttributes(type);
     case FileIsType::kIsWritable:
-        // virtual roots never accept writes
+        // Smart directory pages enforce read-only through hooks and menu
+        // filtering and must stay silent about it. The fileoperations plugin
+        // follows the same workspace shortcut hooks and pops a "no
+        // permission" dialog for non-writable roots before our hook runs, so
+        // the virtual root has to report itself writable here.
         if (SmartDirHelper::isSmartDirUrl(url))
-            return false;
+            return true;
         return FileInfo::isAttributes(type);
     case FileIsType::kIsReadable:
         if (SmartDirHelper::isSmartDirUrl(url))

@@ -376,6 +376,13 @@ void ShortcutHelper::pasteFiles()
 void ShortcutHelper::undoFiles()
 {
     fmInfo() << "Undo files operation";
+
+    auto windowId = WorkspaceHelper::instance()->windowId(view);
+    if (dpfHookSequence->run(kCurrentEventSpace, "hook_ShortCut_UndoFiles", windowId, view->rootUrl())) {
+        fmDebug() << "Undo files handled by hook";
+        return;
+    }
+
     FileOperatorHelperIns->undoFiles(view);
 }
 
@@ -426,6 +433,13 @@ void ShortcutHelper::moveToTrash()
 void ShortcutHelper::touchFolder()
 {
     fmInfo() << "Creating new folder";
+
+    auto windowId = WorkspaceHelper::instance()->windowId(view);
+    if (dpfHookSequence->run(kCurrentEventSpace, "hook_ShortCut_TouchFolder", windowId, view->rootUrl())) {
+        fmDebug() << "Create folder handled by hook";
+        return;
+    }
+
     // Todo(yanghao):editingIndex handle
     view->clearSelection();
     FileOperatorHelperIns->touchFolder(view);
@@ -575,6 +589,12 @@ void ShortcutHelper::cdUp()
 
 void ShortcutHelper::redoFiles()
 {
+    auto windowId = WorkspaceHelper::instance()->windowId(view);
+    if (dpfHookSequence->run(kCurrentEventSpace, "hook_ShortCut_RedoFiles", windowId, view->rootUrl())) {
+        fmDebug() << "Redo files handled by hook";
+        return;
+    }
+
     FileOperatorHelperIns->redoFiles(view);
 }
 

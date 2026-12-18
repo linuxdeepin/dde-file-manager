@@ -109,6 +109,19 @@ void setComboItemEnabled(QComboBox *combo, int index, bool enabled)
     }
 }
 
+QPalette explicitCalendarPalette(const QPalette &source)
+{
+    QPalette result(source);
+    for (int group = 0; group < QPalette::NColorGroups; ++group) {
+        const QPalette::ColorGroup colorGroup = static_cast<QPalette::ColorGroup>(group);
+        for (int role = 0; role < QPalette::NColorRoles; ++role) {
+            const QPalette::ColorRole colorRole = static_cast<QPalette::ColorRole>(role);
+            result.setColor(colorGroup, colorRole, source.color(colorGroup, colorRole));
+        }
+    }
+    return result;
+}
+
 void applyCalendarPalette(QDateEdit *edit)
 {
     if (!edit)
@@ -116,7 +129,7 @@ void applyCalendarPalette(QDateEdit *edit)
     QCalendarWidget *calendar = edit->calendarWidget();
     if (!calendar)
         return;
-    const QPalette palette = edit->palette();
+    const QPalette palette = explicitCalendarPalette(edit->palette());
     QWidget *popup = calendar->parentWidget();
     calendar->setPalette(palette);
     calendar->setAutoFillBackground(true);
@@ -142,13 +155,28 @@ public:
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override
     {
-        if (event->type() == QEvent::Show && edit)
+        Q_UNUSED(watched)
+        if (!edit || applying)
+            return QObject::eventFilter(watched, event);
+
+        const QEvent::Type type = event->type();
+        if (type == QEvent::Show || type == QEvent::StyleChange
+            || type == QEvent::PaletteChange || type == QEvent::Polish) {
+            applying = true;
             applyCalendarPalette(edit);
+            applying = false;
+            QPointer<QDateEdit> guard(edit);
+            QTimer::singleShot(0, edit.data(), [guard]() {
+                if (guard)
+                    applyCalendarPalette(guard.data());
+            });
+        }
         return QObject::eventFilter(watched, event);
     }
 
 private:
     QPointer<QDateEdit> edit;
+    bool applying { false };
 };
 
 void prepareCalendarPalette(QDateEdit *edit)
@@ -160,6 +188,7 @@ void prepareCalendarPalette(QDateEdit *edit)
         return;
     applyCalendarPalette(edit);
     auto *filter = new CalendarPaletteFilter(edit, edit);
+    edit->installEventFilter(filter);
     calendar->installEventFilter(filter);
     if (QWidget *popup = calendar->parentWidget())
         popup->installEventFilter(filter);

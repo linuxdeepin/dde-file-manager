@@ -27,6 +27,7 @@ public:
     static QString ruleId(const QUrl &url);
     static QString previewId(const QUrl &url);
     static bool isPreviewUrl(const QUrl &url);
+    static bool isResultUrl(const QUrl &url);
     static QString ruleName(const QUrl &url);
     static bool isHomeUrl(const QUrl &url);
     static bool isResultRootUrl(const QUrl &url);

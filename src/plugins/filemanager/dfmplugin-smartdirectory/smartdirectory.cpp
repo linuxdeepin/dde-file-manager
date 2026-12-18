@@ -6,12 +6,16 @@
 #include "common/smartdirhelper.h"
 #include "common/smartdirfileinfo.h"
 #include "common/smartdiriterator.h"
+#include "common/smartdirreadonlyguard.h"
 #include "common/smartdirwatcher.h"
 #include "config/smartdirconfig.h"
 #include "storage/smartdirstorage.h"
 #include "views/smartdirhomeview.h"
 #include "views/smartdirrulebar.h"
 #include "events/smartdireventreceiver.h"
+#include "menus/smartdirmenuscene.h"
+
+#include "plugins/common/dfmplugin-menu/menu_eventinterface_helper.h"
 
 #include <dfm-base/dfm_event_defines.h>
 #include <dfm-base/dfm_global_defines.h>
@@ -21,6 +25,7 @@
 #include <dfm-base/widgets/filemanagerwindow.h>
 
 #include <QVariantMap>
+#include <Qt>
 
 #include <functional>
 
@@ -36,6 +41,7 @@ using ShowTopWidgetCallback = std::function<bool(QWidget *, const QUrl &)>;
 
 Q_DECLARE_METATYPE(CreateTopWidgetCallback)
 Q_DECLARE_METATYPE(ShowTopWidgetCallback)
+Q_DECLARE_METATYPE(Qt::DropAction *)
 
 namespace dfmplugin_smartdirectory {
 DFM_LOG_REGISTER_CATEGORY(DPSMARTDIR_NAMESPACE)
@@ -70,7 +76,11 @@ bool SmartDirectory::start()
 
     // register the standard FileView for the result scheme (workspace is
     // ready when start() runs)
+    dfmplugin_menu_util::menuSceneRegisterScene(SmartDirMenuCreator::name(),
+                                                new SmartDirMenuCreator());
     dpfSlotChannel->push("dfmplugin_workspace", "slot_RegisterFileView", SmartDirHelper::resultScheme());
+    dpfSlotChannel->push("dfmplugin_workspace", "slot_RegisterMenuScene",
+                         SmartDirHelper::resultScheme(), SmartDirMenuCreator::name());
     dpfSlotChannel->push("dfmplugin_workspace", "slot_Model_RegisterLoadStrategy",
                          SmartDirHelper::resultScheme(), DirectoryLoadStrategy::kPreserve);
 
@@ -107,6 +117,15 @@ void SmartDirectory::onWindowOpened(quint64 winId)
 {
     auto window = FMWindowsIns.findWindowById(winId);
     Q_ASSERT_X(window, "SmartDirectory", "Cannot find window by id");
+
+    // Smart directory file views are read-only; cd() is the one funnel every
+    // navigation passes through (home cards, breadcrumbs, editor preview and
+    // tab switches), so the view read-only flag is applied here. The
+    // kChangeCurrentUrl subscription alone misses direct cd() calls that
+    // never publish the event.
+    connect(window, &FileManagerWindow::currentUrlChanged, this, [winId](const QUrl &url) {
+        SmartDirReadOnlyGuard::instance()->refreshReadOnlyForUrl(winId, url);
+    }, Qt::DirectConnection);
 
     if (window->titleBar())
         regCrumbToTitleBar();
@@ -163,6 +182,32 @@ void SmartDirectory::followEvents()
                             SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleSearchRequest);
     dpfHookSequence->follow("dfmplugin_workspace", "hook_SendChangeCurrentUrl",
                             SmartDirEventReceiver::instance(), &SmartDirEventReceiver::redirectResultRootUrl);
+
+    // Read-only preview and virtual-root write protection (guide section 6).
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_ShortCut_CutFiles",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleShortCutCutFiles);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_ShortCut_DeleteFiles",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleShortCutDeleteFiles);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_ShortCut_MoveToTrash",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleShortCutMoveToTrash);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_ShortCut_PasteFiles",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleShortCutPasteFiles);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_ShortCut_EnterPressed",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleShortCutEnterPressed);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_ShortCut_UndoFiles",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleShortCutUndoFiles);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_ShortCut_RedoFiles",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleShortCutRedoFiles);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_ShortCut_TouchFolder",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleShortCutTouchFolder);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_DragDrop_IsDrop",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleDragDropIsDrop);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_DragDrop_FileDrop",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleDragDropFileDrop);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_DragDrop_CheckDragDropAction",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleDragDropCheckAction);
+    dpfHookSequence->follow("dfmplugin_workspace", "hook_DragDrop_FileCanMove",
+                            SmartDirEventReceiver::instance(), &SmartDirEventReceiver::handleDragDropFileCanMove);
 
     dpfSignalDispatcher->subscribe("dfmplugin_smartdirectory", "signal_NewSmartDirRequested",
                                    SmartDirEventReceiver::instance(),

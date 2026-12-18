@@ -92,6 +92,13 @@ bool SmartDirHelper::isPreviewUrl(const QUrl &url)
             && ruleId(url).startsWith(QLatin1String("preview-"));
 }
 
+bool SmartDirHelper::isResultUrl(const QUrl &url)
+{
+    // Every result page (formal rule or editor preview) is a read-only file
+    // view per the product decision; only the home card wall is not.
+    return url.scheme() == kResultScheme;
+}
+
 QString SmartDirHelper::ruleName(const QUrl &url)
 {
     const QString id = ruleId(url);

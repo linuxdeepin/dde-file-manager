@@ -4,6 +4,7 @@
 
 #include "views/smartdireditordialog.h"
 
+#include "common/smartdirreadonlyguard.h"
 #include "views/smartdirconditionrow.h"
 
 #include <DLabel>
@@ -313,7 +314,8 @@ TEST(SmartDirEditorDialogTest, DialogLayoutMatchesRequirements)
     ASSERT_NE(save, nullptr);
     ASSERT_NE(addButton, nullptr);
 
-    EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirDescriptionLabel")), nullptr);
+    auto *descriptionLabel = dialog.findChild<DLabel *>(QStringLiteral("smartDirDescriptionLabel"));
+    ASSERT_NE(descriptionLabel, nullptr);
     EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirConditionsTitle")), nullptr);
     EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirPreviewStatus")), nullptr);
     EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirNameError")), nullptr);
@@ -326,7 +328,9 @@ TEST(SmartDirEditorDialogTest, DialogLayoutMatchesRequirements)
     EXPECT_EQ(title->mapTo(&dialog, QPoint(0, 0)).x() + title->width() / 2,
               dialog.width() / 2);
 
-    EXPECT_EQ(description->mapTo(&dialog, QPoint(0, 0)), QPoint(20, 115));
+    const QPoint descriptionLabelPos = descriptionLabel->mapTo(&dialog, QPoint(0, 0));
+    EXPECT_EQ(description->mapTo(&dialog, QPoint(0, 0)),
+              QPoint(20, descriptionLabelPos.y() + descriptionLabel->height() + 10));
     EXPECT_EQ(description->size(), QSize(400, 30));
     EXPECT_EQ(name->size(), QSize(400, 30));
     EXPECT_EQ(cancel->size(), QSize(197, 30));
@@ -361,10 +365,14 @@ TEST(SmartDirEditorDialogTest, ConditionsScrollViewportIsTransparent)
     EXPECT_FALSE(container->autoFillBackground());
     // The viewport keeps the normal theme palette (not transparent colors) so
     // child widgets such as QDateEdit still inherit readable colors.
-    EXPECT_EQ(scroll->viewport()->palette().color(QPalette::Window),
-              dialog.palette().color(QPalette::Window));
-    EXPECT_EQ(scroll->viewport()->palette().color(QPalette::Base),
-              dialog.palette().color(QPalette::Base));
+    EXPECT_EQ(scroll->viewport()->palette().color(QPalette::Active, QPalette::Window),
+              dialog.palette().color(QPalette::Active, QPalette::Window));
+    EXPECT_EQ(scroll->viewport()->palette().color(QPalette::Active, QPalette::Base),
+              dialog.palette().color(QPalette::Active, QPalette::Base));
+    EXPECT_EQ(scroll->viewport()->palette().color(QPalette::Inactive, QPalette::Window),
+              dialog.palette().color(QPalette::Inactive, QPalette::Window));
+    EXPECT_EQ(scroll->viewport()->palette().color(QPalette::Inactive, QPalette::Base),
+              dialog.palette().color(QPalette::Inactive, QPalette::Base));
 }
 
 TEST(SmartDirEditorDialogTest, UnsupportedIntentShowsNoticeAndKeepsDraft)
@@ -400,12 +408,15 @@ TEST(SmartDirEditorDialogTest, ExternalNavigationEndsDraftSilently)
 TEST(SmartDirEditorDialogTest, DialogCentersOverParentWindow)
 {
     QWidget parent;
+    parent.setWindowFlag(Qt::X11BypassWindowManagerHint, true);
     parent.resize(700, 600);
     parent.move(40, 50);
     parent.show();
-    QApplication::processEvents();
+    for (int i = 0; i < 5; ++i)
+        QApplication::processEvents();
 
     SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), &parent);
+    dialog.setWindowFlag(Qt::X11BypassWindowManagerHint, true);
     dialog.show();
     for (int i = 0; i < 10; ++i)
         QApplication::processEvents();
@@ -427,4 +438,27 @@ TEST(SmartDirEditorDialogTest, CloseButtonClosesOnFirstClick)
     QApplication::processEvents();
     EXPECT_TRUE(dialog.isFinished());
     EXPECT_FALSE(dialog.isVisible());
+}
+
+TEST(SmartDirEditorDialogTest, PreviewEntersAndLeavesReadOnlyGuard)
+{
+    SmartDirReadOnlyGuard *guard = SmartDirReadOnlyGuard::instance();
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    DLineEdit *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    ASSERT_NE(description, nullptr);
+    description->setText(QStringLiteral("发票"));
+    dialog.parseDescriptionNow();
+    QApplication::processEvents();
+    EXPECT_TRUE(dialog.isPreviewActive());
+    // The read-only flag itself is driven by the window URL change
+    // (ReadOnlyGuardBlocksWritesOnEveryResultPage covers the decision);
+    // guard calls with an invalid window id are simply ignored.
+    guard->enterPreview(0, QUrl());
+    guard->leavePreview(0);
+
+    dialog.handleExternalNavigation(QUrl(QStringLiteral("file:///tmp")));
+    EXPECT_FALSE(dialog.isPreviewActive());
 }

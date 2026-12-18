@@ -449,3 +449,20 @@ TEST(SmartDirEditorModelTest, RemoteNetworkLocationIsRejected)
     EXPECT_FALSE(error.isEmpty());
     EXPECT_FALSE(SmartDirEditorModel::conditionComplete(state.conditions.last()));
 }
+
+TEST(SmartDirEditorModelTest, AvailableRootPathRejectsMissingAndTrash)
+{
+    QTemporaryDir root;
+    ASSERT_TRUE(root.isValid());
+
+    EXPECT_TRUE(SmartDirEditorModel::isAvailableRootPath(root.path()));
+    EXPECT_FALSE(SmartDirEditorModel::isAvailableRootPath(
+            root.path() + QStringLiteral("/missing-subdir")));
+    EXPECT_FALSE(SmartDirEditorModel::isAvailableRootPath(QStringLiteral("relative/path")));
+
+    const QString trashDir = QDir::homePath() + QStringLiteral("/.local/share/Trash");
+    EXPECT_FALSE(SmartDirEditorModel::isAvailableRootPath(trashDir));
+    EXPECT_FALSE(SmartDirEditorModel::isAvailableRootPath(trashDir + QStringLiteral("/files")));
+    EXPECT_FALSE(SmartDirEditorModel::isAvailableRootPath(
+            QDir::homePath() + QStringLiteral("/.Trash")));
+}

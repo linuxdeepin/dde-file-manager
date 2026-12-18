@@ -4,6 +4,7 @@
 
 #include "smartdireventreceiver.h"
 #include "common/smartdirhelper.h"
+#include "common/smartdirreadonlyguard.h"
 #include "storage/smartdirstorage.h"
 #include "views/smartdireditordialog.h"
 #include "views/smartdirhomeview.h"
@@ -156,8 +157,91 @@ void SmartDirEventReceiver::openEditor(quint64 winId, int mode, const QString &r
 
 void SmartDirEventReceiver::handleWindowUrlChanged(quint64 winId, const QUrl &url)
 {
+    // Smart directory file views are read-only (formal results and preview
+    // alike); keep the workspace view flag in step with the current URL so
+    // inline rename and item drop acceptance follow the same rule.
+    SmartDirReadOnlyGuard::instance()->refreshReadOnlyForUrl(winId, url);
+
     const auto it = editorDialogs.constFind(winId);
     if (it == editorDialogs.constEnd() || !it.value())
         return;
     it.value()->handleExternalNavigation(url);
+}
+
+bool SmartDirEventReceiver::handleShortCutCutFiles(quint64 winId, const QList<QUrl> &urls,
+                                                   const QUrl &rootUrl)
+{
+    return SmartDirReadOnlyGuard::instance()->blockCut(winId, urls, rootUrl);
+}
+
+bool SmartDirEventReceiver::handleShortCutDeleteFiles(quint64 winId, const QList<QUrl> &urls,
+                                                      const QUrl &rootUrl)
+{
+    return SmartDirReadOnlyGuard::instance()->blockDelete(winId, urls, rootUrl);
+}
+
+bool SmartDirEventReceiver::handleShortCutMoveToTrash(quint64 winId, const QList<QUrl> &urls,
+                                                      const QUrl &rootUrl)
+{
+    return SmartDirReadOnlyGuard::instance()->blockMoveToTrash(winId, urls, rootUrl);
+}
+
+bool SmartDirEventReceiver::handleShortCutPasteFiles(quint64 winId,
+                                                     const QList<QUrl> &fromUrls,
+                                                     const QUrl &toUrl)
+{
+    return SmartDirReadOnlyGuard::instance()->blockPaste(winId, fromUrls, toUrl);
+}
+
+bool SmartDirEventReceiver::handleShortCutEnterPressed(quint64 winId,
+                                                       const QList<QUrl> &urls)
+{
+    Q_UNUSED(winId)
+    Q_UNUSED(urls)
+    // Opening files is allowed; the read-only view blocks the write paths.
+    return false;
+}
+
+bool SmartDirEventReceiver::handleShortCutUndoFiles(quint64 winId, const QUrl &rootUrl)
+{
+    return SmartDirReadOnlyGuard::instance()->blockUndo(winId, rootUrl);
+}
+
+bool SmartDirEventReceiver::handleShortCutRedoFiles(quint64 winId, const QUrl &rootUrl)
+{
+    return SmartDirReadOnlyGuard::instance()->blockRedo(winId, rootUrl);
+}
+
+bool SmartDirEventReceiver::handleShortCutTouchFolder(quint64 winId, const QUrl &rootUrl)
+{
+    return SmartDirReadOnlyGuard::instance()->blockTouchFolder(winId, rootUrl);
+}
+
+bool SmartDirEventReceiver::handleDragDropIsDrop(const QUrl &url)
+{
+    Q_UNUSED(url)
+    // Files never accept drops themselves; a drop on the preview/root is
+    // redirected to the virtual root and then blocked in handleDragDropFileDrop.
+    return false;
+}
+
+bool SmartDirEventReceiver::handleDragDropFileDrop(const QList<QUrl> &fromUrls,
+                                                   const QUrl &toUrl)
+{
+    return SmartDirReadOnlyGuard::instance()->blockDrop(fromUrls, toUrl);
+}
+
+bool SmartDirEventReceiver::handleDragDropCheckAction(const QList<QUrl> &urls,
+                                                      const QUrl &urlTo,
+                                                      Qt::DropAction *action)
+{
+    return SmartDirReadOnlyGuard::instance()->checkDragDropAction(urls, urlTo, action);
+}
+
+bool SmartDirEventReceiver::handleDragDropFileCanMove(const QUrl &url)
+{
+    Q_UNUSED(url)
+    // Returning false is not a reliable reject (guide section 6.3); the hard
+    // block is handled in handleDragDropCheckAction/CutFiles.
+    return false;
 }
