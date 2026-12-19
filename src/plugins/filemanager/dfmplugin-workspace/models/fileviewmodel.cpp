@@ -63,6 +63,9 @@ FileViewModel::FileViewModel(QAbstractItemView *parent)
             this, &FileViewModel::onSortStrategyChanged, Qt::QueuedConnection);
     connect(&waitTimer, &QTimer::timeout, this, &FileViewModel::onSetCursorWait);
     waitTimer.setInterval(50);
+    updateFlushTimer.setSingleShot(true);
+    updateFlushTimer.setInterval(50);
+    connect(&updateFlushTimer, &QTimer::timeout, this, &FileViewModel::flushUpdatedRows);
 
     fmDebug() << "FileViewModel initialized with key:" << currentKey;
 }
@@ -194,6 +197,7 @@ QModelIndex FileViewModel::setRootUrl(const QUrl &url)
 
     // 标准的创建新模型流程 - kCreateNew策略
     fmDebug() << "Using create new strategy for URL:" << url.toString();
+    dropPendingUpdatedRows();
     beginResetModel();
     closeCursorTimer();
     discardFilterSortObjects();   // 确保清理旧的资源
@@ -1146,7 +1150,40 @@ void FileViewModel::onFileUpdated(int show)
     // - dataChanged() causes the view to both repaint AND recalculate item geometry,
     //   so that sizeHint() is re-evaluated (e.g. when a file tag is added/removed
     //   and the item height needs to change to accommodate the extra label).
-    Q_EMIT dataChanged(index(show, 0, rootIndex()), index(show, 0, rootIndex()));
+    //
+    // Every dataChanged() makes the icon view lay out all items again
+    // (sizeHint() of each one). While a large folder is scrolled, items are updated one
+    // after another (thumbnails, attributes), and a folder with thousands of files kept the
+    // main thread busy for a second per update. Collect the rows for a short time and report
+    // them once, so the view is laid out once per batch.
+    pendingUpdatedRows.insert(show);
+    if (!updateFlushTimer.isActive())
+        updateFlushTimer.start();
+}
+
+void FileViewModel::flushUpdatedRows()
+{
+    if (pendingUpdatedRows.isEmpty())
+        return;
+
+    const int rows = rowCount(rootIndex());
+    int first = -1, last = -1;
+    for (int row : std::as_const(pendingUpdatedRows)) {
+        if (row < 0 || row >= rows)   // the model changed since the update was reported
+            continue;
+        first = first < 0 ? row : qMin(first, row);
+        last = qMax(last, row);
+    }
+    pendingUpdatedRows.clear();
+
+    if (first >= 0)
+        Q_EMIT dataChanged(index(first, 0, rootIndex()), index(last, 0, rootIndex()));
+}
+
+void FileViewModel::dropPendingUpdatedRows()
+{
+    updateFlushTimer.stop();
+    pendingUpdatedRows.clear();
 }
 
 void FileViewModel::onInsert(int firstIndex, int count)
@@ -1325,6 +1362,7 @@ void FileViewModel::onWorkFinish(int visiableCount, int totalCount)
     // 如果是保留策略，在加载完成后清理旧的RootInfo对象
     if (dirLoadStrategy == DirectoryLoadStrategy::kPreserve) {
         if (visiableCount == 0) {
+            dropPendingUpdatedRows();
             beginResetModel();
             endResetModel();
         }
