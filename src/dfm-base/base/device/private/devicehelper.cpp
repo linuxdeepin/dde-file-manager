@@ -491,9 +491,13 @@ void DeviceHelper::readOpticalInfo(QVariantMap &datas)
 bool DeviceHelper::checkNetworkConnection(const QString &id)
 {
     QUrl url(id);
+    // afc://<device serial>:<service port>/ is an iOS device on USB: the "host" is the
+    // serial number and the port is the AFC service number, so a TCP check on them can
+    // never succeed. Handle it like mtp and gphoto2.
     if (!ProtocolUtils::isRemoteFile(url)
         || ProtocolUtils::isMTPFile(url)
-        || ProtocolUtils::isGphotoFile(url))
+        || ProtocolUtils::isGphotoFile(url)
+        || url.scheme() == Global::Scheme::kAfc)
         return true;
 
     QString host, port;
