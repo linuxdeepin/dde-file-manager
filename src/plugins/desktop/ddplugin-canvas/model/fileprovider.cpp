@@ -89,7 +89,7 @@ void FileProvider::refresh(QDir::Filters filters)
 
     fmDebug() << "Creating new traversal thread for:" << rootUrl;
     traversalThread = new TraversalDirThread(rootUrl, QStringList(), filters, QDirIterator::NoIteratorFlags);
-    traversalThread->setQueryAttributes("standard::standard::name");
+    traversalThread->setQueryAttributes("standard::*,access::*");
 
     connect(traversalThread, &TraversalDirThread::updateChildren, this, &FileProvider::reset);
     connect(traversalThread, &TraversalDirThread::finished, this, &FileProvider::traversalFinished);
