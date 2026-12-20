@@ -56,7 +56,8 @@ TEST_F(UT_EmblemEventSequence, DoFetchExtendEmblems_CallsHookSequence)
     QList<QIcon> emblems;
 
     bool hookCalled = false;
-    typedef bool (EventSequenceManager::*RunFunc)(const QString &, const QString &, QUrl, QList<QIcon> *&);
+    // doFetch*Emblems() dispatch through the cached EventType overload.
+    typedef bool (EventSequenceManager::*RunFunc)(EventType, QUrl, QList<QIcon> *&);
     auto runFunc = static_cast<RunFunc>(&EventSequenceManager::run);
     stub.set_lamda(runFunc, [&] {
         __DBG_STUB_INVOKE__
@@ -76,7 +77,8 @@ TEST_F(UT_EmblemEventSequence, DoFetchCustomEmblems_CallsHookSequence)
     QList<QIcon> emblems;
 
     bool hookCalled = false;
-    typedef bool (EventSequenceManager::*RunFunc)(const QString &, const QString &, QUrl, QList<QIcon> *&);
+    // doFetch*Emblems() dispatch through the cached EventType overload.
+    typedef bool (EventSequenceManager::*RunFunc)(EventType, QUrl, QList<QIcon> *&);
     auto runFunc = static_cast<RunFunc>(&EventSequenceManager::run);
     stub.set_lamda(runFunc, [&] {
         __DBG_STUB_INVOKE__
