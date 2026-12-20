@@ -22,6 +22,7 @@
 #include <QObject>
 #include <QDirIterator>
 #include <QReadWriteLock>
+#include <QRegularExpression>
 #include <QMultiMap>
 
 using namespace dfmbase;
@@ -197,6 +198,8 @@ private:
                            const bool isFirstBatch = false);
     void resetFilters(const QDir::Filters filters = QDir::NoFilter);
     void checkNameFilters(const FileItemDataPointer itemData);
+    void rebuildNameFilterRegExps();
+    bool matchesNameFilters(const QString &fileName) const;
     void filterAllFilesOrdered();
     void filterAndSortFiles(const QUrl &dir, const bool fileter = false,
                             const bool reverse = false);
@@ -261,6 +264,9 @@ private:
 private:
     QUrl current;
     QStringList nameFilters {};
+    // Compiled once per nameFilters change; matching used to recompile a
+    // regular expression for every file and every pattern.
+    QList<QRegularExpression> nameFilterRegExps {};
     QDir::Filters filters { QDir::NoFilter };
     QHash<QUrl, QHash<QUrl, SortInfoPointer>> children {};
     mutable QReadWriteLock childrenDataLocker;
