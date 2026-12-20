@@ -54,6 +54,7 @@ FileSortWorker::FileSortWorker(const QUrl &url, const QString &key,
       currentKey(key)
 {
     fmDebug() << "FileSortWorker created for URL:" << url.toString() << "key:" << key;
+    rebuildNameFilterRegExps();
 
     auto dirPath = url.path();
     if (!dirPath.isEmpty() && dirPath != QDir::separator() && url.path().endsWith(QDir::separator()))
@@ -422,6 +423,7 @@ void FileSortWorker::HandleNameFilters(const QStringList &filters)
 {
     fmInfo() << "Handling name filters - count:" << filters.size();
     nameFilters = filters;
+    rebuildNameFilterRegExps();
     QHash<QUrl, FileItemDataPointer>::iterator itr = childrenDataMap.begin();
     int processedCount = 0;
     for (; itr != childrenDataMap.end(); ++itr) {
@@ -525,7 +527,7 @@ void FileSortWorker::handleWatcherRemoveChildren(const QList<SortInfoPointer> &c
         if (sortInfo.isNull())
             continue;
 
-        if (sortInfo->isDir() && visibleTreeChildren.keys().contains(sortInfo->fileUrl())) {
+        if (sortInfo->isDir() && visibleTreeChildren.contains(sortInfo->fileUrl())) {
             fmDebug() << "Removing subdirectory:" << sortInfo->fileUrl().toString();
             removeSubDir(sortInfo->fileUrl());
             continue;
@@ -871,8 +873,8 @@ bool FileSortWorker::handleUpdateFile(const QUrl &url)
     int childIndex = -1;
     {
         QReadLocker lk(&locker);
-        childVisible = visibleChildren.contains(url);
         childIndex = visibleChildren.indexOf(url);
+        childVisible = childIndex >= 0;
     }
 
     if (childVisible) {
@@ -1168,7 +1170,7 @@ void FileSortWorker::handleCloseExpand(const QString &key, const QUrl &parent)
 {
     if (isCanceled || key != currentKey || UniversalUtils::urlEquals(parent, current))
         return;
-    if (!children.keys().contains(parent))
+    if (!children.contains(parent))
         return;
     removeSubDir(parent);
 }
@@ -1273,17 +1275,28 @@ void FileSortWorker::checkNameFilters(const FileItemDataPointer itemData)
     if (!itemData || itemData->data(Global::ItemRoles::kItemFileIsDirRole).toBool() || nameFilters.isEmpty())
         return;
 
-    QRegularExpression re("", QRegularExpression::CaseInsensitiveOption);
-    for (int i = 0; i < nameFilters.size(); ++i) {
-        QString pattern = QRegularExpression::wildcardToRegularExpression(nameFilters.at(i));
-        re.setPattern(pattern);
-        if (re.match(itemData->data(kItemNameRole).toString()).hasMatch()) {
-            itemData->setAvailableState(true);
-            return;
-        }
-    }
+    itemData->setAvailableState(matchesNameFilters(itemData->data(kItemNameRole).toString()));
+}
 
-    itemData->setAvailableState(false);
+void FileSortWorker::rebuildNameFilterRegExps()
+{
+    nameFilterRegExps.clear();
+    nameFilterRegExps.reserve(nameFilters.size());
+    for (const QString &filter : std::as_const(nameFilters)) {
+        QRegularExpression re(QRegularExpression::wildcardToRegularExpression(filter),
+                              QRegularExpression::CaseInsensitiveOption);
+        re.optimize();
+        nameFilterRegExps.append(re);
+    }
+}
+
+bool FileSortWorker::matchesNameFilters(const QString &fileName) const
+{
+    for (const QRegularExpression &re : nameFilterRegExps) {
+        if (re.match(fileName).hasMatch())
+            return true;
+    }
+    return false;
 }
 
 void FileSortWorker::filterAllFilesOrdered()
@@ -1858,21 +1871,8 @@ bool FileSortWorker::checkFilters(const SortInfoPointer &sortInfo, const bool by
         return true;
 
     auto item = childData(sortInfo->fileUrl());
-    if (item && !nameFilters.isEmpty() && !sortInfo->isDir()) {
-        QRegularExpression re("", QRegularExpression::CaseInsensitiveOption);
-        bool hasMatched { false };
-        for (int i = 0; i < nameFilters.size(); ++i) {
-            QString pattern = QRegularExpression::wildcardToRegularExpression(nameFilters.at(i));
-            re.setPattern(pattern);
-            if (re.match(item->data(kItemNameRole).toString()).hasMatch()) {
-                item->setAvailableState(true);
-                hasMatched = true;
-                break;
-            }
-        }
-        if (!hasMatched)
-            item->setAvailableState(false);
-    }
+    if (item && !nameFilters.isEmpty() && !sortInfo->isDir())
+        item->setAvailableState(matchesNameFilters(item->data(kItemNameRole).toString()));
 
     if (filters == QDir::NoFilter)
         return true;
