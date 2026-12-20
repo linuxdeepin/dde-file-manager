@@ -367,12 +367,16 @@ void InfoCache::timeRemoveCache()
     // 取出哪些url的时间超出了u
     qint64 delCount = d->urlTimeSortHash.size() < kCacheFileinfoCount ? 0 : d->urlTimeSortHash.size() - kCacheFileinfoCount;
     QList<QUrl> delList;
-    foreach (const auto time, d->timeToUrlMap.keys()) {
+    // Compute the expiry threshold once: QDateTime::currentDateTime() does a
+    // time zone conversion and was evaluated for every cached entry. Iterate
+    // the map directly instead of copying all keys and looking each one up.
+    const QString expireBefore = QString::number(QDateTime::currentMSecsSinceEpoch() - kCacheRemoveTime);
+    for (auto it = d->timeToUrlMap.cbegin(); it != d->timeToUrlMap.cend(); ++it) {
         if (d->cacheWorkerStoped)
             return;
 
-        if (time < QString::number(QDateTime::currentDateTime().toMSecsSinceEpoch() - kCacheRemoveTime)) {
-            delList.append(d->timeToUrlMap.value(time));
+        if (it.key() < expireBefore) {
+            delList.append(it.value());
             continue;
         }
 
@@ -380,7 +384,7 @@ void InfoCache::timeRemoveCache()
             break;
         }
 
-        delList.append(d->timeToUrlMap.value(time));
+        delList.append(it.value());
     }
     for (auto url : delList) {
         if (d->urlTimeSortHash.contains(url)) {
