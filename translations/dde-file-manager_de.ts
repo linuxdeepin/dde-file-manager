@@ -8773,18 +8773,18 @@ Bitte geben Sie die Dateien darin frei und versuchen Sie den Tresor erneut zu au
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/retrievepasswordview.cpp" line="174"/>
         <source>Failed to generate recovery key. Please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Wiederherstellungsschlüssel konnte nicht erstellt werden. Bitte erneut versuchen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/retrievepasswordview.cpp" line="186"/>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/retrievepasswordview.cpp" line="188"/>
         <source>Upgrade vault</source>
-        <translation type="unfinished"/>
+        <translation>Tresor aktualisieren</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/retrievepasswordview.cpp" line="229"/>
         <source>Unlock vault failed</source>
-        <translation type="unfinished"/>
+        <translation>Entsperren des Tresors fehlgeschlagen</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/retrievepasswordview.cpp" line="155"/>
@@ -8801,12 +8801,12 @@ Bitte geben Sie die Dateien darin frei und versuchen Sie den Tresor erneut zu au
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/retrievepasswordview.cpp" line="244"/>
         <source>Key Unlock</source>
         <comment>button</comment>
-        <translation type="unfinished"/>
+        <translation>Schlüsselentsperren</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/retrievepasswordview.cpp" line="249"/>
         <source>Key Unlocks Safe</source>
-        <translation type="unfinished"/>
+        <translation>Schlüssel sicher entsperren</translation>
     </message>
 </context>
 <context>
@@ -8835,7 +8835,7 @@ Bitte geben Sie die Dateien darin frei und versuchen Sie den Tresor erneut zu au
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/unlockview.cpp" line="59"/>
         <source>Verify Password</source>
         <comment>button</comment>
-        <translation type="unfinished"/>
+        <translation>Passwort bestätigen</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/unlockview.cpp" line="61"/>
@@ -8846,7 +8846,7 @@ Bitte geben Sie die Dateien darin frei und versuchen Sie den Tresor erneut zu au
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/unlockview.cpp" line="67"/>
         <source>Enter vault password</source>
-        <translation type="unfinished"/>
+        <translation>Geben Sie das Tresorpasswort ein</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/unlockview.cpp" line="69"/>
@@ -8886,13 +8886,13 @@ Bitte geben Sie die Dateien darin frei und versuchen Sie den Tresor erneut zu au
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/unlockview.cpp" line="213"/>
         <source>Failed to generate recovery key. Please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Wiederherstellungsschlüssel konnte nicht erstellt werden. Bitte erneut versuchen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/unlockview.cpp" line="225"/>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/unlockview.cpp" line="227"/>
         <source>Upgrade vault</source>
-        <translation type="unfinished"/>
+        <translation>Tresor aktualisieren</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/unlockview.cpp" line="272"/>
@@ -8953,7 +8953,7 @@ Bitte geben Sie die Dateien darin frei und versuchen Sie den Tresor erneut zu au
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/createvaultview/vaultactivefinishedview.cpp" line="199"/>
         <source>Close</source>
-        <translation type="unfinished"/>
+        <translation>Schließen</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/createvaultview/vaultactivefinishedview.cpp" line="82"/>
@@ -8976,7 +8976,7 @@ Bitte geben Sie die Dateien darin frei und versuchen Sie den Tresor erneut zu au
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/createvaultview/vaultactivesavekeyfileview.cpp" line="76"/>
         <source>Recovery key file</source>
-        <translation type="unfinished"/>
+        <translation>Wiederherstellungsschlüssel-Datei</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/createvaultview/vaultactivesavekeyfileview.cpp" line="83"/>
