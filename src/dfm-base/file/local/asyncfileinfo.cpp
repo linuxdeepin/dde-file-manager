@@ -615,11 +615,12 @@ int AsyncFileInfo::cacheAsyncAttributes(const QString &attributes)
             return -1;
     }
 
-    if (d->cacheingAttributes)
+    // Claim the flag atomically: a separate test and set let two pool threads
+    // both start caching the same file's attributes.
+    bool expected = false;
+    if (!d->cacheingAttributes.compare_exchange_strong(expected, true))
         return 0;
 
-    if (!d->cacheingAttributes)
-        d->cacheingAttributes = true;
     auto result = d->cacheAllAttributes(attributes);
     {
         QWriteLocker locker(&extendOtherCacheLock);
