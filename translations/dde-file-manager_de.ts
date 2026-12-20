@@ -1757,14 +1757,14 @@ Benutzer und Passwort eingeben für %1</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/utils/vaulthelper.cpp" line="469"/>
         <source>Upgrade File Vault</source>
-        <translation>Dateitresor verstärken</translation>
+        <translation>Dateitresor aktualisieren</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/utils/vaulthelper.cpp" line="484"/>
         <source>The file vault encryption scheme has been upgraded.
 You need to upgrade this vault to continue using it.</source>
-        <translation>Die Dateitresor-Verschlüsselung wurde verstärkt.
-Sie müssen diesen Tresor daran anpassen, um ihn benutzen zu können.</translation>
+        <translation>Die Dateitresor-Verschlüsselung wurde verbessert.
+Sie müssen diesen Tresor aktualisieren, um ihn weiterhin benutzen zu können.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/utils/vaulthelper.cpp" line="493"/>
@@ -1774,7 +1774,7 @@ Sie müssen diesen Tresor daran anpassen, um ihn benutzen zu können.</translati
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/utils/vaulthelper.cpp" line="494"/>
         <source>Upgrade now</source>
-        <translation>Jetzt anpassen</translation>
+        <translation>Jetzt aktualisieren</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-dfmio-trans.cpp" line="12"/>
@@ -7121,7 +7121,7 @@ Sie müssen diesen Tresor daran anpassen, um ihn benutzen zu können.</translati
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="32"/>
         <source>Waiting for index service upgrade</source>
-        <translation>Warten auf die Verbesserung des Indexierungsdienstes</translation>
+        <translation>Warten auf die Aktualisierung des Indexierungsdienstes</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="33"/>
@@ -7200,7 +7200,7 @@ Sie müssen diesen Tresor daran anpassen, um ihn benutzen zu können.</translati
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="27"/>
         <source>Waiting for index service upgrade</source>
-        <translation>Warten auf die Verbesserung des Indexierungsdienstes</translation>
+        <translation>Warten auf die Aktualisierung des Indexierungsdienstes</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="28"/>
@@ -7277,7 +7277,7 @@ Sie müssen diesen Tresor daran anpassen, um ihn benutzen zu können.</translati
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="27"/>
         <source>Waiting for index service upgrade</source>
-        <translation>Warten auf die Verbesserung des Indexierungsdienstes</translation>
+        <translation>Warten auf die Aktualisierung des Indexierungsdienstes</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="28"/>
@@ -7408,7 +7408,7 @@ Sie müssen diesen Tresor daran anpassen, um ihn benutzen zu können.</translati
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhintcontroller.cpp" line="384"/>
         <source>Waiting for index service upgrade. Some content indexing has been paused.</source>
-        <translation>Warten aud das Indexierungs-Service-Upgrade. Manche Inhaltsindexierung wurde angehalten</translation>
+        <translation>Warten auf das Indexierungs-Service-Upgrade. Manche Inhaltsindexierung wurde angehalten</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhintcontroller.cpp" line="411"/>
@@ -9035,23 +9035,23 @@ Bitte geben Sie die Dateien darin frei und versuchen Sie den Tresor erneut zu au
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/createvaultview/vaultactivesavekeyfileview.cpp" line="288"/>
         <source>Failed to upgrade vault. Please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Tresor konnte nicht aktualisiert werden. Bitte erneut versuchen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/createvaultview/vaultactivesavekeyfileview.cpp" line="297"/>
         <source>Success</source>
-        <translation type="unfinished"/>
+        <translation>Erfolg</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/createvaultview/vaultactivesavekeyfileview.cpp" line="311"/>
         <source>Vault upgraded successfully. Please keep your recovery key safe.</source>
-        <translation type="unfinished"/>
+        <translation>Tresor erfolgreich aktualisiert. Bitte bewahren Sie den Wiederherstellungsschlüssel sicher auf.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/createvaultview/vaultactivesavekeyfileview.cpp" line="318"/>
         <source>Enter Vault</source>
         <comment>button</comment>
-        <translation type="unfinished"/>
+        <translation>Tresor betreten</translation>
     </message>
 </context>
 <context>
