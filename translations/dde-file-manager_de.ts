@@ -2064,12 +2064,12 @@ Sie müssen diesen Tresor aktualisieren, um ihn weiterhin benutzen zu können.</
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="252"/>
         <source>Sidebar tree directory</source>
-        <translation type="unfinished"/>
+        <translation>Seitliches Baum-Verzeichnis</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="254"/>
         <source>Display sidebar disk partitions as a tree structure</source>
-        <translation type="unfinished"/>
+        <translation>Zeige seitliche Disk-Partitionen als Baumstruktur</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="25"/>
@@ -3943,7 +3943,7 @@ Sie müssen diesen Tresor aktualisieren, um ihn weiterhin benutzen zu können.</
     <message>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="406"/>
         <source>Load thumbnails for network, mobile, and optical disc directories</source>
-        <translation type="unfinished"/>
+        <translation>Lade Symbolbildchen für Netzwerk, mobil, und optische Festplatten-Verzeichnisse</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="407"/>
