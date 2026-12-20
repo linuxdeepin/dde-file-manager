@@ -16,6 +16,8 @@
 #include <QDebug>
 #include <QStandardPaths>
 
+#include <atomic>
+
 USING_IO_NAMESPACE
 DFMBASE_USE_NAMESPACE
 DPF_USE_NAMESPACE
@@ -222,20 +224,46 @@ QList<QIcon> EmblemHelper::systemEmblems(const FileInfoPointer &info) const
     if (FileUtils::isDesktopFileInfo(info))
         return {};
 
+    // Theme lookups are expensive and this runs for every painted item (in the
+    // GUI thread, see EmblemManager::paintEmblems()), so build the icons once
+    // per icon theme. They are rebuilt when the theme changes, so a new theme
+    // can provide an emblem that the previous one lacked.
+    static bool iconsBuilt = false;
+    static QString iconsTheme;
+    static QIcon linkIcon, readonlyIcon, unreadableIcon, sharedIcon;
+    const QString theme = QIcon::themeName();
+    if (Q_UNLIKELY(!iconsBuilt || theme != iconsTheme)) {
+        iconsBuilt = true;
+        iconsTheme = theme;
+        linkIcon = QIcon::fromTheme("emblem-symbolic-link", standardEmblem(SystemEmblemType::kLink));
+        readonlyIcon = QIcon::fromTheme("emblem-readonly", standardEmblem(SystemEmblemType::kLock));
+        unreadableIcon = QIcon::fromTheme("emblem-unreadable", standardEmblem(SystemEmblemType::kUnreadable));
+        sharedIcon = QIcon::fromTheme("emblem-shared", standardEmblem(SystemEmblemType::kShare));
+    }
+
     QList<QIcon> emblems;
 
     if (info->isAttributes(OptInfoType::kIsSymLink))
-        emblems << QIcon::fromTheme("emblem-symbolic-link", standardEmblem(SystemEmblemType::kLink));
+        emblems << linkIcon;
 
     if (!info->isAttributes(OptInfoType::kIsWritable))
-        emblems << QIcon::fromTheme("emblem-readonly", standardEmblem(SystemEmblemType::kLock));
+        emblems << readonlyIcon;
 
     if (!info->isAttributes(OptInfoType::kIsReadable))
-        emblems << QIcon::fromTheme("emblem-unreadable", standardEmblem(SystemEmblemType::kUnreadable));
+        emblems << unreadableIcon;
 
-    bool shared = dpfSlotChannel->push("dfmplugin_dirshare", "slot_Share_IsPathShared", info->pathOf(PathInfoType::kAbsoluteFilePath)).toBool();
+    // Resolve the slot id once it exists instead of parsing strings per item.
+    // An invalid id is not cached, in case the lookup runs before registration.
+    static std::atomic<EventType> shareSlotCache { EventTypeScope::kInValid };
+    EventType shareSlotType = shareSlotCache.load(std::memory_order_relaxed);
+    if (Q_UNLIKELY(shareSlotType == EventTypeScope::kInValid)) {
+        shareSlotType = EventConverter::convert(QStringLiteral("dfmplugin_dirshare"), QStringLiteral("slot_Share_IsPathShared"));
+        if (shareSlotType != EventTypeScope::kInValid)
+            shareSlotCache.store(shareSlotType, std::memory_order_relaxed);
+    }
+    bool shared = dpfSlotChannel->push(shareSlotType, info->pathOf(PathInfoType::kAbsoluteFilePath)).toBool();
     if (shared)
-        emblems << QIcon::fromTheme("emblem-shared", standardEmblem(SystemEmblemType::kShare));
+        emblems << sharedIcon;
 
     return emblems;
 }
