@@ -15,7 +15,7 @@ set(CMAKE_AUTOUIC ON)
 
 # Common compiler flags
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -Wall -Wl,--as-needed")
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fstack-protector-all -Werror=return-type")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fstack-protector-strong -Werror=return-type")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wl,-z,relro -Wl,-z,now")
 
 # Common definitions
@@ -39,8 +39,23 @@ endif()
 if (${CMAKE_BUILD_TYPE} STREQUAL "Debug")
     set(BUILD_TESTING ON)
     set(CMAKE_VERBOSE_MAKEFILE ON)
-else()
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Ofast")
+endif()
+# The optimization level comes from the build type (Release: -O3) or from the
+# distribution flags (dpkg-buildflags: -O2). -Ofast is not forced any more: it
+# enables -ffast-math, which breaks NaN/Inf checks and IEEE semantics for
+# little benefit in a GUI application.
+
+# Optional link-time optimization (off by default).
+option(OPT_ENABLE_LTO "Enable link-time optimization (IPO)" OFF)
+if (OPT_ENABLE_LTO)
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT DFM_IPO_SUPPORTED OUTPUT DFM_IPO_ERROR LANGUAGES CXX)
+    if (DFM_IPO_SUPPORTED)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+        message(STATUS "DFM: link-time optimization enabled")
+    else()
+        message(WARNING "DFM: LTO requested but not supported: ${DFM_IPO_ERROR}")
+    endif()
 endif()
 
 # Function to setup project paths (integrated build only)
