@@ -71,8 +71,13 @@ void TraversalDirThread::setQueryAttributes(const QString &fileAttributes)
     if (fileInfoQueryAttributes == fileAttributes)
         return;
     fileInfoQueryAttributes = fileAttributes;
-    if (fileInfoQueryAttributes.isEmpty() && fileInfoQueryAttributes != "*")
-        dirIterator->setProperty("QueryAttributes", fileInfoQueryAttributes);
+    if (!dirIterator)
+        return;
+    // Only restrict the GIO query when a real subset is requested. An empty
+    // string or "*" clears the property, so the iterator goes back to its
+    // default (full) attribute set even after a restricted query was set.
+    const bool restricted = !fileInfoQueryAttributes.isEmpty() && fileInfoQueryAttributes != "*";
+    dirIterator->setProperty("QueryAttributes", restricted ? fileInfoQueryAttributes : QString());
 }
 
 void TraversalDirThread::setEnableSort(bool enable)
