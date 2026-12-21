@@ -94,6 +94,15 @@ QStringList typeExtensionsFor(const QString &type)
     return extensions.isLoaded() ? extensions.extensionsFor(type) : QStringList();
 }
 
+int indexOfExtensionIgnoreCase(const QStringList &extensions, const QString &extension)
+{
+    for (int index = 0; index < extensions.size(); ++index) {
+        if (extensions.at(index).compare(extension, Qt::CaseInsensitive) == 0)
+            return index;
+    }
+    return -1;
+}
+
 void setComboItemEnabled(QComboBox *combo, int index, bool enabled)
 {
     if (!combo || index < 0 || index >= combo->count())
@@ -1186,16 +1195,16 @@ void SmartDirConditionRow::togglePartialExtension(const QString &type, const QSt
         chosen = { extension };
     } else {
         chosen = data.typeExtensionSelections.value(type);
-        const QStringList matches = chosen.filter(extension, Qt::CaseInsensitive);
-        if (!matches.isEmpty())
-            chosen.removeAll(matches.first());
+        const int matchIndex = indexOfExtensionIgnoreCase(chosen, extension);
+        if (matchIndex >= 0)
+            chosen.removeAt(matchIndex);
         else
             chosen.append(extension);
     }
 
     QStringList ordered;
     for (const QString &candidate : allExtensions) {
-        if (chosen.contains(candidate, Qt::CaseInsensitive))
+        if (indexOfExtensionIgnoreCase(chosen, candidate) >= 0)
             ordered.append(candidate);
     }
     if (ordered.isEmpty()) {

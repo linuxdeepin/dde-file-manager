@@ -434,6 +434,82 @@ TEST(SmartDirConditionRowTest, FileTypeSubmenuSupportsSelectAllPartialAndOther)
     QApplication::processEvents();
 }
 
+TEST(SmartDirConditionRowTest, PrefixRelatedExtensionsToggleIndependently)
+{
+    SmartDirConditionRow row(SmartDirEditorCondition::makeFileType());
+    QMenu *menu = openFileTypeMenu(row);
+    ASSERT_NE(menu, nullptr);
+
+    // Extensions beyond the first six live in the "Other" submenu.
+    QAction *presentations = findMenuAction(menu, QStringLiteral("Presentations"));
+    ASSERT_NE(presentations, nullptr);
+    ASSERT_NE(presentations->menu(), nullptr);
+    QAction *other = findMenuAction(presentations->menu(), QStringLiteral("Other"));
+    ASSERT_NE(other, nullptr);
+    ASSERT_NE(other->menu(), nullptr);
+    QAction *ppt = findMenuAction(other->menu(), QStringLiteral("PPT"));
+    QAction *pptx = findMenuAction(other->menu(), QStringLiteral("PPTX"));
+    QAction *pptm = findMenuAction(other->menu(), QStringLiteral("PPTM"));
+    ASSERT_NE(ppt, nullptr);
+    ASSERT_NE(pptx, nullptr);
+    ASSERT_NE(pptm, nullptr);
+
+    pptx->trigger();
+    QApplication::processEvents();
+    EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("presentation")),
+              QStringList { QStringLiteral("pptx") });
+    EXPECT_TRUE(pptx->isChecked());
+
+    // "PPT" is a substring of "PPTX"; it must toggle only itself.
+    ppt->trigger();
+    QApplication::processEvents();
+    EXPECT_FALSE(row.condition().fileTypes.contains(QStringLiteral("presentation")));
+    EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("presentation")),
+              (QStringList { QStringLiteral("ppt"), QStringLiteral("pptx") }));
+    EXPECT_TRUE(ppt->isChecked());
+    EXPECT_TRUE(pptx->isChecked());
+
+    pptm->trigger();
+    QApplication::processEvents();
+    EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("presentation")),
+              (QStringList { QStringLiteral("ppt"), QStringLiteral("pptm"), QStringLiteral("pptx") }));
+    EXPECT_TRUE(ppt->isChecked());
+    EXPECT_TRUE(pptm->isChecked());
+    EXPECT_TRUE(pptx->isChecked());
+
+    ppt->trigger();
+    QApplication::processEvents();
+    EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("presentation")),
+              (QStringList { QStringLiteral("pptm"), QStringLiteral("pptx") }));
+    EXPECT_FALSE(ppt->isChecked());
+    EXPECT_TRUE(pptm->isChecked());
+    EXPECT_TRUE(pptx->isChecked());
+
+    // Prefix collisions also affect extensions in the first-level submenu.
+    QAction *documents = findMenuAction(menu, QStringLiteral("Documents"));
+    ASSERT_NE(documents, nullptr);
+    ASSERT_NE(documents->menu(), nullptr);
+    QAction *doc = findMenuAction(documents->menu(), QStringLiteral("DOC"));
+    QAction *docx = findMenuAction(documents->menu(), QStringLiteral("DOCX"));
+    ASSERT_NE(doc, nullptr);
+    ASSERT_NE(docx, nullptr);
+
+    docx->trigger();
+    QApplication::processEvents();
+    EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("document")),
+              QStringList { QStringLiteral("docx") });
+
+    doc->trigger();
+    QApplication::processEvents();
+    EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("document")),
+              (QStringList { QStringLiteral("doc"), QStringLiteral("docx") }));
+    EXPECT_TRUE(doc->isChecked());
+    EXPECT_TRUE(docx->isChecked());
+
+    menu->close();
+    QApplication::processEvents();
+}
+
 TEST(SmartDirConditionRowTest, SingleExtensionTypeHasNoSubmenu)
 {
     SmartDirConditionRow row(SmartDirEditorCondition::makeFileType());
