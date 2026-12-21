@@ -27,6 +27,7 @@
 #include <QFileDialog>
 #include <QGraphicsOpacityEffect>
 #include <QHBoxLayout>
+#include <QHelpEvent>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -46,6 +47,7 @@
 #include <QStylePainter>
 #include <QTimer>
 #include <QToolButton>
+#include <QToolTip>
 #include <QVBoxLayout>
 
 DPSMARTDIR_USE_NAMESPACE
@@ -55,6 +57,7 @@ namespace {
 
 constexpr int kRoleKind { Qt::UserRole + 1 };
 constexpr int kRoleValue { Qt::UserRole + 2 };
+constexpr int kKindPlaceholder { -1 };
 
 QStringList splitTokens(const QString &text)
 {
@@ -544,6 +547,21 @@ Q_SIGNALS:
     void popupRequested();
 
 protected:
+    bool event(QEvent *event) override
+    {
+        if (event->type() == QEvent::ToolTip) {
+            auto *helpEvent = static_cast<QHelpEvent *>(event);
+            const QString displayText = currentText();
+            if (!isDisplayTextElided(displayText)) {
+                return DComboBox::event(event);
+            }
+            QToolTip::showText(helpEvent->globalPos(),
+                               SmartDirTextUtils::boundedToolTip(displayText), this);
+            return true;
+        }
+        return DComboBox::event(event);
+    }
+
     void mousePressEvent(QMouseEvent *event) override
     {
         if (event->button() == Qt::LeftButton) {
@@ -609,6 +627,21 @@ protected:
             return;
         }
         DComboBox::keyPressEvent(event);
+    }
+
+private:
+    bool isDisplayTextElided(const QString &text) const
+    {
+        if (text.isEmpty())
+            return false;
+        QStyleOptionComboBox option;
+        initStyleOption(&option);
+        option.currentText.clear();
+        const QRect editRect = style()->subControlRect(
+                QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, this);
+        const QRect textRect = editRect.adjusted(10, 0, -4, 0);
+        return textRect.width() <= 0
+                || fontMetrics().horizontalAdvance(text) > textRect.width();
     }
 };
 
@@ -713,6 +746,10 @@ void SmartDirConditionRow::openItemMenu(QComboBox *combo)
     const bool headersForDisabled = (combo == timeValueCombo);
 
     for (int index = 0; index < combo->count(); ++index) {
+        if (headersForDisabled
+            && combo->itemData(index, kRoleKind).toInt() == kKindPlaceholder) {
+            continue;
+        }
         bool enabled = true;
         if (model && model->item(index))
             enabled = model->item(index)->flags() & Qt::ItemIsEnabled;
@@ -1523,8 +1560,9 @@ void SmartDirConditionRow::populateTimeValueCombo()
         return index;
     };
 
+    const int placeholderIndex = addItem(tr("Select time range"), kKindPlaceholder, 0);
     if (!data.timeSelected)
-        selected = addItem(tr("Select time range"), 0, 0);
+        selected = placeholderIndex;
 
     addHeader(tr("Common periods"));
     const QList<SmartDirCalendar> calendars {
@@ -1570,7 +1608,7 @@ void SmartDirConditionRow::populateTimeValueCombo()
     if (selected >= 0)
         timeValueCombo->setCurrentIndex(selected);
     else
-        timeValueCombo->setCurrentIndex(0);
+        timeValueCombo->setCurrentIndex(placeholderIndex);
     updatingUi = false;
 }
 
@@ -1593,7 +1631,7 @@ void SmartDirConditionRow::onTimeValueActivated(int index)
         return;
     const int kind = timeValueCombo->itemData(index, kRoleKind).toInt();
     const int value = timeValueCombo->itemData(index, kRoleValue).toInt();
-    if (kind == 0)
+    if (kind <= 0)
         return;
 
     data.timeSelected = true;

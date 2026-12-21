@@ -6,6 +6,8 @@
 #include "views/smartdirconditionrow.h"
 #include "views/smartdireditormodel.h"
 
+#include "stubext.h"
+
 #include <DLineEdit>
 #include <DStyle>
 #include <QFontMetrics>
@@ -17,6 +19,7 @@
 #include <QDir>
 #include <QFrame>
 #include <QKeyEvent>
+#include <QHelpEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMouseEvent>
@@ -330,6 +333,22 @@ QMenu *openFileTypeMenu(SmartDirConditionRow &row)
     return row.findChild<QMenu *>(QStringLiteral("smartDirFileTypeMenu"));
 }
 
+QMenu *openTimeValueMenu(SmartDirConditionRow &row)
+{
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    QApplication::processEvents();
+    auto *combo = row.findChild<QComboBox *>(QStringLiteral("smartDirTimeValueCombo"));
+    if (!combo)
+        return nullptr;
+    const QPoint local(10, 10);
+    QMouseEvent release(QEvent::MouseButtonRelease, local, combo->mapToGlobal(local),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(combo, &release);
+    QApplication::processEvents();
+    return row.findChild<QMenu *>(QStringLiteral("smartDirTimeValueComboMenu"));
+}
+
 }   // namespace
 
 TEST(SmartDirConditionRowTest, CustomExtensionsHiddenByDefaultAndToggledFromMenu)
@@ -508,6 +527,72 @@ TEST(SmartDirConditionRowTest, PrefixRelatedExtensionsToggleIndependently)
 
     menu->close();
     QApplication::processEvents();
+}
+
+TEST(SmartDirConditionRowTest, EmptyTimeComboUsesDisplayOnlyItemWithoutMenuOption)
+{
+    SmartDirConditionRow row(
+            SmartDirEditorCondition::makeEmptyTime(SmartDirTimeField::Modified));
+    auto *timeValue = row.findChild<QComboBox *>(QStringLiteral("smartDirTimeValueCombo"));
+    ASSERT_NE(timeValue, nullptr);
+    EXPECT_EQ(timeValue->currentIndex(), 0);
+    EXPECT_EQ(timeValue->currentText(), QStringLiteral("Select time range"));
+    EXPECT_TRUE(timeValue->placeholderText().isEmpty());
+    EXPECT_FALSE(row.condition().timeSelected);
+
+    QMenu *menu = openTimeValueMenu(row);
+    ASSERT_NE(menu, nullptr);
+    EXPECT_EQ(findMenuAction(menu, QStringLiteral("Select time range")), nullptr);
+    for (QAction *action : menu->actions()) {
+        if (action->isCheckable()) {
+            EXPECT_FALSE(action->isChecked());
+        }
+    }
+
+    QAction *today = findMenuAction(menu, QStringLiteral("Today"));
+    ASSERT_NE(today, nullptr);
+    today->trigger();
+    QApplication::processEvents();
+    EXPECT_TRUE(row.condition().timeSelected);
+    EXPECT_EQ(row.condition().time.semantic, SmartDirTimeSemantic::Calendar);
+    EXPECT_EQ(row.condition().time.calendar, SmartDirCalendar::Today);
+    EXPECT_GE(timeValue->currentIndex(), 0);
+    EXPECT_EQ(timeValue->currentText(), QStringLiteral("Today"));
+
+    menu->close();
+    QApplication::processEvents();
+}
+
+TEST(SmartDirConditionRowTest, ElidedComboTextShowsFullTooltipOnHover)
+{
+    stub_ext::StubExt stub;
+    QString tooltipText;
+    stub.set_lamda(static_cast<void (*)(const QPoint &, const QString &, QWidget *, const QRect &, int)>(&QToolTip::showText),
+                   [&tooltipText](const QPoint &, const QString &text, QWidget *, const QRect &, int) {
+                       __DBG_STUB_INVOKE__
+                       tooltipText = text;
+                   });
+
+    SmartDirConditionRow row(
+            SmartDirEditorCondition::makeEmptyTime(SmartDirTimeField::Modified));
+    row.resize(320, row.sizeHint().height());
+    row.show();
+    QApplication::processEvents();
+    auto *timeValue = row.findChild<QComboBox *>(QStringLiteral("smartDirTimeValueCombo"));
+    ASSERT_NE(timeValue, nullptr);
+
+    QHelpEvent toolTipEvent(QEvent::ToolTip, QPoint(10, 10),
+                            timeValue->mapToGlobal(QPoint(10, 10)));
+    QApplication::sendEvent(timeValue, &toolTipEvent);
+    EXPECT_EQ(tooltipText, QStringLiteral("Select time range"));
+
+    tooltipText.clear();
+    row.resize(900, row.sizeHint().height());
+    QApplication::processEvents();
+    QHelpEvent wideToolTipEvent(QEvent::ToolTip, QPoint(10, 10),
+                                timeValue->mapToGlobal(QPoint(10, 10)));
+    QApplication::sendEvent(timeValue, &wideToolTipEvent);
+    EXPECT_TRUE(tooltipText.isEmpty());
 }
 
 TEST(SmartDirConditionRowTest, SingleExtensionTypeHasNoSubmenu)
