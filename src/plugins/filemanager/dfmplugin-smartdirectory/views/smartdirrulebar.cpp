@@ -5,6 +5,7 @@
 #include "smartdirrulebar.h"
 
 #include "common/smartdirhelper.h"
+#include "common/smartdirtextutils.h"
 #include "query/smartdirpreviewregistry.h"
 #include "query/smartdirquerycoordinator.h"
 #include "query/smartdirtypeextensions.h"
@@ -186,7 +187,7 @@ public:
         setFixedHeight(kTagHeight);
         setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
         setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        setToolTip(tooltip);
+        setToolTip(SmartDirTextUtils::boundedToolTip(tooltip));
         setAccessibleName(fullText);
         QFont font = this->font();
         font.setPixelSize(kRuleBarFontSize);
@@ -524,7 +525,8 @@ void SmartDirRuleBar::relayoutTags()
         QStringList hiddenTips;
         for (const SmartDirRuleTag &tag : hiddenTags)
             hiddenTips.append(tag.tooltip.isEmpty() ? tag.text : tag.tooltip);
-        moreButton->setToolTip(hiddenTips.join(QLatin1Char('\n')));
+        moreButton->setToolTip(SmartDirTextUtils::boundedToolTip(
+                hiddenTips.join(QLatin1Char('\n'))));
         moreButton->setAccessibleName(tr("Show hidden conditions"));
         tagsLayout->addWidget(moreButton);
         moreButton->show();
@@ -569,7 +571,8 @@ void SmartDirRuleBar::applyState(const SmartDirQueryState &state)
             reasons.append(tr("Unavailable target: %1").arg(target));
         for (const QString &root : state.degradedRoots)
             reasons.append(tr("Unavailable location: %1").arg(root));
-        alertButton->setToolTip(reasons.join(QLatin1Char('\n')));
+        alertButton->setToolTip(SmartDirTextUtils::boundedToolTip(
+                reasons.join(QLatin1Char('\n'))));
         alertButton->show();
     } else {
         alertButton->hide();
@@ -584,13 +587,14 @@ void SmartDirRuleBar::showMoreMenu()
         return;
 
     QMenu menu(this);
+    menu.setToolTipsVisible(true);
 
     // The ellipsis only stands for the tags that did not fit on the bar; the
     // popup must not repeat the tags that are already visible.
     for (const SmartDirRuleTag &tag : hiddenTags) {
         const QIcon icon = tagMenuIcon(tag.iconName, palette(), devicePixelRatioF());
-        QAction *action = menu.addAction(icon, tag.text);
-        action->setToolTip(tag.tooltip);
+        QAction *action = menu.addAction(icon, SmartDirTextUtils::elidedMenuText(tag.text));
+        action->setToolTip(SmartDirTextUtils::boundedToolTip(tag.tooltip));
         action->setEnabled(false);
     }
 
@@ -610,14 +614,16 @@ void SmartDirRuleBar::editRule()
 void SmartDirRuleBar::showAlertMenu()
 {
     QMenu menu(this);
-    for (const QString &target : lastState.degradedTargets) {
-        QAction *action = menu.addAction(tr("Unavailable target: %1").arg(target));
+    menu.setToolTipsVisible(true);
+    const auto addMessageAction = [&menu](const QString &message) {
+        QAction *action = menu.addAction(SmartDirTextUtils::elidedMenuText(message));
+        action->setToolTip(SmartDirTextUtils::boundedToolTip(message));
         action->setEnabled(false);
-    }
-    for (const QString &root : lastState.degradedRoots) {
-        QAction *action = menu.addAction(tr("Unavailable location: %1").arg(root));
-        action->setEnabled(false);
-    }
+    };
+    for (const QString &target : lastState.degradedTargets)
+        addMessageAction(tr("Unavailable target: %1").arg(target));
+    for (const QString &root : lastState.degradedRoots)
+        addMessageAction(tr("Unavailable location: %1").arg(root));
     menu.addSeparator();
     QAction *settings = menu.addAction(tr("Open search settings"));
     connect(settings, &QAction::triggered, this, [this]() {

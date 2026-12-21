@@ -2,10 +2,14 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "common/smartdirtextutils.h"
 #include "views/smartdirconditionrow.h"
 #include "views/smartdireditormodel.h"
 
 #include <DLineEdit>
+#include <DStyle>
+#include <QFontMetrics>
+#include <QToolTip>
 #include <QApplication>
 #include <QComboBox>
 #include <QCalendarWidget>
@@ -256,6 +260,29 @@ TEST(SmartDirConditionRowTest, LayoutUsesDesignWidthsAndStaysWithinContentWidth)
     EXPECT_EQ(maxEdit->width(), 130);
     EXPECT_EQ(unitCombo->width(), 74);
     EXPECT_EQ(unitCombo->geometry().right(), sizeRowWidget->width() - 1);
+
+    const auto switchOperator = [&](SmartDirSizeOperator op) {
+        const int index = operatorCombo->findData(static_cast<int>(op));
+        ASSERT_GE(index, 0);
+        operatorCombo->setCurrentIndex(index);
+        QMetaObject::invokeMethod(operatorCombo, "activated", Qt::DirectConnection,
+                                  Q_ARG(int, index));
+        QApplication::processEvents();
+    };
+
+    switchOperator(SmartDirSizeOperator::GreaterThan);
+    EXPECT_FALSE(maxEdit->isVisible());
+    EXPECT_EQ(minEdit->width(), 284);
+    EXPECT_EQ(unitCombo->geometry().right(), sizeRowWidget->width() - 1);
+
+    switchOperator(SmartDirSizeOperator::LessThan);
+    EXPECT_FALSE(maxEdit->isVisible());
+    EXPECT_EQ(minEdit->width(), 284);
+
+    switchOperator(SmartDirSizeOperator::Between);
+    EXPECT_TRUE(maxEdit->isVisible());
+    EXPECT_EQ(minEdit->width(), 130);
+    EXPECT_EQ(maxEdit->width(), 130);
 }
 
 
@@ -461,6 +488,70 @@ TEST(SmartDirConditionRowTest, LocationPopupMatchesDesignGroups)
     QAction *browse = findMenuAction(menu, QStringLiteral("Select directory"));
     ASSERT_NE(browse, nullptr);
     EXPECT_FALSE(browse->isCheckable());
+    menu->close();
+    QApplication::processEvents();
+}
+
+TEST(SmartDirConditionRowTest, BoundedToolTipWrapsAndCapsLongText)
+{
+    const QString longText = QStringLiteral("unbroken-folder-name").repeated(60);
+    const QString bounded = SmartDirTextUtils::boundedToolTip(longText);
+    EXPECT_NE(bounded, longText);
+
+    const int maxTooltipWidth = DStyle::pixelMetric(
+            nullptr, DStyle::PixelMetric::PM_ToolTipLabelWidth);
+    const QStringList lines = bounded.split(QLatin1Char('\n'));
+    EXPECT_GT(lines.size(), 1);
+    const QFontMetrics metrics(QToolTip::font());
+    for (const QString &line : lines)
+        EXPECT_LE(metrics.horizontalAdvance(line), maxTooltipWidth);
+
+    const QString shortText = QStringLiteral("Short tooltip");
+    EXPECT_EQ(SmartDirTextUtils::boundedToolTip(shortText), shortText);
+}
+
+TEST(SmartDirConditionRowTest, LongLocationMenuTextAndTooltipStayBounded)
+{
+    const QString longName = QStringLiteral("long-folder-name-without-spaces-").repeated(12);
+    const QString longPath = QDir::tempPath() + QLatin1Char('/') + longName;
+    SmartDirConditionRow row(SmartDirEditorCondition::makeLocation(
+            { SmartDirRoot { QUrl::fromLocalFile(longPath), true } }));
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    QApplication::processEvents();
+
+    auto *trigger = row.findChild<QComboBox *>(QStringLiteral("smartDirLocationTrigger"));
+    ASSERT_NE(trigger, nullptr);
+    const QPoint local(10, 10);
+    QMouseEvent release(QEvent::MouseButtonRelease, local, trigger->mapToGlobal(local),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(trigger, &release);
+    QApplication::processEvents();
+
+    auto *menu = row.findChild<QMenu *>(QStringLiteral("smartDirLocationMenu"));
+    ASSERT_NE(menu, nullptr);
+    const QString expectedMenuText = SmartDirTextUtils::elidedMenuText(longName);
+    QAction *action = nullptr;
+    for (QAction *candidate : menu->actions()) {
+        if (candidate->text() == expectedMenuText) {
+            action = candidate;
+            break;
+        }
+    }
+    ASSERT_NE(action, nullptr);
+    EXPECT_NE(action->text(), longName);
+    EXPECT_TRUE(action->text().endsWith(QChar(0x2026)));
+    EXPECT_LE(QFontMetrics(QApplication::font()).horizontalAdvance(action->text()),
+              SmartDirTextUtils::kMenuTextMaxWidth);
+
+    const int maxTooltipWidth = DStyle::pixelMetric(
+            nullptr, DStyle::PixelMetric::PM_ToolTipLabelWidth);
+    const QStringList tooltipLines = action->toolTip().split(QLatin1Char('\n'));
+    EXPECT_TRUE(tooltipLines.size() > 1);
+    const QFontMetrics tooltipMetrics(QToolTip::font());
+    for (const QString &line : tooltipLines)
+        EXPECT_LE(tooltipMetrics.horizontalAdvance(line), maxTooltipWidth);
+
     menu->close();
     QApplication::processEvents();
 }

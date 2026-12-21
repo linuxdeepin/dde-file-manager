@@ -4,6 +4,7 @@
 
 #include "smartdirconditionrow.h"
 
+#include "common/smartdirtextutils.h"
 #include "preset/smartdirpresetprovider.h"
 #include "query/smartdirtypeextensions.h"
 #include "views/smartdireditormodel.h"
@@ -332,7 +333,7 @@ public:
     explicit ChipWidget(const QString &text, QWidget *parent = nullptr)
         : QWidget(parent)
     {
-        setToolTip(text);
+        setToolTip(SmartDirTextUtils::boundedToolTip(text));
         setAttribute(Qt::WA_Hover, true);
         setAutoFillBackground(false);
         auto *layout = new QHBoxLayout(this);
@@ -450,7 +451,8 @@ public:
         }
         layout->addWidget(ellipsis);
         layout->addStretch(1);
-        ellipsis->setToolTip(items.join(QStringLiteral(", ")));
+        ellipsis->setToolTip(SmartDirTextUtils::boundedToolTip(
+                items.join(QStringLiteral(", "))));
         relayout();
         QTimer::singleShot(0, this, [this]() { relayout(); });
     }
@@ -778,9 +780,14 @@ void SmartDirConditionRow::updateSecondaryRowWidths()
         constexpr int kDashWidth = 24;
         constexpr int kGap = 6;
         constexpr int kUnitWidth = 74;
-        const int valueWidth = qMax(90, (secondaryWidth - kDashWidth - kGap - kUnitWidth) / 2);
-        sizeMinEdit->setFixedWidth(valueWidth);
-        sizeMaxEdit->setFixedWidth(valueWidth);
+        const bool between = data.sizeOperator == SmartDirSizeOperator::Between;
+        const int valueWidth = between
+                ? (secondaryWidth - kDashWidth - kGap - kUnitWidth) / 2
+                : secondaryWidth - kGap - kUnitWidth;
+        const int clampedWidth = qMax(90, valueWidth);
+        sizeMinEdit->setFixedWidth(clampedWidth);
+        if (between)
+            sizeMaxEdit->setFixedWidth(clampedWidth);
     }
 }
 
@@ -1148,7 +1155,8 @@ void SmartDirConditionRow::updateFileTypeTrigger()
     }
     for (const QString &extension : data.extensions)
         tooltip.append(extension.toUpper());
-    fileTypeTrigger->setToolTip(tooltip.join(QStringLiteral(", ")));
+    fileTypeTrigger->setToolTip(SmartDirTextUtils::boundedToolTip(
+            tooltip.join(QStringLiteral(", "))));
 }
 
 bool SmartDirConditionRow::isFileTypeSelected(const QString &type) const
@@ -1789,7 +1797,8 @@ void SmartDirConditionRow::updateLocationTrigger()
     QStringList paths;
     for (const SmartDirRoot &root : data.roots)
         paths.append(root.url.toLocalFile());
-    locationTrigger->setToolTip(paths.join(QLatin1Char('\n')));
+    locationTrigger->setToolTip(SmartDirTextUtils::boundedToolTip(
+            paths.join(QLatin1Char('\n'))));
 }
 
 void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
@@ -1844,10 +1853,13 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
     menu->setToolTipsVisible(true);
 
     const auto addCandidateAction = [this, menu](const Candidate &candidate) {
-        QAction *action = menu->addAction(candidate.icon, candidate.label);
+        QAction *action = menu->addAction(
+                candidate.icon,
+                SmartDirTextUtils::elidedMenuText(candidate.label));
         action->setCheckable(true);
         action->setChecked(locationContains(candidate.url));
-        action->setToolTip(candidate.url.toLocalFile());
+        action->setToolTip(SmartDirTextUtils::boundedToolTip(
+                candidate.url.toLocalFile()));
         connect(action, &QAction::triggered, this, [this, action, url = candidate.url]() {
             toggleLocationRoot(url);
             action->setChecked(locationContains(url));
@@ -1890,7 +1902,8 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
             QStringList paths;
             for (const QUrl &url : dirs)
                 paths.append(url.toLocalFile());
-            action->setToolTip(paths.join(QLatin1Char('\n')));
+            action->setToolTip(SmartDirTextUtils::boundedToolTip(
+                    paths.join(QLatin1Char('\n'))));
         }
         connect(action, &QAction::triggered, this, [this, action, dirs]() {
             const bool selected = action->isChecked();
@@ -2060,6 +2073,7 @@ void SmartDirConditionRow::updateSizeOperatorVisibility()
                         ? tr("Upper limit")
                         : tr("Value"));
     }
+    updateSecondaryRowWidths();
 }
 
 void SmartDirConditionRow::updateSizeWidgetsFromData()
