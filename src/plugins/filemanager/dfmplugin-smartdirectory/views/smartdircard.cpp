@@ -4,6 +4,8 @@
 
 #include "smartdircard.h"
 
+#include "common/smartdirtextutils.h"
+
 #include <dfm-base/base/application/application.h>
 
 #include <DGuiApplicationHelper>
@@ -42,7 +44,7 @@ ElidedLabel::ElidedLabel(QWidget *parent)
 void ElidedLabel::setFullText(const QString &text)
 {
     completeText = text;
-    setToolTip(text);
+    setToolTip(SmartDirTextUtils::boundedToolTip(text));
     update();
 }
 
@@ -132,7 +134,7 @@ void SmartDirCard::setCardData(const SmartDirCardData &data)
     iconLabel->setPixmap(icon.pixmap(32, 32));
 
     setAccessibleName(data.displayName);
-    setToolTip(data.displayName);
+    setToolTip(SmartDirTextUtils::boundedToolTip(data.displayName));
 }
 
 void SmartDirCard::setSelected(bool selected)

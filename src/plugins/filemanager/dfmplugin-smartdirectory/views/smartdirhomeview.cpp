@@ -5,6 +5,7 @@
 #include "smartdirhomeview.h"
 
 #include "common/smartdirhelper.h"
+#include "common/smartdirtextutils.h"
 #include "config/smartdirconfig.h"
 #include "preset/smartdirpresetprovider.h"
 #include "storage/smartdiroperations.h"
@@ -633,8 +634,11 @@ void SmartDirHomeView::showContainerMenu(const QPoint &globalPos)
 
     QMenu menu(this);
     QMenu *restoreMenu = menu.addMenu(tr("Restore hidden recommendations"));
+    restoreMenu->setToolTipsVisible(true);
     for (const SmartDirCardData &data : hiddenPresets) {
-        QAction *restore = restoreMenu->addAction(data.displayName);
+        QAction *restore = restoreMenu->addAction(
+                SmartDirTextUtils::elidedMenuText(data.displayName));
+        restore->setToolTip(SmartDirTextUtils::boundedToolTip(data.displayName));
         const QString id = data.id;
         connect(restore, &QAction::triggered, this, [this, id]() { restorePreset(id); });
     }

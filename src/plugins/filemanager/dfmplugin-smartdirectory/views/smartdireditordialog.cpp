@@ -6,6 +6,7 @@
 
 #include "common/smartdirhelper.h"
 #include "common/smartdirreadonlyguard.h"
+#include "common/smartdirtextutils.h"
 #include "config/smartdirconfig.h"
 #include "query/smartdirpreviewregistry.h"
 #include "query/smartdirquerycoordinator.h"
@@ -1332,7 +1333,7 @@ void SmartDirEditorDialog::updatePreviewStatusLabel()
         }
     }
     previewStatusLabel->setText(text);
-    previewStatusLabel->setToolTip(tooltip);
+    previewStatusLabel->setToolTip(SmartDirTextUtils::boundedToolTip(tooltip));
     previewStatusLabel->show();
 }
 
@@ -1411,7 +1412,7 @@ void SmartDirEditorDialog::updateValidation()
     }
 
     saveButton->setEnabled(error.isEmpty());
-    saveButton->setToolTip(error);
+    saveButton->setToolTip(SmartDirTextUtils::boundedToolTip(error));
     validationLabel->setText(error);
     const bool showError = !error.isEmpty() && (dirty || !saveError.isEmpty());
     if (validationContainer)
