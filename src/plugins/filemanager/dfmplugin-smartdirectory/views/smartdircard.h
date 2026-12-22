@@ -12,8 +12,11 @@
 #include <QLabel>
 
 class QLabel;
+class QEvent;
 
 DPSMARTDIR_BEGIN_NAMESPACE
+
+class SmartDirTagLabel;
 
 class ElidedLabel : public QLabel
 {
@@ -21,6 +24,7 @@ public:
     explicit ElidedLabel(QWidget *parent = nullptr);
 
     void setFullText(const QString &text);
+    void setTextOpacity(qreal opacity);
 
     QSize sizeHint() const override;
 
@@ -30,6 +34,7 @@ protected:
 
 private:
     QString completeText;
+    qreal textOpacity { 1.0 };
 };
 
 class SmartDirCard : public QFrame
@@ -41,6 +46,8 @@ public:
 
     void setCardData(const SmartDirCardData &data);
     const SmartDirCardData &cardData() const { return data; }
+
+    static QString iconNameForData(const SmartDirCardData &data);
 
     void setSelected(bool selected);
 
@@ -60,12 +67,15 @@ protected:
     void keyPressEvent(QKeyEvent *event) override;
     void focusInEvent(QFocusEvent *event) override;
     void focusOutEvent(QFocusEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
 private:
+    void updateCardIcon();
+
     SmartDirCardData data;
     ElidedLabel *nameLabel { nullptr };
     ElidedLabel *descriptionLabel { nullptr };
-    QLabel *sourceLabel { nullptr };
+    SmartDirTagLabel *sourceLabel { nullptr };
     QLabel *iconLabel { nullptr };
     bool selected { false };
 };

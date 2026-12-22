@@ -11,19 +11,15 @@
 
 #include <dfm-base/interfaces/abstractbaseview.h>
 
-#include <DButtonBox>
-
 #include <QHash>
 #include <QPointer>
 #include <QUrl>
 #include <QWidget>
 
-class QButtonGroup;
 class QKeyEvent;
 class QMenu;
 class QGridLayout;
 class QLabel;
-class QPushButton;
 class QScrollArea;
 class QVBoxLayout;
 
@@ -36,6 +32,8 @@ class BasicStatusBar;
 namespace dfmplugin_smartdirectory {
 
 class SmartDirCard;
+class SmartDirFilterTabs;
+class SmartDirNewButton;
 
 class SmartDirHomeView : public QWidget, public AbstractBaseView
 {
@@ -74,6 +72,8 @@ private:
     void updateEmptyState();
     void updateNewButton();
     void selectCard(SmartDirCard *card);
+    void clearCardSelection();
+    bool isCardAt(const QPoint &globalPos) const;
     void moveFocus(int key);
     void focusCardOrFirst();
     void navigateBack();
@@ -99,8 +99,8 @@ private:
     QVBoxLayout *mainLayout { nullptr };
     QWidget *toolbar { nullptr };
     class QGridLayout *toolbarLayout { nullptr };
-    DTK_WIDGET_NAMESPACE::DButtonBox *filterBox { nullptr };
-    QPushButton *newButton { nullptr };
+    SmartDirFilterTabs *filterBox { nullptr };
+    SmartDirNewButton *newButton { nullptr };
     QScrollArea *scrollArea { nullptr };
     QWidget *cardWall { nullptr };
     QGridLayout *cardsLayout { nullptr };

@@ -28,11 +28,13 @@
 #include <QLabel>
 #include <QJsonArray>
 
+#include <DIconTheme>
 #include <DMenu>
 #include <DSettingsOption>
 
 DPSIDEBAR_USE_NAMESPACE
 DFMBASE_USE_NAMESPACE
+DGUI_USE_NAMESPACE
 
 #define SETTING_GROUP_TOP "01_sidebar"
 #define SETTING_GROUP_LV2 "01_sidebar.00_items_in_sidebar"
@@ -113,8 +115,11 @@ QMap<QUrl, QPair<int, QVariantMap>> SideBarHelper::preDefineItemProperties()
                             obj.value("Name").toString());
             property.insert(PropertyKey::kReportName,
                             obj.value("ReportName").toString());
-            property.insert(PropertyKey::kIcon,
-                            QIcon::fromTheme(obj.value("Icon").toString()));
+            const QString iconName = obj.value("Icon").toString();
+            QIcon icon = DIconTheme::findQIcon(iconName);
+            if (icon.isNull())
+                icon = QIcon::fromTheme(iconName);
+            property.insert(PropertyKey::kIcon, icon);
             property.insert(PropertyKey::kGroup,
                             obj.value("Group").toString());
             property.insert(PropertyKey::kQtItemFlags,

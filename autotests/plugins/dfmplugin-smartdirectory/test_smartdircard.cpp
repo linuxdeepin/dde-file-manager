@@ -4,14 +4,22 @@
 
 #include "test_utils.h"
 
+#include "common/smartdirhelper.h"
 #include "views/smartdircard.h"
 
+#include <DDciIcon>
+#include <DIconTheme>
+
 #include <QApplication>
+#include <QFile>
+#include <QImage>
 #include <QKeyEvent>
+#include <QLabel>
 
 #include <gtest/gtest.h>
 
 DPSMARTDIR_USE_NAMESPACE
+DGUI_USE_NAMESPACE
 
 // Plain arrows belong to the card (focus movement), everything with a modifier
 // belongs to the window/view: Ctrl/Alt+Left/Right are back/forward and the home
@@ -45,4 +53,84 @@ TEST(SmartDirCardTest, PlainArrowsMoveFocusAndModifiedArrowsBubbleUp)
 
     // Modified arrows must not move the selection either.
     EXPECT_EQ(moves, 1);
+}
+
+TEST(SmartDirCardTest, MapsPresetAndUserIconsToDesignAssets)
+{
+    SmartDirCardData data;
+    data.kind = SmartDirCardKind::Preset;
+    const QList<QPair<QString, QString>> presets {
+        { QStringLiteral("preset-spreadsheet"), QStringLiteral("smartdir-card-spreadsheet") },
+        { QStringLiteral("preset-document"), QStringLiteral("smartdir-card-document") },
+        { QStringLiteral("preset-pdf"), QStringLiteral("smartdir-card-pdf") },
+        { QStringLiteral("preset-presentation"), QStringLiteral("smartdir-card-presentation") },
+        { QStringLiteral("preset-image"), QStringLiteral("smartdir-card-image") },
+        { QStringLiteral("preset-chat"), QStringLiteral("smartdir-card-chat") }
+    };
+    for (const auto &entry : presets) {
+        data.id = entry.first;
+        EXPECT_EQ(SmartDirCard::iconNameForData(data), entry.second);
+        EXPECT_TRUE(QFile::exists(QStringLiteral(":/dsg/built-in-icons/%1.dci").arg(entry.second)))
+                << entry.second.toStdString();
+        EXPECT_FALSE(DDciIcon::fromTheme(entry.second).isNull()) << entry.second.toStdString();
+    }
+
+    data.kind = SmartDirCardKind::User;
+    data.id = QStringLiteral("user-rule");
+    EXPECT_EQ(SmartDirCard::iconNameForData(data), QStringLiteral("smartdir-card-custom"));
+    EXPECT_TRUE(QFile::exists(QStringLiteral(":/dsg/built-in-icons/smartdir-card-custom.dci")));
+
+    data.kind = SmartDirCardKind::Invalid;
+    EXPECT_EQ(SmartDirCard::iconNameForData(data), QStringLiteral("dialog-warning-symbolic"));
+
+    EXPECT_EQ(SmartDirHelper::iconName(), QStringLiteral("smartdir-symbolic"));
+    EXPECT_TRUE(QFile::exists(QStringLiteral(":/dsg/built-in-icons/smartdir-symbolic.dci")));
+    EXPECT_FALSE(DDciIcon::fromTheme(QStringLiteral("smartdir-symbolic")).isNull());
+    const QIcon themedIcon = DIconTheme::findQIcon(QStringLiteral("smartdir-symbolic"));
+    EXPECT_FALSE(themedIcon.isNull());
+    EXPECT_EQ(themedIcon.name(), QStringLiteral("smartdir-symbolic"));
+    EXPECT_FALSE(SmartDirHelper::icon().isNull());
+}
+
+TEST(SmartDirCardTest, DrawsTagWithDesignHeightAndText)
+{
+    SmartDirCard card;
+    SmartDirCardData data;
+    data.kind = SmartDirCardKind::Preset;
+    data.id = QStringLiteral("preset-pdf");
+    data.displayName = QStringLiteral("PDF documents");
+    data.description = QStringLiteral("PDF files");
+    data.sourceText = QStringLiteral("System recommendation");
+    card.setCardData(data);
+
+    QLabel *tag = card.findChild<QLabel *>(QStringLiteral("smartDirCardTag"));
+    ASSERT_TRUE(tag);
+    EXPECT_EQ(tag->height(), 16);
+    EXPECT_EQ(tag->text(), QStringLiteral("System recommendation"));
+
+    data.kind = SmartDirCardKind::User;
+    data.sourceText = QStringLiteral("My directory");
+    card.setCardData(data);
+    EXPECT_EQ(tag->text(), QStringLiteral("My directory"));
+    EXPECT_EQ(tag->height(), 16);
+}
+
+TEST(SmartDirCardTest, UsesBaseSurfaceAndAlignsContentWithIcon)
+{
+    SmartDirCard card;
+    card.resize(320, 104);
+    card.show();
+    QApplication::processEvents();
+
+    QImage rendered(card.size(), QImage::Format_ARGB32);
+    rendered.fill(Qt::transparent);
+    card.render(&rendered);
+    EXPECT_EQ(rendered.pixelColor(160, 52), card.palette().color(QPalette::Base));
+
+    QLabel *icon = card.findChild<QLabel *>(QStringLiteral("smartDirCardIcon"));
+    QLabel *description = card.findChild<QLabel *>(QStringLiteral("smartDirCardDescription"));
+    ASSERT_TRUE(icon);
+    ASSERT_TRUE(description);
+    EXPECT_EQ(icon->geometry().left(), description->geometry().left());
+    EXPECT_EQ(description->font().pixelSize(), 12);
 }

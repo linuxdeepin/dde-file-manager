@@ -18,7 +18,7 @@
             "DefaultIndex" : 0,
             "SidebarInfo" : {
                 "Name": "Smart Directory",
-                "Icon": "folder-saved-search-symbolic",
+                "Icon": "smartdir-symbolic",
                 "Group": "Group_Common",
                 "VisiableControl": "smartdirectory",
                 "ReportName": "SmartDirectory"
