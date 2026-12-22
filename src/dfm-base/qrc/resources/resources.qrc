@@ -81,8 +81,6 @@
         <file>icons/deepin/builtin/dark/icons/dfm_search_128px.svg</file>
         <file>icons/deepin/builtin/texts/dfm_close_16px.svg</file>
         <file>icons/deepin/builtin/texts/dfm_pin_16px.svg</file>
-        <file>icons/deepin/builtin/texts/dfm_smartdir_refresh_16px.svg</file>
-        <file>icons/deepin/builtin/texts/dfm_smartdir_edit_16px.svg</file>
     </qresource>
     <qresource prefix="/dsg">
         <file>built-in-icons/computer-symbolic.dci</file>
@@ -126,5 +124,8 @@
         <file>built-in-icons/smartdir-tag-time.dci</file>
         <file>built-in-icons/smartdir-tag-location.dci</file>
         <file>built-in-icons/smartdir-tag-size.dci</file>
+        <file>built-in-icons/smartdir-edit.dci</file>
+        <file>built-in-icons/smartdir-refresh.dci</file>
+        <file>built-in-icons/smartdir-warning.dci</file>
     </qresource>
 </RCC>
