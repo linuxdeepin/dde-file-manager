@@ -12,7 +12,6 @@
 #include <dfm-base/dfm_global_defines.h>
 #include <dfm-base/base/application/application.h>
 #include <dfm-base/base/application/settings.h>
-#include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 #include <dfm-base/dbusservice/global_server_defines.h>
 #include <dfm-base/utils/universalutils.h>
 #include <dfm-base/utils/networkutils.h>
@@ -38,7 +37,6 @@
 using namespace dfmbase;
 DFM_MOUNT_USE_NS
 using namespace GlobalServerDefines;
-using namespace GlobalDConfDefines::ConfigPath;
 
 static constexpr char kDaemonService[] { "org.deepin.Filemanager.MountControl" };
 static constexpr char kDaemonPath[] { "/org/deepin/Filemanager/MountControl" };
@@ -46,11 +44,6 @@ static constexpr char kDaemonMountPath[] { "/org/deepin/Filemanager/MountControl
 static constexpr char kDaemonMountIface[] { "org.deepin.Filemanager.MountControl" };
 static constexpr char kDaemonIntroIface[] { "org.freedesktop.DBus.Introspectable" };
 static constexpr char kDaemonIntroMethod[] { "Introspect" };
-
-// DLNFS service constants
-static constexpr char kDlnfsService[] { "org.deepin.dlnfs.Control" };
-static constexpr char kDlnfsPath[] { "/org/deepin/dlnfs/Control" };
-static constexpr char kDlnfsIface[] { "org.deepin.dlnfs.Control" };
 
 DeviceManager *DeviceManager::instance()
 {
@@ -192,27 +185,8 @@ void DeviceManager::mountBlockDevAsync(const QString &id, const QVariantMap &opt
     } else {
         QString errMsg;
         if (DeviceHelper::isMountableBlockDev(dev, errMsg)) {
-            bool removable = dev->removable();
-            const auto &cryptoBackingDev = dev->getProperty(Property::kBlockCryptoBackingDevice).toString();
-            if (cryptoBackingDev != "/") {
-                auto backingDev = DeviceHelper::createBlockDevice(cryptoBackingDev);
-                if (!backingDev) {
-                    qCWarning(logDFMBase) << "Failed to create backing device for encrypted device:" << id << "backing device:" << cryptoBackingDev;
-                    if (cb)
-                        cb(false, Utils::genOperateErrorInfo(DeviceError::kUnhandledError), "");
-                    Q_EMIT blockDevMountResult(id, false);
-                    return;
-                }
-                removable = backingDev->removable();
-            }
-
-            bool optical = dev->optical();
-            auto callback = [cb, removable, optical, id, timeout, this](bool ok, const OperationErrorInfo &err, const QString &mpt) {
+            auto callback = [cb, id, timeout, this](bool ok, const OperationErrorInfo &err, const QString &mpt) {
                 this->blockDevMountResult(id, ok);
-                if (!mpt.isEmpty() && removable && !optical) {
-                    DeviceManagerPrivate::handleDlnfsMount(mpt, true);
-                    qCDebug(logDFMBase) << "DLNFS mount handled for removable device:" << id << "mount point:" << mpt;
-                }
 
                 if (ok) {
                     qCInfo(logDFMBase) << "Block device mounted successfully - device:" << id << "mount point:" << mpt;
@@ -958,43 +932,6 @@ bool DeviceManagerPrivate::isDaemonMountRunning()
     QDBusReply<QString> reply = daemonIface.call(kDaemonIntroMethod);
     qCDebug(logDFMBase) << reply.value();
     return reply.value().contains("<node name=\"MountControl\"/>");
-}
-
-/*!
- * \brief DeviceManagerPrivate::handleDlnfsMount
- * \param mpt
- * \param mount: TRUE for mount, FALSE for unmount
- */
-void DeviceManagerPrivate::handleDlnfsMount(const QString &mpt, bool mount)
-{
-    if (mount) {
-        auto enableDlnfsMount = DConfigManager::instance()->value(kDefaultCfgPath, "dfm.mount.dlnfs").toBool();
-        if (!enableDlnfsMount) {
-            qCDebug(logDFMBase) << "DLNFS mount is disabled in configuration";
-            return;
-        }
-    }
-
-    // Check if DLNFS service is available
-    QDBusConnectionInterface *systemBusIFace = QDBusConnection::systemBus().interface();
-    if (!systemBusIFace->isServiceRegistered(kDlnfsService)) {
-        qCWarning(logDFMBase) << "DLNFS service is not available:" << kDlnfsService;
-        return;
-    }
-
-    QString method = mount ? "Mount" : "Unmount";
-
-    qCInfo(logDFMBase) << "Starting DLNFS" << method.toLower() << "operation for mount point:" << mpt;
-
-    QDBusInterface iface(kDlnfsService, kDlnfsPath, kDlnfsIface, QDBusConnection::systemBus());
-    QDBusReply<QVariantMap> reply = iface.call(method, mpt, QVariantMap { { "fsType", "dlnfs" } });
-    const auto &ret = reply.value();
-
-    if (ret.value("result").toBool()) {
-        qCInfo(logDFMBase) << "DLNFS" << method.toLower() << "operation completed successfully for mount point:" << mpt;
-    } else {
-        qCWarning(logDFMBase) << "DLNFS" << method.toLower() << "operation failed for mount point:" << mpt << "result:" << ret;
-    }
 }
 
 void DeviceManagerPrivate::unmountStackedMount(const QString &mpt)
