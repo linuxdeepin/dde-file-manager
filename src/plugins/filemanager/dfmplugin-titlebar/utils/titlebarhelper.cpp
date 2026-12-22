@@ -44,6 +44,25 @@ QMap<QString, ViewModeUrlCallback> TitleBarHelper::kViewModeUrlCallbackMap {};
 
 bool TitleBarHelper::newWindowAndTabEnabled { true };
 
+namespace {
+// 定制项目功能开关（dconfig: org.deepin.dde.file-manager.customization），主线默认显示
+constexpr char kCustomizationCfgName[] { "org.deepin.dde.file-manager.customization" };
+constexpr char kShowSettingsKey[] { "settings.visible" };
+constexpr char kShowConnectToServerKey[] { "connect-to-server.visible" };
+constexpr char kShowSetSharePasswordKey[] { "set-share-password.visible" };
+
+bool customizationSwitchEnabled(const char *key)
+{
+    static const bool configRegistered = [] {
+        DConfigManager::instance()->addConfig(kCustomizationCfgName);
+        return true;
+    }();
+    Q_UNUSED(configRegistered)
+
+    return DConfigManager::instance()->value(kCustomizationCfgName, key, true).toBool();
+}
+}   // namespace
+
 QList<TitleBarWidget *> TitleBarHelper::titlebars()
 {
     return kTitleBarMap.values();
@@ -110,25 +129,38 @@ void TitleBarHelper::createSettingsMenu(quint64 id)
     action->setData(MenuAction::kOpenInNewTab);
     menu->addAction(action);
 
-    menu->addSeparator();
+    // 定制项目可通过 dconfig 隐藏“连接到服务器”“设置共享密码”“设置”入口，主线默认全部显示
+    const bool showConnectToServer { customizationSwitchEnabled(kShowConnectToServerKey) };
+    const bool showSetSharePassword { customizationSwitchEnabled(kShowSetSharePasswordKey) };
+    const bool showSettings { customizationSwitchEnabled(kShowSettingsKey) };
+    const bool showChangeDiskPassword { DeviceUtils::checkDiskEncrypted() };
 
-    action = new QAction(QObject::tr("Connect to Server"), menu);
-    action->setData(MenuAction::kConnectToServer);
-    menu->addAction(action);
+    if (showConnectToServer || showSetSharePassword || showSettings || showChangeDiskPassword)
+        menu->addSeparator();
 
-    action = new QAction(QObject::tr("Set share password"), menu);
-    action->setData(MenuAction::kSetUserSharePassword);
-    menu->addAction(action);
+    if (showConnectToServer) {
+        action = new QAction(QObject::tr("Connect to Server"), menu);
+        action->setData(MenuAction::kConnectToServer);
+        menu->addAction(action);
+    }
 
-    if (DeviceUtils::checkDiskEncrypted()) {
+    if (showSetSharePassword) {
+        action = new QAction(QObject::tr("Set share password"), menu);
+        action->setData(MenuAction::kSetUserSharePassword);
+        menu->addAction(action);
+    }
+
+    if (showChangeDiskPassword) {
         action = new QAction(QObject::tr("Change disk password"), menu);
         action->setData(MenuAction::kChangeDiskPassword);
         menu->addAction(action);
     }
 
-    action = new QAction(QObject::tr("Settings"), menu);
-    action->setData(MenuAction::kSettings);
-    menu->addAction(action);
+    if (showSettings) {
+        action = new QAction(QObject::tr("Settings"), menu);
+        action->setData(MenuAction::kSettings);
+        menu->addAction(action);
+    }
 
     QObject::connect(menu, &QMenu::triggered, [id](QAction *act) {
         bool ok { false };

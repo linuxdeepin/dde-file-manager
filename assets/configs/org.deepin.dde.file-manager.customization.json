@@ -1,0 +1,50 @@
+{
+    "magic": "dsg.config.meta",
+    "version": "1.0",
+    "contents": {
+        "settings.visible": {
+            "value": true,
+            "serial": 0,
+            "flags": [],
+            "name": "Settings entry visible",
+            "name[zh_CN]": "设置入口显示",
+            "description": "Control whether the 'Settings' entry in the title bar 'More' menu is visible. Default (true) is visible, false hides it.",
+            "description[zh_CN]": "控制标题栏“更多”菜单中“设置”入口是否显示。默认值(true)显示，配置为 false 时隐藏。",
+            "permissions": "readwrite",
+            "visibility": "private"
+        },
+        "connect-to-server.visible": {
+            "value": true,
+            "serial": 0,
+            "flags": [],
+            "name": "Connect to server entry visible",
+            "name[zh_CN]": "连接到服务器入口显示",
+            "description": "Control whether the 'Connect to Server' entry in the title bar 'More' menu is visible. Default (true) is visible, false hides it.",
+            "description[zh_CN]": "控制标题栏“更多”菜单中“连接到服务器”入口是否显示。默认值(true)显示，配置为 false 时隐藏。",
+            "permissions": "readwrite",
+            "visibility": "private"
+        },
+        "set-share-password.visible": {
+            "value": true,
+            "serial": 0,
+            "flags": [],
+            "name": "Set share password entry visible",
+            "name[zh_CN]": "设置共享密码入口显示",
+            "description": "Control whether the 'Set share password' entry in the title bar 'More' menu is visible. Default (true) is visible, false hides it.",
+            "description[zh_CN]": "控制标题栏“更多”菜单中“设置共享密码”入口是否显示。默认值(true)显示，配置为 false 时隐藏。",
+            "permissions": "readwrite",
+            "visibility": "private"
+        },
+        "folder-share.enabled": {
+            "value": true,
+            "serial": 0,
+            "flags": [],
+            "name": "Folder sharing enabled",
+            "name[zh_CN]": "文件夹共享功能",
+            "description": "Enable or disable the folder sharing function. When enabled (true), the 'Share folder' context menu entry and the 'Sharing' page in the folder property dialog are available. When disabled (false), both entries are hidden.",
+            "description[zh_CN]": "启用或禁用文件夹共享功能。启用(true)时，文件夹右键菜单显示“文件夹共享”入口，文件夹属性面板显示“共享管理”入口；禁用(false)时上述入口均隐藏。",
+            "permissions": "readwrite",
+            "visibility": "private"
+        }
+    }
+}
