@@ -46,7 +46,8 @@ enum class SmartDirKind {
 enum class SmartDirTimeField {
     Created,
     Modified,
-    Accessed
+    Accessed,
+    BirthOrModify
 };
 
 enum class SmartDirTimeSemantic {
@@ -68,10 +69,18 @@ enum class SmartDirCalendar {
 };
 
 enum class SmartDirTimeUnit {
+    Minute,
+    Hour,
     Day,
     Week,
     Month,
     Year
+};
+
+enum class SmartDirEntryKind {
+    Any,
+    FilesOnly,
+    DirectoriesOnly
 };
 
 enum class SmartDirRootSpec {
@@ -138,6 +147,10 @@ struct SmartDirDefinition
     QStringList keywords;
     QStringList fileTypes;
     QStringList extensions;
+    SmartDirEntryKind entryKind { SmartDirEntryKind::FilesOnly };
+    bool hiddenOnly { false };
+    bool includeHidden { false };
+    QStringList excludeNamePatterns;
     SmartDirSize size;
     QList<SmartDirTimeCondition> timeConditions;
     QStringList excludePaths;

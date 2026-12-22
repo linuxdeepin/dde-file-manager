@@ -31,6 +31,8 @@ std::optional<SmartDirResolvedTimeRange> calendarRange(SmartDirCalendar calendar
 {
     const QDate today = now.date();
     SmartDirResolvedTimeRange range;
+    range.includeLower = true;
+    range.includeUpper = false;
 
     switch (calendar) {
     case SmartDirCalendar::Today:
@@ -41,10 +43,13 @@ std::optional<SmartDirResolvedTimeRange> calendarRange(SmartDirCalendar calendar
         range.start = localMidnight(today.addDays(-1));
         range.end = localMidnight(today);
         break;
-    case SmartDirCalendar::DayBeforeYesterday:
-        range.start = localMidnight(today.addDays(-2));
-        range.end = localMidnight(today.addDays(-1));
+    case SmartDirCalendar::DayBeforeYesterday: {
+        // Mirrors SemanticQueryBuilder's custom preset bounds.
+        const QDate dayBefore = today.addDays(-2);
+        range.start = localMidnight(dayBefore);
+        range.end = QDateTime(dayBefore, QTime(23, 59, 59));
         break;
+    }
     case SmartDirCalendar::ThisWeek: {
         const QDate monday = mondayOfWeek(today);
         range.start = localMidnight(monday);
@@ -83,8 +88,6 @@ std::optional<SmartDirResolvedTimeRange> calendarRange(SmartDirCalendar calendar
     }
     }
 
-    range.includeLower = true;
-    range.includeUpper = true;
     return range;
 }
 
@@ -97,21 +100,28 @@ std::optional<SmartDirResolvedTimeRange> relativeRange(const SmartDirTimeConditi
     SmartDirResolvedTimeRange range;
     range.end = now;
     range.includeLower = true;
-    range.includeUpper = true;
+    range.includeUpper = false;
 
-    const QDate today = now.date();
+    // Mirrors dfm-search TimeExtractor::parseDynamicRelativeTime so a stored
+    // natural-language condition resolves to the same window as dfm-searcher.
     switch (condition.durationUnit) {
+    case SmartDirTimeUnit::Minute:
+        range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 60);
+        break;
+    case SmartDirTimeUnit::Hour:
+        range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 3600);
+        break;
     case SmartDirTimeUnit::Day:
-        range.start = localMidnight(today.addDays(-condition.durationValue));
+        range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 86400);
         break;
     case SmartDirTimeUnit::Week:
-        range.start = localMidnight(mondayOfWeek(today).addDays(-condition.durationValue * 7));
+        range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 7 * 86400);
         break;
     case SmartDirTimeUnit::Month:
-        range.start = localMidnight(firstOfMonth(today).addMonths(-condition.durationValue));
+        range.start = localMidnight(now.addMonths(-condition.durationValue).date());
         break;
     case SmartDirTimeUnit::Year:
-        range.start = localMidnight(QDate(today.year() - condition.durationValue, 1, 1));
+        range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 365 * 86400);
         break;
     }
 
@@ -171,6 +181,8 @@ DFMSEARCH::TimeField SmartDirTimeEvaluator::searchField(SmartDirTimeField field)
         return DFMSEARCH::TimeField::ModifyTime;
     case SmartDirTimeField::Accessed:
         return DFMSEARCH::TimeField::AccessTime;
+    case SmartDirTimeField::BirthOrModify:
+        return DFMSEARCH::TimeField::BirthOrModify;
     }
     return DFMSEARCH::TimeField::ModifyTime;
 }

@@ -29,8 +29,9 @@ class SmartDirTimeEvaluator
 {
 public:
     // Resolves a rule condition against one fixed "now" so every pass in a
-    // single query uses the same time base. Calendar/relative ranges mirror
-    // the semantics of DFMSEARCH::TimeRangeFilter.
+    // single query uses the same time base. Ranges mirror dfm-search's
+    // SemanticQueryBuilder/TimeExtractor so stored natural-language rules keep
+    // the same result set as dfm-searcher.
     static std::optional<SmartDirResolvedTimeRange> resolve(
             const SmartDirTimeCondition &condition,
             const QDateTime &now,

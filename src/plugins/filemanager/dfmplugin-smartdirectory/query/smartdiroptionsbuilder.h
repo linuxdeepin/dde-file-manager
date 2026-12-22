@@ -26,6 +26,9 @@ struct SmartDirOptionsRequest
     QStringList roots;
     QStringList excludedPaths;
     QStringList extensions;
+    SmartDirEntryKind entryKind { SmartDirEntryKind::FilesOnly };
+    bool hiddenOnly { false };
+    bool includeHidden { false };
     SmartDirSize size;
     QList<SmartDirTimeCondition> timeConditions;
     QDateTime now;
@@ -35,7 +38,7 @@ struct SmartDirOptionsRequest
 class SmartDirOptionsBuilder
 {
 public:
-    static DFMSEARCH::SearchQuery buildQuery(const QStringList &keywords, bool hasFilters);
+    static DFMSEARCH::SearchQuery buildQuery(const QStringList &keywords, bool hasExtensions);
 
     static bool build(const SmartDirOptionsRequest &request,
                       DFMSEARCH::SearchQuery *query,

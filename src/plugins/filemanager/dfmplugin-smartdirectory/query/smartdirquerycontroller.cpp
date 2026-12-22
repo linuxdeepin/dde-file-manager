@@ -204,7 +204,8 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     }
 
     // 3. Effective targets. Without keywords, content/OCR have no criterion;
-    // file name search enumerates the filter-only rule.
+    // file name search enumerates the filter-only rule. Hidden-only and
+    // directory-only intents force fileName in SemanticQueryBuilder.
     QList<SmartDirTarget> targets;
     if (definition.keywords.isEmpty()) {
         targets.append(SmartDirTarget::FileName);
@@ -213,7 +214,12 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             const auto target = targetFromString(targetText);
             if (!target.has_value())
                 return fail(QStringLiteral("unknown-target"));
-            targets.append(target.value());
+            if (!targets.contains(target.value()))
+                targets.append(target.value());
+        }
+        if (definition.hiddenOnly
+            || definition.entryKind == SmartDirEntryKind::DirectoriesOnly) {
+            targets = { SmartDirTarget::FileName };
         }
     }
 
@@ -232,8 +238,22 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     QHash<int, SmartDirTargetRoots> rootsByTarget;
     QList<SmartDirTarget> availableTargets;
     QStringList degradedTargets;
+    bool skippedContentForKeywords = false;
+    const bool hasValidContentKeyword = std::any_of(
+            definition.keywords.cbegin(), definition.keywords.cend(),
+            [](const QString &keyword) {
+                return keyword.trimmed().length()
+                        >= DFMSEARCH::Global::kMinContentSearchKeywordLength;
+            });
 
     for (SmartDirTarget target : targets) {
+        // SemanticQueryBuilder disables content search when every keyword is
+        // shorter than kMinContentSearchKeywordLength.
+        if (target == SmartDirTarget::Content && !hasValidContentKeyword) {
+            skippedContentForKeywords = true;
+            continue;
+        }
+
         const SmartDirTargetRoots targetRoots = SmartDirIndexStatus::resolve(
                 target, validRoots, context.index);
         if (!targetRoots.available) {
@@ -252,6 +272,14 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     }
 
     if (availableTargets.isEmpty()) {
+        if (skippedContentForKeywords) {
+            state.degradedTargets = degradedTargets;
+            state.degradedRoots = degradedRoots;
+            state.status = SmartDirQueryStatus::Empty;
+            outcome.state = state;
+            emitState(state);
+            return outcome;
+        }
         state.degradedTargets = degradedTargets;
         state.degradedRoots = degradedRoots;
         return fail(QStringLiteral("no-available-target"));
@@ -314,6 +342,9 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             request.roots = group.roots;
             request.excludedPaths = uniqueExclusions;
             request.extensions = extensions;
+            request.entryKind = definition.entryKind;
+            request.hiddenOnly = definition.hiddenOnly;
+            request.includeHidden = definition.includeHidden;
             request.size = definition.size;
             request.timeConditions = definition.timeConditions;
             request.now = now;
@@ -377,15 +408,25 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
         const SmartDirSearchHit hit = hitMap.value(path);
         if (userExcluded.contains(path))
             continue;
-        // Filter-only rules (e.g. chat receive roots) enumerate the engine's
-        // sub-directory hits too; a smart directory only ever lists files.
-        if (hit.isDir)
+        if (!definition.excludeNamePatterns.isEmpty()) {
+            const QString fileName = QFileInfo(path).fileName();
+            bool excluded = false;
+            for (const QString &pattern : definition.excludeNamePatterns) {
+                if (QDir::match(pattern, fileName)) {
+                    excluded = true;
+                    break;
+                }
+            }
+            if (excluded)
+                continue;
+        }
+        if (definition.entryKind == SmartDirEntryKind::FilesOnly && hit.isDir)
             continue;
-        // The rule always searches with includeHidden(false). Index metadata
-        // can lag or misclassify hidden entries, while hit.isHidden is derived
-        // from the real path; enforce the requested hidden-file policy here.
-        if (hit.isHidden)
+        if (definition.entryKind == SmartDirEntryKind::DirectoriesOnly && !hit.isDir)
             continue;
+        // Hidden filtering is done by SearchOptions in the engine (the same
+        // path dfm-searcher uses); post-filtering here would diverge when the
+        // index metadata and filesystem disagree.
         if (!pathAllowedByRoots(path, definition.roots))
             continue;
         if (!sizeMatches(hit.size, definition.size))
