@@ -56,6 +56,10 @@ QIcon LocalFileIconProviderPrivate::fromTheme(QString iconName) const
         iconName = "chmsee";
     } else if (iconName == "Zoom.png") {
         iconName = "application-x-zoom";
+    } else if (iconName == "application-vnd.efi.img") {
+        iconName = "application-x-raw-disk-image";
+    } else if (iconName == "application-vnd.efi.iso") {
+        iconName = "application-x-cd-image";
     } else {
         return icon;
     }

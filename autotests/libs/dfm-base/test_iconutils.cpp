@@ -39,6 +39,16 @@ TEST(IconUtilsTest, RenderIconBackgroundEmptySize)
     EXPECT_TRUE(pm.isNull());
 }
 
+TEST(IconUtilsTest, NormalizeEfiImageIconNamesToLegacyThemeIcons)
+{
+    EXPECT_EQ(normalizeIconName(QStringLiteral("application-vnd.efi.img")),
+              QStringLiteral("application-x-raw-disk-image"));
+    EXPECT_EQ(normalizeIconName(QStringLiteral("application-vnd.efi.iso")),
+              QStringLiteral("application-x-cd-image"));
+    EXPECT_EQ(normalizeIconName(QStringLiteral("application/x-raw-disk-image")),
+              QStringLiteral("application/x-raw-disk-image"));
+}
+
 TEST(IconUtilsTest, ShouldSkipThumbnailFrameAppImage)
 {
     EXPECT_TRUE(shouldSkipThumbnailFrame("application/vnd.appimage"));

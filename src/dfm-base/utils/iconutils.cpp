@@ -109,6 +109,13 @@ QString IconUtils::normalizeIconName(const QString &iconName)
         return QStringLiteral("chmsee");
     if (iconName == QLatin1String("Zoom.png"))
         return QStringLiteral("application-x-zoom");
+    // shared-mime-info renamed the raw disk/CD image MIME types to
+    // application/vnd.efi.{img,iso}, while deepin-icon-theme still ships the
+    // legacy application-x-raw-disk-image/application-x-cd-image icons.
+    if (iconName == QLatin1String("application-vnd.efi.img"))
+        return QStringLiteral("application-x-raw-disk-image");
+    if (iconName == QLatin1String("application-vnd.efi.iso"))
+        return QStringLiteral("application-x-cd-image");
     return iconName;
 }
 
