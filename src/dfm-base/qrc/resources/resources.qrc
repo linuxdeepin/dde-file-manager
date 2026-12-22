@@ -127,5 +127,13 @@
         <file>built-in-icons/smartdir-edit.dci</file>
         <file>built-in-icons/smartdir-refresh.dci</file>
         <file>built-in-icons/smartdir-warning.dci</file>
+        <file>built-in-icons/smartdir-symbolic.dci</file>
+        <file>built-in-icons/smartdir-card-spreadsheet.dci</file>
+        <file>built-in-icons/smartdir-card-document.dci</file>
+        <file>built-in-icons/smartdir-card-pdf.dci</file>
+        <file>built-in-icons/smartdir-card-presentation.dci</file>
+        <file>built-in-icons/smartdir-card-image.dci</file>
+        <file>built-in-icons/smartdir-card-chat.dci</file>
+        <file>built-in-icons/smartdir-card-custom.dci</file>
     </qresource>
 </RCC>

@@ -13,6 +13,7 @@
 #include <dfm-io/dfmio_utils.h>
 #include <dfm-base/utils/protocolutils.h>
 
+#include <DIconTheme>
 #include <DStyle>
 #include <DStyleOptionButton>
 
@@ -26,6 +27,7 @@
 #include <QEventLoop>
 
 DWIDGET_USE_NAMESPACE
+DGUI_USE_NAMESPACE
 using namespace dfmplugin_titlebar;
 DFMBASE_USE_NAMESPACE
 
@@ -344,7 +346,11 @@ void UrlPushButton::setCrumbDatas(const QList<CrumbData> &datas, bool stacked)
         if (data.iconName.isEmpty()) {
             setText(data.displayText);
         } else {
-            setIcon(QIcon::fromTheme(getIconName(data)));
+            const QString iconName = getIconName(data);
+            QIcon icon = DIconTheme::findQIcon(iconName);
+            if (icon.isNull())
+                icon = QIcon::fromTheme(iconName);
+            setIcon(icon);
         }
     }
     updateWidth();

@@ -6,14 +6,17 @@
 
 #include "common/smartdirhelper.h"
 #include "views/smartdircard.h"
+#include "views/smartdirhomecontrols.h"
 #include "views/smartdirhomeview.h"
 #include "views/smartdirrulebar.h"
 
 #include <dfm-base/widgets/dfmstatusbar/basicstatusbar.h>
 
 #include <DTipLabel>
+#include <QAbstractButton>
 #include <QApplication>
 #include <QKeyEvent>
+#include <QMouseEvent>
 
 #include <gtest/gtest.h>
 
@@ -95,6 +98,78 @@ TEST(SmartDirHomeViewTest, StatusBarReportsDisplayedCardCount)
     const QList<SmartDirCard *> cards = view.findChildren<SmartDirCard *>();
     ASSERT_FALSE(cards.isEmpty());
     EXPECT_EQ(tip->text(), QStringLiteral("%1 items").arg(cards.size()));
+}
+
+TEST(SmartDirHomeViewTest, ClickingBlankAreaClearsCardSelectionAndFocus)
+{
+    SmartDirHomeView view(SmartDirHelper::homeRootUrl());
+    view.show();
+    QApplication::setActiveWindow(&view);
+
+    QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+    QApplication::sendEvent(&view, &down);
+    ASSERT_FALSE(view.selectedUrlList().isEmpty());
+
+    QWidget *wall = view.findChild<QWidget *>(QStringLiteral("SmartDirCardWall"));
+    ASSERT_TRUE(wall);
+    const QPoint localPos(2, 2);
+    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(localPos),
+                        QPointF(wall->mapToGlobal(localPos)), Qt::LeftButton,
+                        Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(wall, &release);
+
+    EXPECT_TRUE(view.selectedUrlList().isEmpty());
+    EXPECT_EQ(QApplication::focusWidget(), &view);
+}
+
+TEST(SmartDirHomeViewTest, HidingPageClearsCardSelection)
+{
+    SmartDirHomeView view(SmartDirHelper::homeRootUrl());
+    view.show();
+    QApplication::setActiveWindow(&view);
+
+    QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+    QApplication::sendEvent(&view, &down);
+    ASSERT_FALSE(view.selectedUrlList().isEmpty());
+
+    view.hide();
+    EXPECT_TRUE(view.selectedUrlList().isEmpty());
+}
+
+TEST(SmartDirHomeViewTest, FilterTabsUseDesignOrderAndNewButtonIsSelfDrawn)
+{
+    SmartDirHomeView view(SmartDirHelper::homeRootUrl());
+
+    SmartDirFilterTabs *tabs = view.findChild<SmartDirFilterTabs *>();
+    ASSERT_TRUE(tabs);
+    EXPECT_EQ(tabs->mode(), SmartDirHomeFilterMode::All);
+
+    QAbstractButton *allButton = tabs->findChild<QAbstractButton *>(QStringLiteral("smartDirFilterAll"));
+    QAbstractButton *presetButton = tabs->findChild<QAbstractButton *>(QStringLiteral("smartDirFilterPresets"));
+    QAbstractButton *mineButton = tabs->findChild<QAbstractButton *>(QStringLiteral("smartDirFilterMine"));
+    ASSERT_TRUE(allButton);
+    ASSERT_TRUE(presetButton);
+    ASSERT_TRUE(mineButton);
+    EXPECT_TRUE(allButton->isChecked());
+    EXPECT_EQ(allButton->text(), QStringLiteral("All"));
+    EXPECT_EQ(presetButton->text(), QStringLiteral("System recommendations"));
+    EXPECT_EQ(mineButton->text(), QStringLiteral("My directories"));
+
+    presetButton->click();
+    EXPECT_EQ(tabs->mode(), SmartDirHomeFilterMode::Presets);
+    EXPECT_TRUE(presetButton->isChecked());
+    EXPECT_FALSE(allButton->isChecked());
+
+    mineButton->click();
+    EXPECT_EQ(tabs->mode(), SmartDirHomeFilterMode::Mine);
+    EXPECT_TRUE(mineButton->isChecked());
+    EXPECT_FALSE(presetButton->isChecked());
+
+    SmartDirNewButton *newButton = view.findChild<SmartDirNewButton *>();
+    ASSERT_TRUE(newButton);
+    EXPECT_EQ(newButton->text(), QStringLiteral("New smart directory"));
+    EXPECT_EQ(newButton->height(), 30);
+    EXPECT_GE(newButton->sizeHint().width(), 100);
 }
 
 TEST(SmartDirRuleBarTest, BuildsForMissingRuleWithoutCrash)

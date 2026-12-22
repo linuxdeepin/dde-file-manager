@@ -9,12 +9,16 @@
 #include <dfm-base/base/application/application.h>
 
 #include <DGuiApplicationHelper>
+#include <DDciIcon>
+#include <DDciIconPalette>
 #include <DPalette>
 #include <DPaletteHelper>
 
 #include <QContextMenuEvent>
+#include <QEvent>
 #include <QFocusEvent>
 #include <QHBoxLayout>
+#include <QHash>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -27,11 +31,90 @@ DGUI_USE_NAMESPACE
 namespace {
 
 // Compact card matching the computer item look: fixed height, capped width,
-// rounded background that only appears on hover/selection like ComputerView.
+// rounded white card surface that strengthens on hover/selection like ComputerView.
 constexpr int kCardHeight { 104 };
-constexpr int kCardRadius { 18 };
+constexpr int kCardRadius { 16 };
+constexpr int kCardPadding { 12 };
+constexpr int kCardIconSize { 24 };
+constexpr int kTagHeight { 16 };
+constexpr int kTagRadius { 4 };
+constexpr int kTagHorizontalPadding { 6 };
+constexpr int kTagFontPixelSize { 10 };
 
 }   // namespace
+
+namespace dfmplugin_smartdirectory {
+
+class SmartDirTagLabel final : public QLabel
+{
+public:
+    explicit SmartDirTagLabel(QWidget *parent = nullptr)
+        : QLabel(parent)
+    {
+        setTextFormat(Qt::PlainText);
+        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        setFixedHeight(kTagHeight);
+        setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+        setAttribute(Qt::WA_TransparentForMouseEvents, true);
+
+        QFont tagFont = font();
+        tagFont.setPixelSize(kTagFontPixelSize);
+        setFont(tagFont);
+    }
+
+    void setAccent(bool value)
+    {
+        if (accent == value)
+            return;
+        accent = value;
+        update();
+    }
+
+    QSize sizeHint() const override
+    {
+        return QSize(fontMetrics().horizontalAdvance(text()) + kTagHorizontalPadding * 2,
+                     kTagHeight);
+    }
+
+    QSize minimumSizeHint() const override
+    {
+        return sizeHint();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event)
+
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setFont(font());
+
+        const QPalette::ColorGroup group = palette().currentColorGroup();
+        const QColor accentColor = palette().color(group, QPalette::Highlight);
+        const QColor textColor = palette().color(group, QPalette::Text);
+
+        QColor background = accent ? accentColor : textColor;
+        background.setAlphaF(0.05);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(background);
+        painter.drawRoundedRect(rect(), kTagRadius, kTagRadius);
+
+        QColor foreground = accent ? accentColor : textColor;
+        if (!accent)
+            foreground.setAlphaF(0.70);
+        painter.setPen(foreground);
+        const QRect textRect = rect().adjusted(kTagHorizontalPadding, 0,
+                                               -kTagHorizontalPadding, 0);
+        painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter,
+                         fontMetrics().elidedText(text(), Qt::ElideRight, textRect.width()));
+    }
+
+private:
+    bool accent { false };
+};
+
+}   // namespace dfmplugin_smartdirectory
 
 ElidedLabel::ElidedLabel(QWidget *parent)
     : QLabel(parent)
@@ -48,6 +131,12 @@ void ElidedLabel::setFullText(const QString &text)
     update();
 }
 
+void ElidedLabel::setTextOpacity(qreal opacity)
+{
+    textOpacity = qBound<qreal>(0.0, opacity, 1.0);
+    update();
+}
+
 QSize ElidedLabel::sizeHint() const
 {
     return QSize(0, fontMetrics().height());
@@ -59,7 +148,10 @@ void ElidedLabel::paintEvent(QPaintEvent *event)
 
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(palette().color(foregroundRole()));
+    QColor textColor = palette().color(foregroundRole());
+    if (textOpacity < 1.0)
+        textColor.setAlphaF(textOpacity);
+    painter.setPen(textColor);
     const QString text = fontMetrics().elidedText(completeText, Qt::ElideRight, width());
     painter.drawText(rect(), alignment() | Qt::TextSingleLine, text);
 }
@@ -81,44 +173,62 @@ SmartDirCard::SmartDirCard(QWidget *parent)
     setAttribute(Qt::WA_Hover, true);
     setMouseTracking(true);
 
-    auto mainLayout = new QHBoxLayout(this);
-    mainLayout->setContentsMargins(16, 12, 16, 12);
-    mainLayout->setSpacing(12);
+    auto mainLayout = new QVBoxLayout(this);
+    mainLayout->setContentsMargins(kCardPadding, kCardPadding, kCardPadding, kCardPadding);
+    mainLayout->setSpacing(0);
 
-    // Icon on the left, text on the right, like a computer item.
+    auto topRow = new QHBoxLayout;
+    topRow->setContentsMargins(0, 0, 0, 0);
+    topRow->setSpacing(8);
+
     iconLabel = new QLabel(this);
-    iconLabel->setFixedSize(32, 32);
+    iconLabel->setObjectName(QStringLiteral("smartDirCardIcon"));
+    iconLabel->setFixedSize(kCardIconSize, kCardIconSize);
     iconLabel->setAlignment(Qt::AlignCenter);
-    iconLabel->setPixmap(QIcon::fromTheme(QStringLiteral("folder-saved-search-symbolic"))
-                                 .pixmap(32, 32));
-    mainLayout->addWidget(iconLabel, 0, Qt::AlignTop);
-
-    auto textLayout = new QVBoxLayout;
-    textLayout->setContentsMargins(0, 0, 0, 0);
-    textLayout->setSpacing(4);
+    topRow->addWidget(iconLabel, 0, Qt::AlignVCenter);
+    updateCardIcon();
 
     nameLabel = new ElidedLabel(this);
     QFont nameFont = nameLabel->font();
     nameFont.setPixelSize(QFontInfo(nameFont).pixelSize() + 2);
     nameFont.setWeight(QFont::Medium);
     nameLabel->setFont(nameFont);
+    topRow->addWidget(nameLabel, 1, Qt::AlignVCenter);
+    mainLayout->addLayout(topRow);
+    mainLayout->addSpacing(8);
 
     descriptionLabel = new ElidedLabel(this);
-    descriptionLabel->setForegroundRole(QPalette::PlaceholderText);
+    descriptionLabel->setObjectName(QStringLiteral("smartDirCardDescription"));
+    descriptionLabel->setForegroundRole(QPalette::Text);
+    descriptionLabel->setTextOpacity(0.56);
+    QFont descriptionFont = descriptionLabel->font();
+    descriptionFont.setPixelSize(12);
+    descriptionLabel->setFont(descriptionFont);
+    mainLayout->addWidget(descriptionLabel);
+    mainLayout->addSpacing(7);
 
-    sourceLabel = new QLabel(this);
-    sourceLabel->setForegroundRole(QPalette::PlaceholderText);
-    QFont sourceFont = sourceLabel->font();
-    sourceFont.setPointSizeF(qMax(7.0, sourceFont.pointSizeF() - 1));
-    sourceLabel->setFont(sourceFont);
-    sourceLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    sourceLabel = new SmartDirTagLabel(this);
+    sourceLabel->setObjectName(QStringLiteral("smartDirCardTag"));
+    mainLayout->addWidget(sourceLabel, 0, Qt::AlignLeft);
+    mainLayout->addStretch(1);
+}
 
-    textLayout->addWidget(nameLabel);
-    textLayout->addWidget(descriptionLabel);
-    textLayout->addStretch(1);
-    textLayout->addWidget(sourceLabel, 0, Qt::AlignLeft);
+QString SmartDirCard::iconNameForData(const SmartDirCardData &data)
+{
+    if (data.kind == SmartDirCardKind::Invalid)
+        return QStringLiteral("dialog-warning-symbolic");
+    if (data.kind == SmartDirCardKind::User)
+        return QStringLiteral("smartdir-card-custom");
 
-    mainLayout->addLayout(textLayout, 1);
+    static const QHash<QString, QString> presetIcons {
+        { QStringLiteral("preset-spreadsheet"), QStringLiteral("smartdir-card-spreadsheet") },
+        { QStringLiteral("preset-document"), QStringLiteral("smartdir-card-document") },
+        { QStringLiteral("preset-pdf"), QStringLiteral("smartdir-card-pdf") },
+        { QStringLiteral("preset-presentation"), QStringLiteral("smartdir-card-presentation") },
+        { QStringLiteral("preset-image"), QStringLiteral("smartdir-card-image") },
+        { QStringLiteral("preset-chat"), QStringLiteral("smartdir-card-chat") }
+    };
+    return presetIcons.value(data.id, QStringLiteral("folder-saved-search-symbolic"));
 }
 
 void SmartDirCard::setCardData(const SmartDirCardData &data)
@@ -127,14 +237,50 @@ void SmartDirCard::setCardData(const SmartDirCardData &data)
     nameLabel->setFullText(data.displayName);
     descriptionLabel->setFullText(data.description);
     sourceLabel->setText(data.sourceText);
-
-    const QIcon icon = QIcon::fromTheme(data.kind == SmartDirCardKind::Invalid
-                                                ? QStringLiteral("dialog-warning-symbolic")
-                                                : QStringLiteral("folder-saved-search-symbolic"));
-    iconLabel->setPixmap(icon.pixmap(32, 32));
+    sourceLabel->setAccent(data.kind == SmartDirCardKind::User);
+    updateCardIcon();
 
     setAccessibleName(data.displayName);
     setToolTip(SmartDirTextUtils::boundedToolTip(data.displayName));
+}
+
+void SmartDirCard::updateCardIcon()
+{
+    if (!iconLabel)
+        return;
+
+    const QString iconName = SmartDirCard::iconNameForData(data);
+    const qreal dpr = devicePixelRatioF();
+    const bool darkTheme = DGuiApplicationHelper::instance()->themeType()
+            == DGuiApplicationHelper::DarkType;
+    const DDciIcon::Theme theme = darkTheme ? DDciIcon::Dark : DDciIcon::Light;
+
+    const DDciIcon dciIcon = DDciIcon::fromTheme(iconName);
+    if (!dciIcon.isNull()) {
+        const DDciIconPalette iconPalette(palette().color(QPalette::Text),
+                                          palette().color(QPalette::Window));
+        const QPixmap pixmap = dciIcon.pixmap(qMax<qreal>(1.0, dpr), kCardIconSize,
+                                              theme, DDciIcon::Normal, iconPalette);
+        if (!pixmap.isNull()) {
+            iconLabel->setPixmap(pixmap);
+            return;
+        }
+    }
+
+    const QIcon fallback = QIcon::fromTheme(iconName);
+    if (!fallback.isNull())
+        iconLabel->setPixmap(fallback.pixmap(QSize(kCardIconSize, kCardIconSize), dpr));
+    else
+        iconLabel->clear();
+}
+
+void SmartDirCard::changeEvent(QEvent *event)
+{
+    if (event && (event->type() == QEvent::PaletteChange
+                  || event->type() == QEvent::ApplicationPaletteChange)) {
+        updateCardIcon();
+    }
+    QFrame::changeEvent(event);
 }
 
 void SmartDirCard::setSelected(bool selected)
@@ -150,33 +296,35 @@ void SmartDirCard::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event)
 
-    // Mirror ComputerItemDelegate::prepareColor: base background by default,
-    // a lighter/stronger rounded rect on hover and a stronger one when
-    // selected, so the card does not look like a permanently filled box.
+    // Mirror ComputerItemDelegate::prepareColor: the resting card is the
+    // window base surface; hover and selection add a subtle stronger tint.
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
 
-    const DPalette palette = DPaletteHelper::instance()->palette(this);
-    QColor baseColor = palette.color(DPalette::Active, DPalette::ItemBackground);
-
+    const QPalette widgetPalette = palette();
     const bool darkTheme = DGuiApplicationHelper::instance()->themeType()
             == DGuiApplicationHelper::DarkType;
 
+    QColor baseColor = widgetPalette.color(QPalette::Base);
     if (selected) {
-        baseColor.setAlpha(qMin(255, baseColor.alpha() + 40));
+        baseColor = darkTheme ? DGuiApplicationHelper::adjustColor(baseColor, 0, 0, 8, 0, 0, 0, 0)
+                              : baseColor.darker(106);
     } else if (underMouse()) {
-        baseColor = darkTheme ? DGuiApplicationHelper::adjustColor(baseColor, 0, 0, 5, 0, 0, 0, 0)
-                              : baseColor.lighter();
+        baseColor = darkTheme ? DGuiApplicationHelper::adjustColor(baseColor, 0, 0, 4, 0, 0, 0, 0)
+                              : baseColor.darker(103);
     }
-    // The design keeps a visible card surface at rest; hover and selection only
-    // strengthen it (computer items behave the same way).
 
+    const QRect cardRect = rect().adjusted(1, 1, -1, -1);
+    QColor shadowColor = widgetPalette.color(QPalette::Text);
+    shadowColor.setAlpha(14);
     painter.setPen(Qt::NoPen);
+    painter.setBrush(shadowColor);
+    painter.drawRoundedRect(cardRect.translated(0, 1), kCardRadius, kCardRadius);
     painter.setBrush(baseColor);
-    painter.drawRoundedRect(rect().adjusted(1, 1, -1, -1), kCardRadius, kCardRadius);
+    painter.drawRoundedRect(cardRect, kCardRadius, kCardRadius);
 
     if (hasFocus()) {
-        QPen focusPen(palette.color(DPalette::Active, DPalette::Highlight));
+        QPen focusPen(DPaletteHelper::instance()->palette(this).color(DPalette::Active, DPalette::Highlight));
         focusPen.setWidth(2);
         painter.setPen(focusPen);
         painter.setBrush(Qt::NoBrush);

@@ -7,15 +7,18 @@
 #include "query/smartdirpreviewregistry.h"
 #include "storage/smartdirstorage.h"
 
+#include <DIconTheme>
+
 #include <QVariantMap>
 
 DPSMARTDIR_USE_NAMESPACE
+DGUI_USE_NAMESPACE
 
 namespace dfmplugin_smartdirectory {
 
 inline constexpr char kHomeScheme[] { "smartdirectory-home" };
 inline constexpr char kResultScheme[] { "smartdirectory" };
-inline constexpr char kIconName[] { "folder-saved-search-symbolic" };
+inline constexpr char kIconName[] { "smartdir-symbolic" };
 
 QString SmartDirHelper::resultScheme()
 {
@@ -59,7 +62,9 @@ QUrl SmartDirHelper::previewUrl(const QString &previewId)
 
 QIcon SmartDirHelper::icon()
 {
-    return QIcon::fromTheme(kIconName);
+    const QIcon icon = DIconTheme::findQIcon(kIconName);
+    return icon.isNull() ? QIcon::fromTheme(QStringLiteral("folder-saved-search-symbolic"))
+                         : icon;
 }
 
 QString SmartDirHelper::iconName()
