@@ -1,3 +1,15 @@
+dde-file-manager (6.6.17) unstable; urgency=medium
+
+  * fix(usbrepair): load file manager translations in the standalone repair dialog
+  * feat(customization): add dconfig switches for file manager entries and folder sharing
+  * fix(workspace): allow remote copy paste when clipboard url list is empty
+  * fix: do not run the network check on afc devices
+  * build: drop -Ofast, use -fstack-protector-strong, add opt-in LTO
+  * refactor: remove obsolete dlnfs automount scripts and DBus trigger
+  * fix: resolve icon double-scaling at fractional DPR in breadcrumb dropdown
+
+ -- Zhang Sheng <zhangsheng@uniontech.com>  Tue, 22 Dec 2026 20:49:39 +0800
+
 dde-file-manager (6.6.16) unstable; urgency=medium
 
   * i18n: Translate dde-file-manager.ts in sv
