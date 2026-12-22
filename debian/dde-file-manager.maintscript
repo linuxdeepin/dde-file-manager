@@ -1,0 +1,5 @@
+# Remove obsolete dlnfs automount conffiles.
+# The Xsession-based dlnfs mount scheme was replaced by dlnfs-service's
+# pam_exec script (dlnfs-mount-ses-open); these files are no longer shipped.
+rm_conffile /etc/X11/Xsession.d/99dfm-dlnfs-automount 6.6.17~
+rm_conffile /etc/deepin/dde-file-manager/dfm-dlnfs-automount 6.6.17~

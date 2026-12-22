@@ -6,8 +6,7 @@
  * @file test_devicemanager_cov2.cpp
  * @brief Coverage for DeviceManagerPrivate methods (devicemanager.cpp):
  *        shouldAutoMountBlockDevice, shouldAutoMountBlockDeviceAtRuntime,
- *        mountAllBlockDev, isDaemonMountRunning, handleDlnfsMount,
- *        unmountStackedMount.
+ *        mountAllBlockDev, isDaemonMountRunning, unmountStackedMount.
  *        Private members accessed via d-> (global -fno-access-control).
  */
 
@@ -20,8 +19,6 @@
 
 #include <dfm-base/base/device/devicemanager.h>
 #include <dfm-base/base/device/private/devicemanager_p.h>
-#include <dfm-base/base/configs/dconfig/dconfigmanager.h>
-#include <dfm-base/dbusservice/global_server_defines.h>
 
 using namespace dfmbase;
 using namespace GlobalServerDefines;
@@ -139,26 +136,6 @@ TEST_F(DeviceManagerCov2Test, IsDaemonMountRunning_Callable_NoCrash)
 {
     EXPECT_NO_FATAL_FAILURE({
         (void)DeviceManagerPrivate::isDaemonMountRunning();
-    });
-}
-
-// ---- handleDlnfsMount ----
-
-TEST_F(DeviceManagerCov2Test, HandleDlnfsMount_MountDisabled_NoCrash)
-{
-    stub.set_lamda(&DConfigManager::value, [](void *, const QString &, const QString &, const QVariant &) {
-        __DBG_STUB_INVOKE__
-        return QVariant(false);
-    });
-    EXPECT_NO_FATAL_FAILURE({
-        DeviceManagerPrivate::handleDlnfsMount("/mnt/test", true);
-    });
-}
-
-TEST_F(DeviceManagerCov2Test, HandleDlnfsMount_Unmount_NoCrash)
-{
-    EXPECT_NO_FATAL_FAILURE({
-        DeviceManagerPrivate::handleDlnfsMount("/mnt/test", false);
     });
 }
 
