@@ -123,8 +123,7 @@ void FolderViewDelegate::paintItemIcon(QPainter *painter, const QStyleOptionView
     iconRect.moveTop(iconRect.top() + (opt.rect.bottom() - iconRect.bottom()) / 2);
 
     const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
-    QPixmap px = icon.pixmap(iconRect.size() * dpr);
-    px.setDevicePixelRatio(dpr);
+    QPixmap px = icon.pixmap(iconRect.size(), dpr, QIcon::Normal, QIcon::Off);
 
     // Draw at top-left without stretching to avoid resampling blur
     painter->drawPixmap(iconRect.topLeft(), px);
