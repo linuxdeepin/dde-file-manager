@@ -382,4 +382,21 @@ std::optional<int> GroupedModelData::findFileStartPos(const QUrl &url) const
     return std::nullopt;
 }
 
+QString GroupedModelData::findGroupKeyOf(const QUrl &url) const
+{
+    QMutexLocker locker(&m_mutex);
+
+    if (!url.isValid()) {
+        return QString();
+    }
+
+    for (const auto &group : groups) {
+        if (group.findFileIndex(url).has_value()) {
+            return group.groupKey;
+        }
+    }
+
+    return QString();
+}
+
 DPWORKSPACE_END_NAMESPACE
