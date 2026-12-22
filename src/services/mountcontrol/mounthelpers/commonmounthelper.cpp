@@ -94,9 +94,10 @@ QVariantMap CommonMountHelper::unmount(const QString &path, const QVariantMap &o
 //      preventing a caller from spoofing /media/<other-user>/... via symlinks.
 //
 // 2. path form check:
-//      `path` must be of the form /media/<user>/<dir>. The captured <user> is
-//      resolved via getpwnam_r and its uid compared against callerID; only the
-//      mount-point owner gets the polkit bypass.
+//      `path` must be of the form /media/<user>/<dir> or, on systems whose
+//      udisks2 mounts removable media under /run/media, /run/media/<user>/<dir>.
+//      The captured <user> is resolved via getpwnam_r and its uid compared
+//      against callerID; only the mount-point owner gets the polkit bypass.
 bool CommonMountHelper::checkAuthentication(const QString &appName, const uint callerID, const bool doMount, const QString &path)
 {
     // For unmount operations only, bypass polkit if the caller owns the mount point.
@@ -109,8 +110,9 @@ bool CommonMountHelper::checkAuthentication(const QString &appName, const uint c
             return false;
         }
 
-        // (2) Form check: /media/<user>/<dir>, and the caller must be <user>.
-        static const QRegularExpression re("^/media/([^/]+)/.+");
+        // (2) Form check: /media/<user>/<dir> or /run/media/<user>/<dir>,
+        //     and the caller must be <user>.
+        static const QRegularExpression re("^/(?:run/)?media/([^/]+)/.+");
         QRegularExpressionMatch match = re.match(path);
         if (match.hasMatch()) {
             const QString &userName = match.captured(1);

@@ -22,6 +22,7 @@
 #include <QDBusUnixFileDescriptor>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QLibrary>
 #include <QTemporaryDir>
 #include <QUrl>
@@ -924,6 +925,66 @@ TEST_F(MountAuthTest, CheckAuthentication_DefaultUsesGenericAction)
     EXPECT_FALSE(ok);
     ASSERT_EQ(g_polkitActions.size(), 1);
     EXPECT_EQ(g_polkitActions.first(), QString(kPolicyKitActionIdDefault));
+}
+
+// Unmounting the caller's own /media or /run/media mount must bypass polkit.
+TEST_F(MountAuthTest, CheckAuthentication_UnmountOwnerMediaPathsBypassPolkit)
+{
+    struct passwd *current = getpwuid(getuid());
+    ASSERT_NE(current, nullptr);
+    const QString userName = QString::fromLocal8Bit(current->pw_name);
+    const uid_t uid = current->pw_uid;
+    const QStringList paths {
+        QStringLiteral("/media/%1/ut-disk").arg(userName),
+        QStringLiteral("/run/media/%1/ut-disk").arg(userName)
+    };
+    QString canonicalPath;
+    stub.set_lamda(&QFileInfo::canonicalFilePath, [&canonicalPath](const QFileInfo *) -> QString {
+        return canonicalPath;
+    });
+
+    CommonMountHelper helper(nullptr);
+    for (const QString &path : paths) {
+        canonicalPath = path;
+        EXPECT_TRUE(helper.checkAuthentication("ut-app", uid, false, path))
+                << path.toStdString();
+    }
+    EXPECT_TRUE(g_polkitActions.isEmpty());
+}
+
+// A /run/media mount owned by another user must still go through polkit.
+TEST_F(MountAuthTest, CheckAuthentication_UnmountOtherUserRunMediaUsesPolkit)
+{
+    struct passwd *current = getpwuid(getuid());
+    struct passwd *other = getpwnam("nobody");
+    if (!current || !other || current->pw_uid == other->pw_uid)
+        GTEST_SKIP() << "No second local user available for the ownership test";
+
+    const QString path = QStringLiteral("/run/media/%1/ut-disk")
+                                 .arg(QString::fromLocal8Bit(other->pw_name));
+    stub.set_lamda(&QFileInfo::canonicalFilePath, [&path](const QFileInfo *) -> QString {
+        return path;
+    });
+    g_polkitAllowed = false;
+
+    CommonMountHelper helper(nullptr);
+    EXPECT_FALSE(helper.checkAuthentication("ut-app", current->pw_uid, false, path));
+    ASSERT_EQ(g_polkitActions.size(), 1);
+    EXPECT_EQ(g_polkitActions.first(), QString(kPolicyKitActionIdDefault));
+}
+
+// A non-canonical /run/media path must not take the owner bypass.
+TEST_F(MountAuthTest, CheckAuthentication_UnmountNonCanonicalRunMediaRejected)
+{
+    const QString path = QStringLiteral("/run/media/ut-user/../other/ut-disk");
+    stub.set_lamda(&QFileInfo::canonicalFilePath,
+                   [](const QFileInfo *) -> QString {
+        return QStringLiteral("/run/media/other/ut-disk");
+    });
+
+    CommonMountHelper helper(nullptr);
+    EXPECT_FALSE(helper.checkAuthentication("ut-app", 1000, false, path));
+    EXPECT_TRUE(g_polkitActions.isEmpty());
 }
 
 /******************************************************************************/
