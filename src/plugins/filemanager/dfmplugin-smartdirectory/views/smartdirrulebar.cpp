@@ -75,29 +75,26 @@ QString fallbackIconName(const QString &iconName)
     return fallbacks.value(iconName);
 }
 
-QIcon tintedResourceIcon(const QString &resourcePath, const QColor &color)
-{
-    const QPixmap source(resourcePath);
-    if (source.isNull())
-        return QIcon();
-
-    QPixmap tinted(source.size());
-    tinted.fill(Qt::transparent);
-    QPainter painter(&tinted);
-    painter.drawPixmap(0, 0, source);
-    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
-    painter.fillRect(tinted.rect(), color);
-    painter.end();
-    return QIcon(tinted);
-}
-
-QIcon actionIcon(const QString &resourcePath,
+QIcon actionIcon(const QString &iconName,
+                 int iconSize,
                  std::initializer_list<const char *> fallbackThemeNames,
-                 const QColor &color)
+                 const QPalette &palette,
+                 qreal devicePixelRatio)
 {
-    const QIcon resourceIcon = tintedResourceIcon(resourcePath, color);
-    if (!resourceIcon.isNull())
-        return resourceIcon;
+    const DDciIcon dciIcon = DDciIcon::fromTheme(iconName);
+    if (!dciIcon.isNull()) {
+        const QColor background = palette.color(QPalette::Window);
+        const QColor foreground = palette.color(QPalette::Text);
+        const DDciIcon::Theme theme = background.lightness() < 128
+                ? DDciIcon::Dark
+                : DDciIcon::Light;
+        const DDciIconPalette iconPalette(foreground, background);
+        const QPixmap pixmap = dciIcon.pixmap(qMax<qreal>(1.0, devicePixelRatio),
+                                              iconSize, theme, DDciIcon::Normal,
+                                              iconPalette);
+        if (!pixmap.isNull())
+            return QIcon(pixmap);
+    }
 
     for (const char *name : fallbackThemeNames) {
         const QIcon icon = QIcon::fromTheme(QString::fromLatin1(name));
@@ -326,7 +323,6 @@ SmartDirRuleBar::SmartDirRuleBar(QWidget *parent)
     alertButton = new DToolButton(this);
     alertButton->setObjectName(QStringLiteral("smartDirRuleBarAlert"));
     alertButton->setAutoRaise(true);
-    alertButton->setIcon(QIcon::fromTheme(QStringLiteral("dialog-warning-symbolic")));
     alertButton->setIconSize(QSize(kAlertIconSize, kAlertIconSize));
     alertButton->setFixedSize(kControlSize, kControlSize);
     alertButton->setToolTip(tr("Some search targets or locations are unavailable"));
@@ -646,13 +642,17 @@ void SmartDirRuleBar::refresh()
 
 void SmartDirRuleBar::updateActionIcons()
 {
-    const QColor color = palette().color(QPalette::Text);
-    refreshButton->setIcon(actionIcon(
-            QStringLiteral(":/icons/deepin/builtin/texts/dfm_smartdir_refresh_16px.svg"),
-            { "view-refresh", "view-refresh-symbolic" }, color));
-    editButton->setIcon(actionIcon(
-            QStringLiteral(":/icons/deepin/builtin/texts/dfm_smartdir_edit_16px.svg"),
-            { "edit", "document-edit-symbolic" }, color));
+    const QPalette currentPalette = palette();
+    const qreal devicePixelRatio = devicePixelRatioF();
+    alertButton->setIcon(actionIcon(QStringLiteral("smartdir-warning"), kAlertIconSize,
+                                    { "dialog-warning-symbolic" }, currentPalette,
+                                    devicePixelRatio));
+    refreshButton->setIcon(actionIcon(QStringLiteral("smartdir-refresh"), kControlIconSize,
+                                      { "view-refresh", "view-refresh-symbolic" }, currentPalette,
+                                      devicePixelRatio));
+    editButton->setIcon(actionIcon(QStringLiteral("smartdir-edit"), kControlIconSize,
+                                   { "edit", "document-edit-symbolic" }, currentPalette,
+                                   devicePixelRatio));
 }
 
 void SmartDirRuleBar::resizeEvent(QResizeEvent *event)

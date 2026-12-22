@@ -16,8 +16,10 @@
 
 #include <dfm-framework/dpf.h>
 
+#include <DDciIcon>
 #include <DToolButton>
 #include <QAction>
+#include <QFile>
 #include <QFontInfo>
 #include <QIcon>
 #include <QLabel>
@@ -393,19 +395,35 @@ TEST(SmartDirPreviewTest, RuleBarOverflowUsesEllipsisAndShowsHiddenTags)
 
 TEST(SmartDirPreviewTest, RuleBarPlacesEditLeftOfRefresh)
 {
+    EXPECT_TRUE(QFile::exists(QStringLiteral(":/dsg/built-in-icons/smartdir-edit.dci")));
+    EXPECT_TRUE(QFile::exists(QStringLiteral(":/dsg/built-in-icons/smartdir-refresh.dci")));
+    EXPECT_TRUE(QFile::exists(QStringLiteral(":/dsg/built-in-icons/smartdir-warning.dci")));
+    EXPECT_FALSE(DTK_GUI_NAMESPACE::DDciIcon::fromTheme(QStringLiteral("smartdir-edit")).isNull());
+    EXPECT_FALSE(DTK_GUI_NAMESPACE::DDciIcon::fromTheme(QStringLiteral("smartdir-refresh")).isNull());
+    EXPECT_FALSE(DTK_GUI_NAMESPACE::DDciIcon::fromTheme(QStringLiteral("smartdir-warning")).isNull());
+    EXPECT_FALSE(QFile::exists(
+            QStringLiteral(":/icons/deepin/builtin/texts/dfm_smartdir_edit_16px.svg")));
+    EXPECT_FALSE(QFile::exists(
+            QStringLiteral(":/icons/deepin/builtin/texts/dfm_smartdir_refresh_16px.svg")));
+
     SmartDirRuleBar bar;
     bar.resize(1040, 40);
     bar.setUrl(SmartDirHelper::resultUrl(QStringLiteral("sd-controls-order")));
+    auto *alert = bar.findChild<DTK_WIDGET_NAMESPACE::DToolButton *>(
+            QStringLiteral("smartDirRuleBarAlert"));
     auto *edit = bar.findChild<DTK_WIDGET_NAMESPACE::DToolButton *>(
             QStringLiteral("smartDirRuleBarEdit"));
     auto *refresh = bar.findChild<DTK_WIDGET_NAMESPACE::DToolButton *>(
             QStringLiteral("smartDirRuleBarRefresh"));
+    ASSERT_NE(alert, nullptr);
     ASSERT_NE(edit, nullptr);
     ASSERT_NE(refresh, nullptr);
 
     edit->show();
     bar.show();
     QCoreApplication::processEvents();
+    EXPECT_FALSE(alert->icon().isNull());
+    EXPECT_FALSE(edit->icon().isNull());
     EXPECT_FALSE(refresh->icon().isNull());
     EXPECT_EQ(refresh->width(), 30);
     EXPECT_EQ(edit->width(), 30);
