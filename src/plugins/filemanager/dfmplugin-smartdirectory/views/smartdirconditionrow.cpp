@@ -43,6 +43,7 @@
 #include <QStandardItemModel>
 #include <QStandardPaths>
 #include <QStyle>
+#include <QStyleOptionButton>
 #include <QStyleOptionComboBox>
 #include <QStylePainter>
 #include <QTimer>
@@ -591,9 +592,16 @@ protected:
 
         const QRect editRect = style()->subControlRect(
                 QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, this);
-        const QRect textRect = editRect.adjusted(10, 0, -4, 0);
+        QRect textRect = editRect.adjusted(10, 0, -4, 0);
         if (textRect.width() <= 0)
             return;
+        if (fontMetrics().horizontalAdvance(text) > textRect.width()) {
+            const QRect tightRect = editRect.adjusted(8, 0, 0, 0);
+            if (tightRect.width() > textRect.width()
+                && fontMetrics().horizontalAdvance(text) <= tightRect.width()) {
+                textRect = tightRect;
+            }
+        }
         const QString shown = fontMetrics().elidedText(
                 text, Qt::ElideRight, textRect.width());
         // Follow the palette group from the style option rather than
@@ -640,8 +648,13 @@ private:
         const QRect editRect = style()->subControlRect(
                 QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, this);
         const QRect textRect = editRect.adjusted(10, 0, -4, 0);
-        return textRect.width() <= 0
-                || fontMetrics().horizontalAdvance(text) > textRect.width();
+        if (textRect.width() <= 0)
+            return true;
+        const int textWidth = fontMetrics().horizontalAdvance(text);
+        if (textWidth <= textRect.width())
+            return false;
+        const QRect tightRect = editRect.adjusted(8, 0, 0, 0);
+        return textWidth > tightRect.width();
     }
 };
 
@@ -665,6 +678,37 @@ public:
             setItemText(0, text);
         setCurrentIndex(0);
         setAccessibleName(text);
+    }
+};
+
+// Narrow scope selector rendered in the design's button style: centered label,
+// no arrow gutter, while keeping combo popup/keyboard behavior from MenuCombo.
+class ButtonCombo : public MenuCombo
+{
+public:
+    using MenuCombo::MenuCombo;
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event)
+        QPainter painter(this);
+        QStyleOptionButton option;
+        option.initFrom(this);
+        option.rect = rect();
+        option.text.clear();
+        style()->drawControl(QStyle::CE_PushButton, &option, &painter, this);
+
+        const QString text = currentText();
+        if (text.isEmpty())
+            return;
+        const QPalette::ColorGroup group = isEnabled()
+                ? palette().currentColorGroup()
+                : QPalette::Disabled;
+        painter.setPen(palette().color(group, QPalette::ButtonText));
+        painter.setFont(font());
+        painter.drawText(rect().adjusted(4, 0, -4, 0), Qt::AlignCenter,
+                         fontMetrics().elidedText(text, Qt::ElideRight, width() - 8));
     }
 };
 
@@ -899,6 +943,7 @@ void SmartDirConditionRow::rebuildUi()
     relativeValueSpin = nullptr;
     relativeUnitCombo = nullptr;
     locationTrigger = nullptr;
+    locationScopeCombo = nullptr;
     sizeOperatorCombo = nullptr;
     sizeMinEdit = nullptr;
     sizeMaxEdit = nullptr;
@@ -1806,6 +1851,43 @@ void SmartDirConditionRow::buildLocationBody(QHBoxLayout *topLine)
         openLocationPopup(locationTrigger);
     });
     updateLocationTrigger();
+
+    locationScopeCombo = new ButtonCombo(bodyWidget);
+    locationScopeCombo->setObjectName(QStringLiteral("smartDirLocationScopeCombo"));
+    locationScopeCombo->setFixedSize(74, 30);
+    locationScopeCombo->addItem(tr("Include subdirectories"), true);
+    locationScopeCombo->addItem(tr("Current folder only"), false);
+    topLine->addSpacing(6);
+    topLine->addWidget(locationScopeCombo);
+    connect(static_cast<MenuCombo *>(locationScopeCombo), &MenuCombo::popupRequested, this,
+            [this]() { openItemMenu(locationScopeCombo); });
+    connect(locationScopeCombo, QOverload<int>::of(&QComboBox::activated), this,
+            &SmartDirConditionRow::onLocationScopeChanged);
+    updateLocationScopeCombo();
+}
+
+void SmartDirConditionRow::updateLocationScopeCombo()
+{
+    if (!locationScopeCombo)
+        return;
+    const bool wasUpdating = updatingUi;
+    updatingUi = true;
+    const int index = locationScopeCombo->findData(locationRecursive);
+    locationScopeCombo->setCurrentIndex(index >= 0 ? index : 0);
+    updatingUi = wasUpdating;
+}
+
+void SmartDirConditionRow::onLocationScopeChanged(int index)
+{
+    if (updatingUi || !locationScopeCombo || index < 0)
+        return;
+    const bool recursive = locationScopeCombo->itemData(index).toBool();
+    if (recursive == locationRecursive)
+        return;
+    locationRecursive = recursive;
+    for (SmartDirRoot &root : data.roots)
+        root.recursive = recursive;
+    Q_EMIT conditionChanged();
 }
 
 bool SmartDirConditionRow::locationContains(const QUrl &url) const

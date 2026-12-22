@@ -92,6 +92,23 @@ TEST(SmartDirOptionsBuilderTest, BuildsOptions)
     EXPECT_EQ(api.fileExtensions(), QStringList({ QStringLiteral("pdf"), QStringLiteral("ofd") }));
 }
 
+TEST(SmartDirOptionsBuilderTest, AppliesSearchScope)
+{
+    SmartDirOptionsRequest request = baseRequest();
+    DFMSEARCH::SearchQuery query;
+    DFMSEARCH::SearchOptions options;
+    QString error;
+
+    ASSERT_TRUE(SmartDirOptionsBuilder::build(request, &query, &options, &error))
+            << error.toStdString();
+    EXPECT_EQ(options.searchScope(), DFMSEARCH::SearchScope::Recursive);
+
+    request.recursive = false;
+    ASSERT_TRUE(SmartDirOptionsBuilder::build(request, &query, &options, &error))
+            << error.toStdString();
+    EXPECT_EQ(options.searchScope(), DFMSEARCH::SearchScope::CurrentFolder);
+}
+
 TEST(SmartDirOptionsBuilderTest, BuildsMultipleTimeFiltersAsAnd)
 {
     SmartDirOptionsRequest request = baseRequest();

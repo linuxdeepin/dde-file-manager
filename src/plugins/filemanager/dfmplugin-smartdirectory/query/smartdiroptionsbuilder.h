@@ -29,6 +29,7 @@ struct SmartDirOptionsRequest
     SmartDirEntryKind entryKind { SmartDirEntryKind::FilesOnly };
     bool hiddenOnly { false };
     bool includeHidden { false };
+    bool recursive { true };
     SmartDirSize size;
     QList<SmartDirTimeCondition> timeConditions;
     QDateTime now;

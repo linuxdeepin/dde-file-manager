@@ -189,6 +189,23 @@ TEST(SmartDirQueryControllerTest, RecursiveAndDirectChildRoots)
     EXPECT_TRUE(paths.contains(keepRecursive));
     EXPECT_TRUE(paths.contains(keepDirect));
     EXPECT_FALSE(paths.contains(dropDeep));
+
+    ASSERT_EQ(backend.requests.size(), 2);
+    bool sawRecursive = false;
+    bool sawCurrentFolder = false;
+    for (const SmartDirSearchRequest &request : backend.requests) {
+        const QStringList roots = request.options.searchPaths();
+        if (request.options.searchScope() == DFMSEARCH::SearchScope::Recursive) {
+            EXPECT_EQ(roots, QStringList { recursiveRoot });
+            sawRecursive = true;
+        } else if (request.options.searchScope()
+                   == DFMSEARCH::SearchScope::CurrentFolder) {
+            EXPECT_EQ(roots, QStringList { directRoot });
+            sawCurrentFolder = true;
+        }
+    }
+    EXPECT_TRUE(sawRecursive);
+    EXPECT_TRUE(sawCurrentFolder);
 }
 
 TEST(SmartDirQueryControllerTest, UserExclusionsFilterExactPath)
