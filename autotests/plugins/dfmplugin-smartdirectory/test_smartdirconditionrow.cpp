@@ -85,6 +85,42 @@ TEST(SmartDirConditionRowTest, TimeAndLocationTriggersShowCurrentValue)
             QStringLiteral("smartDirLocationTrigger"));
     ASSERT_NE(locationTrigger, nullptr);
     EXPECT_EQ(locationTrigger->currentText(), QStringLiteral("Home"));
+    auto *locationScope = locationRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirLocationScopeCombo"));
+    ASSERT_NE(locationScope, nullptr);
+    EXPECT_EQ(locationScope->currentText(), QStringLiteral("Include subdirectories"));
+}
+
+TEST(SmartDirConditionRowTest, LocationScopeUpdatesExistingAndNewRoots)
+{
+    const QString root = QDir::homePath();
+    SmartDirConditionRow row(SmartDirEditorCondition::makeLocation(
+            { SmartDirRoot { QUrl::fromLocalFile(root), true } }));
+    auto *scope = row.findChild<QComboBox *>(
+            QStringLiteral("smartDirLocationScopeCombo"));
+    ASSERT_NE(scope, nullptr);
+    ASSERT_EQ(scope->count(), 2);
+    EXPECT_EQ(scope->currentText(), QStringLiteral("Include subdirectories"));
+
+    const int currentOnly = scope->findText(QStringLiteral("Current folder only"));
+    ASSERT_GE(currentOnly, 0);
+    scope->setCurrentIndex(currentOnly);
+    QMetaObject::invokeMethod(scope, "activated", Qt::DirectConnection,
+                              Q_ARG(int, currentOnly));
+    ASSERT_EQ(row.condition().roots.size(), 1);
+    EXPECT_FALSE(row.condition().roots.first().recursive);
+
+    row.toggleLocationRoot(QUrl::fromLocalFile(QDir::tempPath()));
+    ASSERT_EQ(row.condition().roots.size(), 2);
+    EXPECT_FALSE(row.condition().roots.last().recursive);
+
+    const int includeSubdirs = scope->findText(QStringLiteral("Include subdirectories"));
+    ASSERT_GE(includeSubdirs, 0);
+    scope->setCurrentIndex(includeSubdirs);
+    QMetaObject::invokeMethod(scope, "activated", Qt::DirectConnection,
+                              Q_ARG(int, includeSubdirs));
+    for (const SmartDirRoot &rootEntry : row.condition().roots)
+        EXPECT_TRUE(rootEntry.recursive);
 }
 
 TEST(SmartDirConditionRowTest, SecondaryRowsRenderBelowTheMainRow)
@@ -238,10 +274,14 @@ TEST(SmartDirConditionRowTest, LayoutUsesDesignWidthsAndStaysWithinContentWidth)
             QStringLiteral("smartDirDimensionCombo"));
     auto *locationTrigger = locationRow.findChild<QComboBox *>(
             QStringLiteral("smartDirLocationTrigger"));
+    auto *locationScope = locationRow.findChild<QComboBox *>(
+            QStringLiteral("smartDirLocationScopeCombo"));
     ASSERT_NE(locationDimension, nullptr);
     ASSERT_NE(locationTrigger, nullptr);
+    ASSERT_NE(locationScope, nullptr);
     EXPECT_EQ(locationDimension->width(), 100);
-    EXPECT_EQ(locationTrigger->width(), 240);
+    EXPECT_EQ(locationScope->width(), 74);
+    EXPECT_EQ(locationTrigger->width(), 160);
 
     auto sizeCondition = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
     SmartDirConditionRow sizeRow(sizeCondition);

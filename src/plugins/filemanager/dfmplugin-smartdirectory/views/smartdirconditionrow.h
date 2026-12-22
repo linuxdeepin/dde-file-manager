@@ -105,6 +105,8 @@ private:
     void openLocationPopup(ComboTrigger *trigger);
     void toggleLocationRoot(const QUrl &url);
     bool locationContains(const QUrl &url) const;
+    void updateLocationScopeCombo();
+    void onLocationScopeChanged(int index);
 
     void updateSizeFromUi();
     void updateSizeWidgetsFromData();
@@ -146,6 +148,7 @@ private:
     QSpinBox *relativeValueSpin { nullptr };
     DTK_WIDGET_NAMESPACE::DComboBox *relativeUnitCombo { nullptr };
     ComboTrigger *locationTrigger { nullptr };
+    DTK_WIDGET_NAMESPACE::DComboBox *locationScopeCombo { nullptr };
     DTK_WIDGET_NAMESPACE::DComboBox *sizeOperatorCombo { nullptr };
     DTK_WIDGET_NAMESPACE::DLineEdit *sizeMinEdit { nullptr };
     DTK_WIDGET_NAMESPACE::DLineEdit *sizeMaxEdit { nullptr };

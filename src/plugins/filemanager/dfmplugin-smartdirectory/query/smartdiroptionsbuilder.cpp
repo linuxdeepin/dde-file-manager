@@ -76,6 +76,8 @@ bool SmartDirOptionsBuilder::build(const SmartDirOptionsRequest &request,
         built.setSearchExcludedPaths(request.excludedPaths);
 
     built.setSearchMethod(request.method);
+    built.setSearchScope(request.recursive ? SearchScope::Recursive
+                                           : SearchScope::CurrentFolder);
     built.setCaseSensitive(false);
     built.setIncludeHidden(request.includeHidden || request.hiddenOnly);
     built.setHiddenOnly(request.hiddenOnly);

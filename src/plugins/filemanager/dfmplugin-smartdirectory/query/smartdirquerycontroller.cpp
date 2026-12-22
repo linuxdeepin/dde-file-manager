@@ -172,6 +172,7 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     // 1. Validate roots one by one. The engine only validates the first path.
     QStringList validRoots;
     QStringList invalidRoots;
+    QHash<QString, bool> rootRecursive;
     for (const SmartDirRoot &root : definition.roots) {
         const QString path = cleanRootPath(root.url.toLocalFile());
         const QFileInfo info(path);
@@ -179,6 +180,7 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             && !DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(QUrl::fromLocalFile(path))) {
             if (!validRoots.contains(path))
                 validRoots.append(path);
+            rootRecursive[path] = rootRecursive.value(path, false) || root.recursive;
         } else {
             invalidRoots.append(path);
         }
@@ -313,6 +315,7 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     {
         DFMSEARCH::SearchMethod method;
         QStringList roots;
+        bool recursive { true };
     };
 
     for (SmartDirTarget target : availableTargets) {
@@ -324,10 +327,23 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
         const SmartDirTargetRoots targetRoots = rootsByTarget.value(static_cast<int>(target));
 
         QList<RootGroup> groups;
-        if (!targetRoots.roots.isEmpty())
-            groups.append({ DFMSEARCH::SearchMethod::Indexed, targetRoots.roots });
-        if (!targetRoots.realtimeRoots.isEmpty())
-            groups.append({ DFMSEARCH::SearchMethod::Realtime, targetRoots.realtimeRoots });
+        const auto appendGroups = [&groups, &rootRecursive](DFMSEARCH::SearchMethod method,
+                                                            const QStringList &roots) {
+            QStringList recursiveRoots;
+            QStringList directRoots;
+            for (const QString &root : roots) {
+                if (rootRecursive.value(root, true))
+                    recursiveRoots.append(root);
+                else
+                    directRoots.append(root);
+            }
+            if (!recursiveRoots.isEmpty())
+                groups.append({ method, recursiveRoots, true });
+            if (!directRoots.isEmpty())
+                groups.append({ method, directRoots, false });
+        };
+        appendGroups(DFMSEARCH::SearchMethod::Indexed, targetRoots.roots);
+        appendGroups(DFMSEARCH::SearchMethod::Realtime, targetRoots.realtimeRoots);
 
         QHash<QString, SmartDirSearchHit> targetHits;
         for (const RootGroup &group : groups) {
@@ -345,6 +361,7 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             request.entryKind = definition.entryKind;
             request.hiddenOnly = definition.hiddenOnly;
             request.includeHidden = definition.includeHidden;
+            request.recursive = group.recursive;
             request.size = definition.size;
             request.timeConditions = definition.timeConditions;
             request.now = now;
