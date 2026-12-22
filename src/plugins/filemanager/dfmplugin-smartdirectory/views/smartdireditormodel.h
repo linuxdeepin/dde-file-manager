@@ -21,6 +21,10 @@ struct SmartDirEditorState
     QString description;
     QList<SmartDirEditorCondition> conditions;
     QStringList targets { QStringLiteral("fileName"), QStringLiteral("content"), QStringLiteral("ocr") };
+    SmartDirEntryKind entryKind { SmartDirEntryKind::FilesOnly };
+    bool hiddenOnly { false };
+    bool includeHidden { false };
+    QStringList excludeNamePatterns;
     QString name;
     bool nameManuallyEdited { false };
     QStringList notices;
@@ -42,6 +46,10 @@ struct SmartDirMappedIntent
 {
     QList<SmartDirEditorCondition> conditions;
     QStringList targets { QStringLiteral("fileName"), QStringLiteral("content"), QStringLiteral("ocr") };
+    SmartDirEntryKind entryKind { SmartDirEntryKind::FilesOnly };
+    bool hiddenOnly { false };
+    bool includeHidden { false };
+    QStringList excludeNamePatterns;
     QStringList notices;
 };
 

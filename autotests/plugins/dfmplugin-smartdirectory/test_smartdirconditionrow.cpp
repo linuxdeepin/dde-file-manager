@@ -74,8 +74,9 @@ TEST(SmartDirConditionRowTest, TimeAndLocationTriggersShowCurrentValue)
     auto *timeValue = timeRow.findChild<QComboBox *>(QStringLiteral("smartDirTimeValueCombo"));
     ASSERT_NE(timeField, nullptr);
     ASSERT_NE(timeValue, nullptr);
-    EXPECT_EQ(timeField->count(), 3);
+    EXPECT_EQ(timeField->count(), 4);
     EXPECT_GE(timeField->findText(QStringLiteral("Accessed")), 0);
+    EXPECT_GE(timeField->findText(QStringLiteral("Created or modified")), 0);
     EXPECT_EQ(timeValue->currentText(), QStringLiteral("Today"));
 
     SmartDirConditionRow locationRow(SmartDirEditorCondition::makeLocation(

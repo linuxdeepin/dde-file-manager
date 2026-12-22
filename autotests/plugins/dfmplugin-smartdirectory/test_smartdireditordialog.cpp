@@ -102,10 +102,10 @@ TEST(SmartDirEditorDialogTest, ParsesDescriptionAndAutoNames)
 
     const SmartDirEditorState parsedState = dialog.currentState();
     EXPECT_TRUE(parsedState.targets.contains(QStringLiteral("content")));
-    EXPECT_FALSE(parsedState.targets.contains(QStringLiteral("ocr")));
+    EXPECT_TRUE(parsedState.targets.contains(QStringLiteral("ocr")));
 }
 
-TEST(SmartDirEditorDialogTest, WhitespaceDescriptionFallsBackToMultipleKeywords)
+TEST(SmartDirEditorDialogTest, WhitespaceDescriptionUsesParserResult)
 {
     SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
     dialog.show();
@@ -117,11 +117,12 @@ TEST(SmartDirEditorDialogTest, WhitespaceDescriptionFallsBackToMultipleKeywords)
     dialog.parseDescriptionNow();
 
     const SmartDirEditorState state = dialog.currentState();
-    ASSERT_EQ(state.conditions.size(), 1);
-    EXPECT_EQ(state.conditions.first().dimension, SmartDirEditorDimension::Keyword);
-    EXPECT_EQ(state.conditions.first().keywords,
-              (QStringList { QStringLiteral("近"), QStringLiteral("30"),
-                             QStringLiteral("天的发票"), QStringLiteral("PDF") }));
+    ASSERT_EQ(state.conditions.size(), 2);
+    EXPECT_EQ(state.conditions.at(0).dimension, SmartDirEditorDimension::Keyword);
+    EXPECT_EQ(state.conditions.at(0).keywords,
+              QStringList { QStringLiteral("近 30 天 发票") });
+    EXPECT_EQ(state.conditions.at(1).dimension, SmartDirEditorDimension::FileType);
+    EXPECT_EQ(state.conditions.at(1).fileTypes, QStringList { QStringLiteral("pdf") });
 }
 
 TEST(SmartDirEditorDialogTest, ManualNameIsProtectedUntilRestored)
@@ -235,34 +236,23 @@ TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
     EXPECT_FALSE(addButton->isHidden());
     EXPECT_EQ(scroll->horizontalScrollBar()->maximum(), 0);
 
-    // A second and third different time field can still be added; only the
-    // repeated field is disallowed.
-    QMenu *timeMenu = openMenu();
-    ASSERT_NE(timeMenu, nullptr);
-    ASSERT_GT(timeMenu->actions().size(), 2);
-    EXPECT_TRUE(timeMenu->actions().at(2)->isChecked());
-    EXPECT_TRUE(timeMenu->actions().at(2)->isEnabled());
-    timeMenu->actions().at(2)->trigger();
-    timeMenu->close();
-    QApplication::processEvents();
-    QApplication::processEvents();
+    // The remaining time fields (Created or modified) can still be added;
+    // only repeated fields are disallowed.
+    for (int expectedRows = 6; expectedRows <= 8; ++expectedRows) {
+        QMenu *timeMenu = openMenu();
+        ASSERT_NE(timeMenu, nullptr);
+        ASSERT_GT(timeMenu->actions().size(), 2);
+        EXPECT_TRUE(timeMenu->actions().at(2)->isChecked());
+        EXPECT_TRUE(timeMenu->actions().at(2)->isEnabled());
+        timeMenu->actions().at(2)->trigger();
+        timeMenu->close();
+        QApplication::processEvents();
+        QApplication::processEvents();
+        EXPECT_EQ(dialog.findChildren<SmartDirConditionRow *>().size(), expectedRows);
+        EXPECT_EQ(scroll->height(), 168);
+    }
 
     QList<SmartDirConditionRow *> rows = dialog.findChildren<SmartDirConditionRow *>();
-    ASSERT_EQ(rows.size(), 6);
-    EXPECT_FALSE(addButton->isHidden());
-    EXPECT_EQ(scroll->height(), 168);
-
-    timeMenu = openMenu();
-    ASSERT_NE(timeMenu, nullptr);
-    ASSERT_GT(timeMenu->actions().size(), 2);
-    EXPECT_TRUE(timeMenu->actions().at(2)->isEnabled());
-    timeMenu->actions().at(2)->trigger();
-    timeMenu->close();
-    QApplication::processEvents();
-    QApplication::processEvents();
-
-    rows = dialog.findChildren<SmartDirConditionRow *>();
-    ASSERT_EQ(rows.size(), 7);
     QSet<int> timeFields;
     int timeRows = 0;
     for (SmartDirConditionRow *row : rows) {
@@ -271,8 +261,8 @@ TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
             timeFields.insert(static_cast<int>(row->condition().time.field));
         }
     }
-    EXPECT_EQ(timeRows, 3);
-    EXPECT_EQ(timeFields.size(), 3);
+    EXPECT_EQ(timeRows, 4);
+    EXPECT_EQ(timeFields.size(), 4);
     EXPECT_EQ(scroll->height(), 168);
     EXPECT_TRUE(addButton->isHidden());
     // Building the Time condition must not leak calendar palette/fill settings
@@ -302,7 +292,7 @@ TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
             continue;
         auto *fieldCombo = row->findChild<QComboBox *>(QStringLiteral("smartDirTimeFieldCombo"));
         ASSERT_NE(fieldCombo, nullptr);
-        EXPECT_EQ(fieldCombo->count(), 3);
+        EXPECT_EQ(fieldCombo->count(), 4);
         const int own = static_cast<int>(row->condition().time.field);
         for (int i = 0; i < fieldCombo->count(); ++i) {
             const int field = fieldCombo->itemData(i).toInt();

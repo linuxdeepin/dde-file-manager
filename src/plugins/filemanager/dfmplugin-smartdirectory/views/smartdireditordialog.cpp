@@ -607,6 +607,10 @@ void SmartDirEditorDialog::populateState(const SmartDirEditorState &state)
     descriptionEdit->setText(state.description);
     nameEdit->setText(state.name);
     targets = state.targets;
+    entryKind = state.entryKind;
+    hiddenOnly = state.hiddenOnly;
+    includeHidden = state.includeHidden;
+    excludeNamePatterns = state.excludeNamePatterns;
     clearConditionRows();
     for (const SmartDirEditorCondition &condition : state.conditions)
         addConditionRow(condition);
@@ -1120,6 +1124,10 @@ SmartDirEditorState SmartDirEditorDialog::currentState() const
     state.conditions = rowConditions();
     state.notices = notices;
     state.targets = targets;
+    state.entryKind = entryKind;
+    state.hiddenOnly = hiddenOnly;
+    state.includeHidden = includeHidden;
+    state.excludeNamePatterns = excludeNamePatterns;
     return state;
 }
 
@@ -1151,6 +1159,10 @@ void SmartDirEditorDialog::applyParsedDescription()
     for (const SmartDirEditorCondition &condition : parsed.conditions)
         addConditionRow(condition);
     targets = parsed.targets;
+    entryKind = parsed.entryKind;
+    hiddenOnly = parsed.hiddenOnly;
+    includeHidden = parsed.includeHidden;
+    excludeNamePatterns = parsed.excludeNamePatterns;
     notices = parsed.notices;
     updateNoticesLabel();
     updatingUi = false;

@@ -47,6 +47,8 @@ TEST(SmartDirTimeEvaluatorTest, CalendarRanges)
     ASSERT_TRUE(today.has_value());
     EXPECT_EQ(today->start, localDateTime(2026, 12, 10));
     EXPECT_EQ(today->end, localDateTime(2026, 12, 11));
+    EXPECT_TRUE(today->includeLower);
+    EXPECT_FALSE(today->includeUpper);
 
     const auto yesterday = SmartDirTimeEvaluator::resolve(
             calendarCondition(SmartDirCalendar::Yesterday), now);
@@ -80,26 +82,38 @@ TEST(SmartDirTimeEvaluatorTest, RelativeRanges)
     const auto days = SmartDirTimeEvaluator::resolve(
             relativeCondition(3, SmartDirTimeUnit::Day), now);
     ASSERT_TRUE(days.has_value());
-    EXPECT_EQ(days->start, localDateTime(2026, 12, 7));
+    EXPECT_EQ(days->start, QDateTime(QDate(2026, 12, 7), QTime(15, 30)));
     EXPECT_EQ(days->end, now);
+    EXPECT_TRUE(days->includeLower);
+    EXPECT_FALSE(days->includeUpper);
 
     const auto weeks = SmartDirTimeEvaluator::resolve(
             relativeCondition(1, SmartDirTimeUnit::Week), now);
     ASSERT_TRUE(weeks.has_value());
-    EXPECT_EQ(weeks->start, localDateTime(2026, 11, 30));
+    EXPECT_EQ(weeks->start, QDateTime(QDate(2026, 12, 3), QTime(15, 30)));
     EXPECT_EQ(weeks->end, now);
 
     const auto months = SmartDirTimeEvaluator::resolve(
             relativeCondition(1, SmartDirTimeUnit::Month), now);
     ASSERT_TRUE(months.has_value());
-    EXPECT_EQ(months->start, localDateTime(2026, 11, 1));
+    EXPECT_EQ(months->start, localDateTime(2026, 11, 10));
     EXPECT_EQ(months->end, now);
 
     const auto years = SmartDirTimeEvaluator::resolve(
             relativeCondition(1, SmartDirTimeUnit::Year), now);
     ASSERT_TRUE(years.has_value());
-    EXPECT_EQ(years->start, localDateTime(2025, 1, 1));
+    EXPECT_EQ(years->start, QDateTime(QDate(2025, 12, 10), QTime(15, 30)));
     EXPECT_EQ(years->end, now);
+
+    const auto hours = SmartDirTimeEvaluator::resolve(
+            relativeCondition(2, SmartDirTimeUnit::Hour), now);
+    ASSERT_TRUE(hours.has_value());
+    EXPECT_EQ(hours->start, QDateTime(QDate(2026, 12, 10), QTime(13, 30)));
+
+    const auto minutes = SmartDirTimeEvaluator::resolve(
+            relativeCondition(15, SmartDirTimeUnit::Minute), now);
+    ASSERT_TRUE(minutes.has_value());
+    EXPECT_EQ(minutes->start, QDateTime(QDate(2026, 12, 10), QTime(15, 15)));
 }
 
 TEST(SmartDirTimeEvaluatorTest, FixedRangeKeepsBoundaries)
@@ -142,4 +156,6 @@ TEST(SmartDirTimeEvaluatorTest, MapsAllTimeFieldsToSearchFields)
               DFMSEARCH::TimeField::ModifyTime);
     EXPECT_EQ(SmartDirTimeEvaluator::searchField(SmartDirTimeField::Accessed),
               DFMSEARCH::TimeField::AccessTime);
+    EXPECT_EQ(SmartDirTimeEvaluator::searchField(SmartDirTimeField::BirthOrModify),
+              DFMSEARCH::TimeField::BirthOrModify);
 }

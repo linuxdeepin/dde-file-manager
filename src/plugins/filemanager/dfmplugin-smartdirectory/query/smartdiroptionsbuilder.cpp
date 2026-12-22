@@ -6,40 +6,45 @@
 
 #include "query/smartdirtimeevaluator.h"
 
+#include <dfm-search/contentsearchapi.h>
 #include <dfm-search/filenamesearchapi.h>
-#include <dfm-search/textsearchapi.h>
+#include <dfm-search/ocrtextsearchapi.h>
+#include <dfm-search/searchfactory.h>
 
 DPSMARTDIR_USE_NAMESPACE
 DFM_SEARCH_USE_NS
 
 namespace {
 
-bool hasFilters(const SmartDirOptionsRequest &request)
+SearchEntryKind searchEntryKind(SmartDirEntryKind kind)
 {
-    return !request.extensions.isEmpty() || !request.size.isUnbounded()
-            || !request.timeConditions.isEmpty();
+    switch (kind) {
+    case SmartDirEntryKind::Any:
+        return SearchEntryKind::Any;
+    case SmartDirEntryKind::FilesOnly:
+        return SearchEntryKind::FilesOnly;
+    case SmartDirEntryKind::DirectoriesOnly:
+        return SearchEntryKind::DirectoriesOnly;
+    }
+    return SearchEntryKind::FilesOnly;
 }
 
 }   // namespace
 
-SearchQuery SmartDirOptionsBuilder::buildQuery(const QStringList &keywords, bool hasFilters)
+SearchQuery SmartDirOptionsBuilder::buildQuery(const QStringList &keywords, bool hasExtensions)
 {
-    if (keywords.isEmpty()) {
-        // FileNameEngine allows an empty simple query when filters exist; when
-        // there is nothing else to filter on, wildcard * enumerates all files.
-        if (hasFilters)
-            return SearchQuery();
-        return SearchQuery(QStringLiteral("*"), SearchQuery::Type::Wildcard);
-    }
-
+    // Mirrors SemanticQueryBuilder::build so stored rules produce the same
+    // query as dfm-searcher's semantic path.
     if (keywords.size() == 1)
-        return SearchQuery::createSimpleQuery(keywords.first());
+        return SearchFactory::createQuery(keywords.first());
 
-    // Multiple keywords follow the structured query semantics of the normal
-    // search (BooleanQueryStrategy), so every term must match; this also
-    // keeps a transplanted search equivalent to its original result set
-    // (AC-03-01).
-    return SearchQuery::createBooleanQuery(keywords, SearchQuery::BooleanOperator::AND);
+    if (keywords.size() > 1)
+        return SearchFactory::createQuery(keywords, SearchQuery::Type::Boolean);
+
+    if (hasExtensions)
+        return SearchQuery();   // empty Simple query, extension filter is the query
+
+    return SearchQuery(QStringLiteral("*"), SearchQuery::Type::Wildcard);
 }
 
 bool SmartDirOptionsBuilder::build(const SmartDirOptionsRequest &request,
@@ -72,17 +77,25 @@ bool SmartDirOptionsBuilder::build(const SmartDirOptionsRequest &request,
 
     built.setSearchMethod(request.method);
     built.setCaseSensitive(false);
-    built.setIncludeHidden(false);
+    built.setIncludeHidden(request.includeHidden || request.hiddenOnly);
+    built.setHiddenOnly(request.hiddenOnly);
     built.setDetailedResultsEnabled(true);
 
-    if (!request.extensions.isEmpty()) {
-        if (request.target == SmartDirTarget::FileName) {
-            FileNameOptionsAPI api(built);
+    if (request.target == SmartDirTarget::FileName) {
+        FileNameOptionsAPI api(built);
+        api.setEntryKind(searchEntryKind(request.entryKind));
+        if (!request.extensions.isEmpty())
             api.setFileExtensions(request.extensions);
-        } else {
-            TextSearchOptionsAPI api(built);
+    } else if (request.target == SmartDirTarget::Content) {
+        ContentOptionsAPI api(built);
+        api.setFilenameContentMixedAndSearchEnabled(true);
+        if (!request.extensions.isEmpty())
             api.setFileExtensions(request.extensions);
-        }
+    } else {
+        OcrTextOptionsAPI api(built);
+        api.setFilenameOcrContentMixedAndSearchEnabled(true);
+        if (!request.extensions.isEmpty())
+            api.setFileExtensions(request.extensions);
     }
 
     if (!request.size.isUnbounded()) {
@@ -114,7 +127,7 @@ bool SmartDirOptionsBuilder::build(const SmartDirOptionsRequest &request,
         built.setTimeRangeFilters(timeFilters);
     }
 
-    *query = buildQuery(request.keywords, hasFilters(request));
+    *query = buildQuery(request.keywords, !request.extensions.isEmpty());
     *options = built;
     return true;
 }

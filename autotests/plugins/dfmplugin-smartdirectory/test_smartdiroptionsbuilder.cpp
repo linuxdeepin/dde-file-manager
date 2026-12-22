@@ -7,7 +7,9 @@
 #include "query/smartdiroptionsbuilder.h"
 #include "query/smartdirtimeevaluator.h"
 
+#include <dfm-search/contentsearchapi.h>
 #include <dfm-search/filenamesearchapi.h>
+#include <dfm-search/ocrtextsearchapi.h>
 #include <dfm-search/textsearchapi.h>
 
 #include <QDateTime>
@@ -181,4 +183,97 @@ TEST(SmartDirOptionsBuilderTest, TextTargetSetsTextExtensions)
 
     DFMSEARCH::TextSearchOptionsAPI api(options);
     EXPECT_EQ(api.fileExtensions(), QStringList { QStringLiteral("png") });
+}
+
+TEST(SmartDirOptionsBuilderTest, EmptyKeywordWithoutExtensionsUsesWildcard)
+{
+    SmartDirOptionsRequest request = baseRequest();
+
+    DFMSEARCH::SearchQuery query;
+    DFMSEARCH::SearchOptions options;
+    ASSERT_TRUE(SmartDirOptionsBuilder::build(request, &query, &options));
+    EXPECT_EQ(query.type(), DFMSEARCH::SearchQuery::Type::Wildcard);
+    EXPECT_EQ(query.keyword(), QStringLiteral("*"));
+}
+
+TEST(SmartDirOptionsBuilderTest, EmptyKeywordWithExtensionsUsesEmptySimpleQuery)
+{
+    SmartDirOptionsRequest request = baseRequest();
+    request.extensions = { QStringLiteral("pdf") };
+
+    DFMSEARCH::SearchQuery query;
+    DFMSEARCH::SearchOptions options;
+    ASSERT_TRUE(SmartDirOptionsBuilder::build(request, &query, &options));
+    EXPECT_EQ(query.type(), DFMSEARCH::SearchQuery::Type::Simple);
+    EXPECT_TRUE(query.keyword().isEmpty());
+}
+
+TEST(SmartDirOptionsBuilderTest, PropagatesEntryKindAndHiddenPolicy)
+{
+    SmartDirOptionsRequest request = baseRequest();
+    request.entryKind = SmartDirEntryKind::DirectoriesOnly;
+    request.hiddenOnly = true;
+    request.includeHidden = false;
+
+    DFMSEARCH::SearchQuery query;
+    DFMSEARCH::SearchOptions options;
+    ASSERT_TRUE(SmartDirOptionsBuilder::build(request, &query, &options));
+
+    EXPECT_TRUE(options.hiddenOnly());
+    EXPECT_TRUE(options.includeHidden());
+    DFMSEARCH::FileNameOptionsAPI api(options);
+    EXPECT_EQ(api.entryKind(), DFMSEARCH::SearchEntryKind::DirectoriesOnly);
+}
+
+TEST(SmartDirOptionsBuilderTest, ContentAndOcrEnableMixedAndSearch)
+{
+    for (SmartDirTarget target : { SmartDirTarget::Content, SmartDirTarget::Ocr }) {
+        SmartDirOptionsRequest request = baseRequest();
+        request.target = target;
+        request.method = DFMSEARCH::SearchMethod::Indexed;
+        request.keywords = { QStringLiteral("invoice") };
+        request.extensions = { QStringLiteral("pdf") };
+
+        DFMSEARCH::SearchQuery query;
+        DFMSEARCH::SearchOptions options;
+        QString error;
+        ASSERT_TRUE(SmartDirOptionsBuilder::build(request, &query, &options, &error))
+                << error.toStdString();
+
+        if (target == SmartDirTarget::Content) {
+            DFMSEARCH::ContentOptionsAPI api(options);
+            EXPECT_TRUE(api.isFilenameContentMixedAndSearchEnabled());
+            EXPECT_EQ(api.fileExtensions(), QStringList { QStringLiteral("pdf") });
+        } else {
+            DFMSEARCH::OcrTextOptionsAPI api(options);
+            EXPECT_TRUE(api.isFilenameOcrContentMixedAndSearchEnabled());
+            EXPECT_EQ(api.fileExtensions(), QStringList { QStringLiteral("pdf") });
+        }
+    }
+}
+
+TEST(SmartDirOptionsBuilderTest, RelativeMonthMatchesSemanticRollingWindow)
+{
+    SmartDirOptionsRequest request = baseRequest();
+    SmartDirTimeCondition condition;
+    condition.field = SmartDirTimeField::BirthOrModify;
+    condition.semantic = SmartDirTimeSemantic::Relative;
+    condition.durationValue = 1;
+    condition.durationUnit = SmartDirTimeUnit::Month;
+    request.timeConditions = { condition };
+
+    DFMSEARCH::SearchQuery query;
+    DFMSEARCH::SearchOptions options;
+    QString error;
+    ASSERT_TRUE(SmartDirOptionsBuilder::build(request, &query, &options, &error))
+            << error.toStdString();
+
+    const QList<DFMSEARCH::TimeRangeFilter> filters = options.timeRangeFilters();
+    ASSERT_EQ(filters.size(), 1);
+    const DFMSEARCH::TimeRangeFilter &filter = filters.first();
+    EXPECT_EQ(filter.timeField(), DFMSEARCH::TimeField::BirthOrModify);
+    EXPECT_EQ(filter.startTime(), QDateTime(QDate(2026, 11, 10), QTime(0, 0, 0)));
+    EXPECT_EQ(filter.endTime(), request.now);
+    EXPECT_TRUE(filter.includeLower());
+    EXPECT_FALSE(filter.includeUpper());
 }

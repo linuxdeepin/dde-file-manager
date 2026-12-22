@@ -40,6 +40,10 @@ const QSet<QString> &knownTopLevelKeys()
         QStringLiteral("keywords"),
         QStringLiteral("fileTypes"),
         QStringLiteral("extensions"),
+        QStringLiteral("entryKind"),
+        QStringLiteral("hiddenOnly"),
+        QStringLiteral("includeHidden"),
+        QStringLiteral("excludeNamePatterns"),
         QStringLiteral("size"),
         QStringLiteral("timeConditions"),
         QStringLiteral("excludePaths"),
@@ -178,25 +182,52 @@ QString timeFieldToString(SmartDirTimeField field)
         return QStringLiteral("modified");
     case SmartDirTimeField::Accessed:
         return QStringLiteral("accessed");
+    case SmartDirTimeField::BirthOrModify:
+        return QStringLiteral("birthOrModify");
     }
     return QStringLiteral("modified");
 }
 
 bool timeFieldFromString(const QString &text, SmartDirTimeField *out)
 {
-    if (text == QLatin1String("created")) {
-        *out = SmartDirTimeField::Created;
-        return true;
+    static const QHash<QString, SmartDirTimeField> map {
+        { QStringLiteral("created"), SmartDirTimeField::Created },
+        { QStringLiteral("modified"), SmartDirTimeField::Modified },
+        { QStringLiteral("accessed"), SmartDirTimeField::Accessed },
+        { QStringLiteral("birthOrModify"), SmartDirTimeField::BirthOrModify }
+    };
+    const auto it = map.constFind(text);
+    if (it == map.constEnd())
+        return false;
+    *out = it.value();
+    return true;
+}
+
+QString entryKindToString(SmartDirEntryKind kind)
+{
+    switch (kind) {
+    case SmartDirEntryKind::Any:
+        return QStringLiteral("any");
+    case SmartDirEntryKind::FilesOnly:
+        return QStringLiteral("filesOnly");
+    case SmartDirEntryKind::DirectoriesOnly:
+        return QStringLiteral("directoriesOnly");
     }
-    if (text == QLatin1String("modified")) {
-        *out = SmartDirTimeField::Modified;
-        return true;
-    }
-    if (text == QLatin1String("accessed")) {
-        *out = SmartDirTimeField::Accessed;
-        return true;
-    }
-    return false;
+    return QStringLiteral("filesOnly");
+}
+
+bool entryKindFromString(const QString &text, SmartDirEntryKind *out)
+{
+    static const QHash<QString, SmartDirEntryKind> map {
+        { QStringLiteral("any"), SmartDirEntryKind::Any },
+        { QStringLiteral("filesOnly"), SmartDirEntryKind::FilesOnly },
+        { QStringLiteral("directoriesOnly"), SmartDirEntryKind::DirectoriesOnly }
+    };
+    const auto it = map.constFind(text);
+    if (it == map.constEnd())
+        return false;
+    *out = it.value();
+    return true;
 }
 
 QString timeSemanticToString(SmartDirTimeSemantic semantic)
@@ -277,6 +308,10 @@ bool calendarFromString(const QString &text, SmartDirCalendar *out)
 QString timeUnitToString(SmartDirTimeUnit unit)
 {
     switch (unit) {
+    case SmartDirTimeUnit::Minute:
+        return QStringLiteral("minute");
+    case SmartDirTimeUnit::Hour:
+        return QStringLiteral("hour");
     case SmartDirTimeUnit::Day:
         return QStringLiteral("day");
     case SmartDirTimeUnit::Week:
@@ -292,6 +327,8 @@ QString timeUnitToString(SmartDirTimeUnit unit)
 bool timeUnitFromString(const QString &text, SmartDirTimeUnit *out)
 {
     static const QHash<QString, SmartDirTimeUnit> map {
+        { QStringLiteral("minute"), SmartDirTimeUnit::Minute },
+        { QStringLiteral("hour"), SmartDirTimeUnit::Hour },
         { QStringLiteral("day"), SmartDirTimeUnit::Day },
         { QStringLiteral("week"), SmartDirTimeUnit::Week },
         { QStringLiteral("month"), SmartDirTimeUnit::Month },
@@ -361,8 +398,10 @@ int timeFieldRank(SmartDirTimeField field)
         return 1;
     case SmartDirTimeField::Accessed:
         return 2;
+    case SmartDirTimeField::BirthOrModify:
+        return 3;
     }
-    return 2;
+    return 3;
 }
 
 QString normalizedLocalUrl(const QUrl &url)
@@ -853,7 +892,7 @@ SmartDirError SmartDirDefinition::validate(bool forPreset, int maxDescriptionLen
         return fail(SmartDirError::InvalidField, QStringLiteral("size"));
     }
 
-    if (timeConditions.size() > 3)
+    if (timeConditions.size() > 4)
         return fail(SmartDirError::InvalidField, QStringLiteral("timeConditions"));
 
     QSet<int> seenTimeFields;
@@ -1001,6 +1040,30 @@ SmartDirError SmartDirDefinition::fromJson(const QJsonObject &object, SmartDirKi
         return fail(SmartDirError::InvalidField, QStringLiteral("extensions"));
     }
 
+    if (object.contains(QStringLiteral("entryKind"))) {
+        QString entryKindText;
+        if (!readString(object.value(QStringLiteral("entryKind")), &entryKindText)
+            || !entryKindFromString(entryKindText, &parsed.entryKind)) {
+            return fail(SmartDirError::InvalidField, QStringLiteral("entryKind"));
+        }
+    }
+
+    if (object.contains(QStringLiteral("hiddenOnly"))
+        && !readBool(object.value(QStringLiteral("hiddenOnly")), &parsed.hiddenOnly)) {
+        return fail(SmartDirError::InvalidField, QStringLiteral("hiddenOnly"));
+    }
+
+    if (object.contains(QStringLiteral("includeHidden"))
+        && !readBool(object.value(QStringLiteral("includeHidden")), &parsed.includeHidden)) {
+        return fail(SmartDirError::InvalidField, QStringLiteral("includeHidden"));
+    }
+
+    if (object.contains(QStringLiteral("excludeNamePatterns"))
+        && !readStringArray(object.value(QStringLiteral("excludeNamePatterns")),
+                            &parsed.excludeNamePatterns)) {
+        return fail(SmartDirError::InvalidField, QStringLiteral("excludeNamePatterns"));
+    }
+
     if (object.contains(QStringLiteral("size"))) {
         error = parseSize(object.value(QStringLiteral("size")), &parsed.size, detail);
         if (error != SmartDirError::NoError)
@@ -1120,6 +1183,19 @@ QJsonObject SmartDirDefinition::toJson() const
     for (const QString &extension : extensions)
         extensionArray.append(extension);
     object.insert(QStringLiteral("extensions"), extensionArray);
+
+    if (entryKind != SmartDirEntryKind::FilesOnly)
+        object.insert(QStringLiteral("entryKind"), entryKindToString(entryKind));
+    if (hiddenOnly)
+        object.insert(QStringLiteral("hiddenOnly"), true);
+    if (includeHidden)
+        object.insert(QStringLiteral("includeHidden"), true);
+    if (!excludeNamePatterns.isEmpty()) {
+        QJsonArray patternArray;
+        for (const QString &pattern : excludeNamePatterns)
+            patternArray.append(pattern);
+        object.insert(QStringLiteral("excludeNamePatterns"), patternArray);
+    }
 
     if (size.min.has_value() || size.max.has_value()) {
         QJsonObject sizeObject;

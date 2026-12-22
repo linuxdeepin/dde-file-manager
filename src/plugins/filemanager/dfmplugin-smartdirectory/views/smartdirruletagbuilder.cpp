@@ -29,6 +29,8 @@ QString fieldText(SmartDirTimeField field)
         return tr("modified");
     case SmartDirTimeField::Accessed:
         return tr("accessed");
+    case SmartDirTimeField::BirthOrModify:
+        return tr("created or modified");
     }
     return tr("modified");
 }
@@ -61,6 +63,10 @@ QString calendarText(SmartDirCalendar calendar)
 QString unitText(SmartDirTimeUnit unit)
 {
     switch (unit) {
+    case SmartDirTimeUnit::Minute:
+        return tr("minutes");
+    case SmartDirTimeUnit::Hour:
+        return tr("hours");
     case SmartDirTimeUnit::Day:
         return tr("days");
     case SmartDirTimeUnit::Week:
@@ -111,6 +117,9 @@ QStringList timeDetails(const SmartDirTimeCondition &condition, const QDateTime 
         break;
     case SmartDirTimeField::Accessed:
         details.append(tr("Access time"));
+        break;
+    case SmartDirTimeField::BirthOrModify:
+        details.append(tr("Creation or modification time"));
         break;
     }
     return details;

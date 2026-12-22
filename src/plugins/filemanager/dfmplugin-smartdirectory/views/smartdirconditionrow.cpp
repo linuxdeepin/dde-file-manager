@@ -1516,6 +1516,10 @@ void SmartDirConditionRow::buildTimeBody(QHBoxLayout *topLine)
     relativeUnitCombo->setFixedHeight(30);
     connect(static_cast<MenuCombo *>(relativeUnitCombo), &MenuCombo::popupRequested, this,
             [this]() { openItemMenu(relativeUnitCombo); });
+    relativeUnitCombo->addItem(SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit::Minute),
+                               static_cast<int>(SmartDirTimeUnit::Minute));
+    relativeUnitCombo->addItem(SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit::Hour),
+                               static_cast<int>(SmartDirTimeUnit::Hour));
     relativeUnitCombo->addItem(SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit::Day),
                                static_cast<int>(SmartDirTimeUnit::Day));
     relativeUnitCombo->addItem(SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit::Week),
@@ -1651,10 +1655,21 @@ void SmartDirConditionRow::onTimeValueActivated(int index)
         data.time.semantic = SmartDirTimeSemantic::Relative;
         if (data.time.durationValue <= 0)
             data.time.durationValue = 30;
+        switch (data.time.durationUnit) {
+        case SmartDirTimeUnit::Minute:
+        case SmartDirTimeUnit::Hour:
+        case SmartDirTimeUnit::Day:
+        case SmartDirTimeUnit::Week:
+        case SmartDirTimeUnit::Month:
+        case SmartDirTimeUnit::Year:
+            break;
+        }
         if (data.time.durationUnit != SmartDirTimeUnit::Day
             && data.time.durationUnit != SmartDirTimeUnit::Week
             && data.time.durationUnit != SmartDirTimeUnit::Month
-            && data.time.durationUnit != SmartDirTimeUnit::Year) {
+            && data.time.durationUnit != SmartDirTimeUnit::Year
+            && data.time.durationUnit != SmartDirTimeUnit::Hour
+            && data.time.durationUnit != SmartDirTimeUnit::Minute) {
             data.time.durationUnit = SmartDirTimeUnit::Day;
         }
         timeRelativeCustom = true;

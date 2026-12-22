@@ -4,6 +4,7 @@
 
 #include "smartdireditormodel.h"
 
+#include "query/smartdirsemanticrules.h"
 #include "query/smartdirtypeextensions.h"
 
 #include <dfm-search/semantic_types.h>
@@ -21,6 +22,7 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <limits>
 
 DPSMARTDIR_USE_NAMESPACE
 DFM_SEARCH_USE_NS
@@ -72,29 +74,50 @@ QString timeValueSummary(const SmartDirEditorCondition &condition)
     return QString();
 }
 
-QStringList splitByWhitespace(const QString &text)
-{
-    QStringList tokens;
-    QString current;
-    for (const QChar character : text) {
-        if (character.isSpace()) {
-            if (!current.isEmpty()) {
-                tokens.append(current);
-                current.clear();
-            }
-        } else {
-            current.append(character);
-        }
-    }
-    if (!current.isEmpty())
-        tokens.append(current);
-    return tokens;
-}
-
 void appendUnique(QStringList *list, const QString &value)
 {
     if (!value.isEmpty() && !list->contains(value))
         list->append(value);
+}
+
+QStringList normalizedExtensions(const QStringList &extensions)
+{
+    QStringList result;
+    for (QString extension : extensions) {
+        extension = extension.trimmed();
+        while (extension.startsWith(QLatin1Char('.')))
+            extension.remove(0, 1);
+        extension = extension.toLower();
+        if (!extension.isEmpty() && !result.contains(extension))
+            result.append(extension);
+    }
+    result.sort();
+    return result;
+}
+
+bool isGeneralFileType(const QString &type)
+{
+    return type == QLatin1String("document")
+            || type == QLatin1String("spreadsheet")
+            || type == QLatin1String("presentation");
+}
+
+bool mappedTypesMatchExtensions(const QStringList &types, const QStringList &expected)
+{
+    if (types.isEmpty())
+        return expected.isEmpty();
+    static const SmartDirTypeExtensions resolver = []() {
+        SmartDirTypeExtensions extensions;
+        extensions.load();
+        return extensions;
+    }();
+    if (!resolver.isLoaded())
+        return false;
+    QStringList resolved;
+    QString error;
+    if (!resolver.resolve(types, {}, &resolved, &error))
+        return false;
+    return normalizedExtensions(resolved) == normalizedExtensions(expected);
 }
 
 bool mapPreset(TimePreset preset, SmartDirCalendar *calendar)
@@ -134,6 +157,12 @@ bool mapPreset(TimePreset preset, SmartDirCalendar *calendar)
 bool mapUnit(TimeUnit unit, SmartDirTimeUnit *out)
 {
     switch (unit) {
+    case TimeUnit::Minutes:
+        *out = SmartDirTimeUnit::Minute;
+        return true;
+    case TimeUnit::Hours:
+        *out = SmartDirTimeUnit::Hour;
+        return true;
     case TimeUnit::Days:
         *out = SmartDirTimeUnit::Day;
         return true;
@@ -146,9 +175,6 @@ bool mapUnit(TimeUnit unit, SmartDirTimeUnit *out)
     case TimeUnit::Years:
         *out = SmartDirTimeUnit::Year;
         return true;
-    case TimeUnit::Minutes:
-    case TimeUnit::Hours:
-        return false;
     }
     return false;
 }
@@ -158,11 +184,62 @@ SmartDirTimeField mapTimeField(TimeField field)
     switch (field) {
     case TimeField::BirthTime:
         return SmartDirTimeField::Created;
+    case TimeField::ModifyTime:
+        return SmartDirTimeField::Modified;
     case TimeField::AccessTime:
         return SmartDirTimeField::Accessed;
-    default:
-        return SmartDirTimeField::Modified;
+    case TimeField::BirthOrModify:
+        return SmartDirTimeField::BirthOrModify;
+    case TimeField::Both:
+        // smartdir no longer models the three-field union; keep the closest
+        // schema-supported value if a future semantic rule ever emits Both.
+        return SmartDirTimeField::BirthOrModify;
+    case TimeField::Unspecified:
+        // SemanticQueryBuilder resolves Unspecified to the legacy
+        // birth-or-modify union; persist that effective field so smart
+        // directory queries return the same result set.
+        return SmartDirTimeField::BirthOrModify;
     }
+    return SmartDirTimeField::BirthOrModify;
+}
+
+bool mapRollingRelativeRange(const QDateTime &start, const QDateTime &end,
+                             SmartDirTimeCondition *time)
+{
+    if (!start.isValid() || !end.isValid() || start >= end)
+        return false;
+
+    // Static relative phrases (e.g. 最近/刚才) arrive with concrete custom
+    // bounds computed by dfm-search at parse time. Only collapse them into a
+    // rolling duration when they are anchored at the current time and divide
+    // exactly into a supported unit; offset windows stay fixed.
+    const qint64 driftMs = qAbs(end.msecsTo(QDateTime::currentDateTime()));
+    if (driftMs > 5000)
+        return false;
+
+    const qint64 seconds = start.secsTo(end);
+    if (seconds <= 0)
+        return false;
+
+    struct Step
+    {
+        qint64 seconds;
+        SmartDirTimeUnit unit;
+    };
+    for (const Step &step : { Step { 86400, SmartDirTimeUnit::Day },
+                              Step { 3600, SmartDirTimeUnit::Hour },
+                              Step { 60, SmartDirTimeUnit::Minute } }) {
+        if (seconds % step.seconds == 0) {
+            const qint64 value = seconds / step.seconds;
+            if (value > 0 && value <= std::numeric_limits<int>::max()) {
+                time->semantic = SmartDirTimeSemantic::Relative;
+                time->durationValue = static_cast<int>(value);
+                time->durationUnit = step.unit;
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 bool buildMappedTimeCondition(const TimeConstraint &constraint,
@@ -185,6 +262,10 @@ bool buildMappedTimeCondition(const TimeConstraint &constraint,
         time.semantic = SmartDirTimeSemantic::Fixed;
         time.start = constraint.customStart();
         time.end = constraint.customEnd();
+        // SemanticQueryBuilder keeps TimeRangeFilter's default half-open
+        // upper bound for custom ranges.
+        time.includeLower = true;
+        time.includeUpper = false;
         if (!time.start.isValid() || !time.end.isValid() || time.start > time.end)
             return false;
         break;
@@ -195,13 +276,15 @@ bool buildMappedTimeCondition(const TimeConstraint &constraint,
             time.semantic = SmartDirTimeSemantic::Relative;
             time.durationValue = constraint.relativeValue();
             time.durationUnit = unit;
+        } else if (mapRollingRelativeRange(constraint.customStart(),
+                                           constraint.customEnd(), &time)) {
+            // rolling relative duration derived from libdfm6-search bounds
         } else {
-            // Relative phrases without an explicit day/week/month/year value
-            // (or hour/minute spans) are mapped through the concrete bounds
-            // already resolved by libdfm6-search.
             time.semantic = SmartDirTimeSemantic::Fixed;
             time.start = constraint.customStart();
             time.end = constraint.customEnd();
+            time.includeLower = true;
+            time.includeUpper = false;
             if (!time.start.isValid() || !time.end.isValid() || time.start > time.end)
                 return false;
         }
@@ -323,7 +406,7 @@ QString SmartDirEditorModel::typeLabel(const QString &type)
 QList<SmartDirTimeField> SmartDirEditorModel::timeFields()
 {
     return { SmartDirTimeField::Modified, SmartDirTimeField::Created,
-             SmartDirTimeField::Accessed };
+             SmartDirTimeField::Accessed, SmartDirTimeField::BirthOrModify };
 }
 
 QString SmartDirEditorModel::timeFieldLabel(SmartDirTimeField field)
@@ -335,6 +418,8 @@ QString SmartDirEditorModel::timeFieldLabel(SmartDirTimeField field)
         return tr("Modified");
     case SmartDirTimeField::Accessed:
         return tr("Accessed");
+    case SmartDirTimeField::BirthOrModify:
+        return tr("Created or modified");
     }
     return tr("Modified");
 }
@@ -367,6 +452,10 @@ QString SmartDirEditorModel::calendarLabel(SmartDirCalendar calendar)
 QString SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit unit)
 {
     switch (unit) {
+    case SmartDirTimeUnit::Minute:
+        return tr("minutes");
+    case SmartDirTimeUnit::Hour:
+        return tr("hours");
     case SmartDirTimeUnit::Day:
         return tr("days");
     case SmartDirTimeUnit::Week:
@@ -616,18 +705,6 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
     if (input.isEmpty())
         return result;
 
-    // Match the existing search entry behaviour: whitespace selects the
-    // multi-keyword path instead of semantic parsing.
-    const QStringList whitespaceTokens = splitByWhitespace(input);
-    if (whitespaceTokens.size() > 1) {
-        QStringList keywords;
-        for (const QString &token : whitespaceTokens)
-            appendUnique(&keywords, token.trimmed());
-        if (!keywords.isEmpty())
-            result.conditions.append(SmartDirEditorCondition::makeKeyword(keywords));
-        return result;
-    }
-
     SemanticSearcher searcher;
     const ParsedIntent intent = searcher.parseIntent(input);
     if (intent.timeConstraint().kind() == TimeConstraintKind::None
@@ -636,70 +713,69 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
         && intent.searchDirectories().isEmpty()
         && intent.keywords().isEmpty()
         && !intent.hiddenOnly()
+        && !intent.includeHidden()
         && !intent.recentOnly()) {
         result.notices.append(tr("No valid conditions were recognized."));
         return result;
     }
 
-    const bool hiddenMatched = intent.hiddenOnly();
-    const bool recentMatched = intent.recentOnly();
-
-    QStringList keywordSources = intent.keywords();
-    if (hiddenMatched) {
-        // A hidden-attribute phrase is consumed by the semantic parser; expose
-        // that phrase as a plain keyword as required by the product rule.
-        for (const MatchSpan &span : intent.consumedSpans()) {
-            if (span.ruleId() == QLatin1String("action_hidden_file") && span.isValid()
-                && span.end() <= input.size()) {
-                keywordSources.append(
-                        input.mid(span.start(), span.end() - span.start()));
-            }
-        }
-        result.notices.append(
-                tr("Filtering by hidden attributes is not supported yet; searched as keywords."));
+    switch (intent.entryKind()) {
+    case SearchEntryKind::Any:
+        result.entryKind = SmartDirEntryKind::Any;
+        break;
+    case SearchEntryKind::FilesOnly:
+        result.entryKind = SmartDirEntryKind::FilesOnly;
+        break;
+    case SearchEntryKind::DirectoriesOnly:
+        result.entryKind = SmartDirEntryKind::DirectoriesOnly;
+        break;
     }
+    result.hiddenOnly = intent.hiddenOnly();
+    result.includeHidden = intent.includeHidden() || intent.hiddenOnly();
+    QStringList ruleIds;
+    for (const MatchSpan &span : intent.consumedSpans())
+        ruleIds.append(span.ruleId());
+    result.excludeNamePatterns =
+            SmartDirSemanticRules::excludeNamePatternsForRuleIds(ruleIds);
 
     QStringList keywords;
-    for (const QString &source : keywordSources)
+    for (const QString &source : intent.keywords())
         appendUnique(&keywords, source.trimmed());
     if (!keywords.isEmpty())
         result.conditions.append(SmartDirEditorCondition::makeKeyword(keywords));
 
-    QStringList fileTypes;
+    QStringList mappedTypes;
     for (const MatchSpan &span : intent.consumedSpans()) {
         const QString type = SmartDirTypeExtensions::typeForRuleId(span.ruleId());
         if (!type.isEmpty())
-            appendUnique(&fileTypes, type);
+            appendUnique(&mappedTypes, type);
     }
-    if (fileTypes.contains(QLatin1String("document"))
-        && (fileTypes.contains(QLatin1String("word"))
-            || fileTypes.contains(QLatin1String("pdf")))) {
-        fileTypes.removeAll(QStringLiteral("document"));
-    }
-    if (fileTypes.contains(QLatin1String("spreadsheet"))
-        && fileTypes.contains(QLatin1String("excel"))) {
-        fileTypes.removeAll(QStringLiteral("spreadsheet"));
-    }
-    if (fileTypes.contains(QLatin1String("presentation"))
-        && fileTypes.contains(QLatin1String("ppt"))) {
-        fileTypes.removeAll(QStringLiteral("presentation"));
+    const bool hasSpecificType = std::any_of(mappedTypes.cbegin(), mappedTypes.cend(),
+                                             [](const QString &type) {
+                                                 return !isGeneralFileType(type);
+                                             });
+    QStringList fileTypes;
+    if (hasSpecificType) {
+        for (const QString &type : mappedTypes) {
+            if (!isGeneralFileType(type))
+                appendUnique(&fileTypes, type);
+        }
+    } else {
+        fileTypes = mappedTypes;
     }
 
-    QStringList customExtensions;
-    if (fileTypes.isEmpty() && !intent.fileExtensions().isEmpty()) {
-        for (const QString &extension : intent.fileExtensions()) {
-            const QString cleaned = extension.trimmed().toLower();
-            if (!cleaned.isEmpty() && !customExtensions.contains(cleaned))
-                customExtensions.append(cleaned);
-        }
+    QStringList extensions;
+    if (!mappedTypesMatchExtensions(fileTypes, intent.fileExtensions())) {
+        fileTypes.clear();
+        extensions = normalizedExtensions(intent.fileExtensions());
     }
-    if (!fileTypes.isEmpty() || !customExtensions.isEmpty()) {
+    if (!fileTypes.isEmpty() || !extensions.isEmpty()) {
         result.conditions.append(
-                SmartDirEditorCondition::makeFileType(fileTypes, customExtensions));
+                SmartDirEditorCondition::makeFileType(fileTypes, extensions));
     }
 
     SmartDirEditorCondition timeCondition;
-    if (recentMatched) {
+    if (intent.recentOnly()) {
         if (intent.timeConstraint().isValid()
             && buildMappedTimeCondition(intent.timeConstraint(), true, &timeCondition)) {
             result.conditions.append(timeCondition);
@@ -768,27 +844,22 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
             result.conditions.append(sizeCondition);
     }
 
-    if (!hiddenMatched && intent.searchTarget() == SearchTarget::FileNameOnly) {
+    // Mirror SemanticQueryBuilder's target selection: hidden-only and
+    // directory-only intents force file-name search; otherwise All enables
+    // fileName/content/OCR, ContentOnly enables content/OCR, FileNameOnly
+    // enables fileName.
+    if (intent.hiddenOnly()
+        || intent.entryKind() == SearchEntryKind::DirectoriesOnly) {
         result.targets = { QStringLiteral("fileName") };
-    } else if (!hiddenMatched && intent.searchTarget() == SearchTarget::ContentOnly) {
+    } else if (intent.searchTarget() == SearchTarget::FileNameOnly) {
+        result.targets = { QStringLiteral("fileName") };
+    } else if (intent.searchTarget() == SearchTarget::ContentOnly) {
         result.targets = { QStringLiteral("content"), QStringLiteral("ocr") };
     } else {
-        const bool hasImage = fileTypes.contains(QLatin1String("image"));
-        const bool hasDoc = fileTypes.contains(QLatin1String("word"))
-                || fileTypes.contains(QLatin1String("pdf"))
-                || fileTypes.contains(QLatin1String("excel"))
-                || fileTypes.contains(QLatin1String("ppt"))
-                || fileTypes.contains(QLatin1String("document"))
-                || fileTypes.contains(QLatin1String("spreadsheet"))
-                || fileTypes.contains(QLatin1String("presentation"));
-        if (hasImage && !hasDoc) {
-            result.targets = { QStringLiteral("fileName"), QStringLiteral("ocr") };
-        } else if (hasDoc && !hasImage) {
-            result.targets = { QStringLiteral("fileName"), QStringLiteral("content") };
-        }
+        result.targets = defaultTargets();
     }
 
-    if (result.conditions.isEmpty() && !hiddenMatched && !recentMatched)
+    if (result.conditions.isEmpty())
         result.notices.append(tr("No valid conditions were recognized."));
 
     return result;
@@ -878,6 +949,10 @@ SmartDirEditorState SmartDirEditorModel::fromDefinition(const SmartDirDefinition
     state.name = definition.name;
     state.nameManuallyEdited = !definition.nameFollowsDescription;
     state.targets = definition.targets;
+    state.entryKind = definition.entryKind;
+    state.hiddenOnly = definition.hiddenOnly;
+    state.includeHidden = definition.includeHidden;
+    state.excludeNamePatterns = definition.excludeNamePatterns;
 
     if (!definition.keywords.isEmpty())
         state.conditions.append(SmartDirEditorCondition::makeKeyword(definition.keywords));
@@ -936,6 +1011,10 @@ SmartDirDefinition SmartDirEditorModel::buildDefinition(
     definition.name = state.name.trimmed();
     definition.nameFollowsDescription = options.nameFollowsDescription;
     definition.targets = state.targets;
+    definition.entryKind = state.entryKind;
+    definition.hiddenOnly = state.hiddenOnly;
+    definition.includeHidden = state.includeHidden;
+    definition.excludeNamePatterns = state.excludeNamePatterns;
 
     if (definition.targets.isEmpty())
         return definition;
