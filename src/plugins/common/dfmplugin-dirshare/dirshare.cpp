@@ -8,6 +8,7 @@
 #include "utils/usersharehelper.h"
 
 #include "plugins/common/dfmplugin-menu/menu_eventinterface_helper.h"
+#include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 #include <dfm-base/base/schemefactory.h>
 #include <dfm-base/dfm_global_defines.h>
 
@@ -23,6 +24,23 @@ Q_DECLARE_METATYPE(ViewExtensionUpdateFunc)
 namespace dfmplugin_dirshare {
 DFM_LOG_REGISTER_CATEGORY(DPDIRSHARE_NAMESPACE)
 
+namespace {
+// 定制项目功能开关（dconfig: org.deepin.dde.file-manager.customization），主线默认启用
+constexpr char kCustomizationCfgName[] { "org.deepin.dde.file-manager.customization" };
+constexpr char kEnableFolderShareKey[] { "folder-share.enabled" };
+
+bool isFolderShareEnabled()
+{
+    static const bool configRegistered = [] {
+        dfmbase::DConfigManager::instance()->addConfig(kCustomizationCfgName);
+        return true;
+    }();
+    Q_UNUSED(configRegistered)
+
+    return dfmbase::DConfigManager::instance()->value(kCustomizationCfgName, kEnableFolderShareKey, true).toBool();
+}
+}   // namespace
+
 void DirShare::initialize()
 {
     UserShareHelperInstance;
@@ -34,6 +52,13 @@ void DirShare::initialize()
 
 bool DirShare::start()
 {
+    // 定制项目可通过 dconfig 禁用文件夹共享能力：不注册右键菜单场景和属性面板“共享管理”扩展，
+    // 两处入口均不出现；主线默认启用
+    if (!isFolderShareEnabled()) {
+        fmInfo() << "Folder sharing is disabled by customization config, skip registering share entries";
+        return true;
+    }
+
     dfmplugin_menu_util::menuSceneRegisterScene(DirShareMenuCreator::name(), new DirShareMenuCreator);
 
     bindScene("CanvasMenu");
