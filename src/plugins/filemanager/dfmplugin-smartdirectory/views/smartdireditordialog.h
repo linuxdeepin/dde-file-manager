@@ -116,6 +116,7 @@ private:
     void finishCancelled(bool restoreEntry);
     void finishSaved(const QString &savedRuleId);
     void scheduleClose(const QUrl &navigateTarget);
+    void finishScheduledClose();
     void cleanupPreview();
     void showDiscardConfirmation();
 
@@ -136,6 +137,7 @@ private:
     bool finished { false };
     bool allowClose { false };
     bool closeScheduled { false };
+    QUrl pendingNavigateTarget;
     bool layoutRefreshScheduled { false };
     bool updatingUi { false };
     bool shownOnce { false };

@@ -2098,8 +2098,17 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
             tr("Select directory"));
     connect(browseAction, &QAction::triggered, this, [this]() {
         closeActivePopup();
+        const QString title = tr("Select folder");
+        const QString startPath = QDir::homePath();
+        // The row may be destroyed while the modal folder picker is running
+        // (e.g. an external navigation closes the editor); keep the dialog
+        // parentless so Qt never frees the stack-allocated dialog as a child
+        // of a transient row, and guard this before touching it afterwards.
+        QPointer<SmartDirConditionRow> self(this);
         const QString directory = QFileDialog::getExistingDirectory(
-                this, tr("Select folder"), QDir::homePath());
+                nullptr, title, startPath);
+        if (!self)
+            return;
         if (directory.isEmpty())
             return;
         const QUrl url = QUrl::fromLocalFile(QDir::cleanPath(directory));
