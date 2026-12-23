@@ -37,6 +37,7 @@
 #include <QFrame>
 #include <QGuiApplication>
 #include <QAbstractButton>
+#include <QApplication>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
@@ -1715,14 +1716,36 @@ void SmartDirEditorDialog::scheduleClose(const QUrl &navigateTarget)
         return;
     closeScheduled = true;
     allowClose = true;
+    pendingNavigateTarget = navigateTarget;
     // Closing from inside closeEvent (window close button / title-bar close)
     // is ignored by Qt on the first call; defer the actual close to the next
     // event-loop turn so a single click always closes the dialog.
-    QTimer::singleShot(0, this, [this, navigateTarget]() {
-        close();
-        if (navigateTarget.isValid())
-            navigateWindow(navigateTarget);
-    });
+    QTimer::singleShot(0, this, [this]() { finishScheduledClose(); });
+}
+
+void SmartDirEditorDialog::finishScheduledClose()
+{
+    if (!closeScheduled)
+        return;
+
+    // A modal dialog (folder picker / discard confirmation) or popup menu may
+    // be running its own nested event loop on top of this dialog. Closing and
+    // deleteLater() here would process DeferredDelete inside that nested loop,
+    // destroying this dialog (and its children) while the modal stack frame
+    // is still active. Retry until the nested loop has unwound.
+    QWidget *blocker = QApplication::activeModalWidget();
+    if (!blocker)
+        blocker = QApplication::activePopupWidget();
+    if (blocker && blocker != this) {
+        QTimer::singleShot(50, this, [this]() { finishScheduledClose(); });
+        return;
+    }
+
+    const QUrl target = pendingNavigateTarget;
+    pendingNavigateTarget.clear();
+    close();
+    if (target.isValid())
+        navigateWindow(target);
 }
 
 void SmartDirEditorDialog::finishCancelled(bool restoreEntry)

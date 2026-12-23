@@ -21,11 +21,13 @@
 #include <QCalendarWidget>
 #include <QComboBox>
 #include <QDateEdit>
+#include <QDialog>
 #include <QEventLoop>
 #include <QFrame>
 #include <QLabel>
 #include <QMenu>
 #include <QAction>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -593,6 +595,104 @@ TEST(SmartDirEditorDialogTest, DialogCentersOverParentWindow)
     const QPoint parentCenter = parent.mapToGlobal(parent.rect().center());
     EXPECT_LE(qAbs(dialogCenter.x() - parentCenter.x()), 2);
     EXPECT_LE(qAbs(dialogCenter.y() - parentCenter.y()), 2);
+}
+
+TEST(SmartDirEditorDialogTest, ExternalNavigationWaitsForActiveModalDialog)
+{
+    auto *dialog = createDialog();
+    QPointer<SmartDirEditorDialog> guard(dialog);
+
+    QDialog modal;
+    modal.setObjectName(QStringLiteral("smartDirTestModal"));
+    modal.setWindowModality(Qt::ApplicationModal);
+    modal.setFixedSize(120, 80);
+
+    bool modalWasActive = false;
+    bool survivedWhileModalActive = false;
+    QTimer::singleShot(0, [&]() {
+        modalWasActive = QApplication::activeModalWidget() == &modal;
+        dialog->handleExternalNavigation(QUrl(QStringLiteral("file:///tmp")));
+        QEventLoop tick;
+        QTimer::singleShot(200, &tick, &QEventLoop::quit);
+        tick.exec();
+        survivedWhileModalActive = guard && guard->isVisible();
+        modal.accept();
+    });
+
+    modal.exec();
+
+    EXPECT_TRUE(modalWasActive);
+    EXPECT_TRUE(survivedWhileModalActive);
+    QTRY_VERIFY_WITH_TIMEOUT(!guard || !guard->isVisible(), 2000);
+    if (guard)
+        delete guard.data();
+}
+
+TEST(SmartDirEditorDialogTest, ExternalNavigationWaitsForDiscardConfirmation)
+{
+    auto *dialog = createDialog();
+    QPointer<SmartDirEditorDialog> guard(dialog);
+
+    auto *description = editByObjectName(*dialog, "smartDirDescriptionEdit");
+    ASSERT_NE(description, nullptr);
+    description->setText(QStringLiteral("发票"));
+    dialog->parseDescriptionNow();
+    QApplication::processEvents();
+
+    bool modalWasDiscard = false;
+    bool survivedWhileModalActive = false;
+    QTimer::singleShot(0, [&]() {
+        QWidget *modal = QApplication::activeModalWidget();
+        modalWasDiscard = modal
+                && modal->objectName() == QLatin1String("smartDirDiscardDialog");
+        dialog->handleExternalNavigation(QUrl(QStringLiteral("file:///tmp")));
+        QEventLoop tick;
+        QTimer::singleShot(200, &tick, &QEventLoop::quit);
+        tick.exec();
+        survivedWhileModalActive = guard && guard->isVisible();
+        auto *cancel = modal ? modal->findChild<QPushButton *>(
+                                       QStringLiteral("smartDirDiscardCancelButton"))
+                             : nullptr;
+        if (cancel)
+            cancel->click();
+    });
+
+    dialog->close();
+
+    EXPECT_TRUE(modalWasDiscard);
+    EXPECT_TRUE(survivedWhileModalActive);
+    QTRY_VERIFY_WITH_TIMEOUT(!guard || !guard->isVisible(), 2000);
+    if (guard)
+        delete guard.data();
+}
+
+TEST(SmartDirEditorDialogTest, ExternalNavigationWaitsForActivePopupMenu)
+{
+    auto *dialog = createDialog();
+    QPointer<SmartDirEditorDialog> guard(dialog);
+
+    QMenu menu;
+    menu.addAction(QStringLiteral("Item"));
+
+    bool popupWasActive = false;
+    bool survivedWhilePopupActive = false;
+    QTimer::singleShot(0, [&]() {
+        popupWasActive = QApplication::activePopupWidget() == &menu;
+        dialog->handleExternalNavigation(QUrl(QStringLiteral("file:///tmp")));
+        QEventLoop tick;
+        QTimer::singleShot(200, &tick, &QEventLoop::quit);
+        tick.exec();
+        survivedWhilePopupActive = guard && guard->isVisible();
+        menu.close();
+    });
+
+    menu.exec(QPoint(10, 10));
+
+    EXPECT_TRUE(popupWasActive);
+    EXPECT_TRUE(survivedWhilePopupActive);
+    QTRY_VERIFY_WITH_TIMEOUT(!guard || !guard->isVisible(), 2000);
+    if (guard)
+        delete guard.data();
 }
 
 TEST(SmartDirEditorDialogTest, CloseButtonClosesOnFirstClick)

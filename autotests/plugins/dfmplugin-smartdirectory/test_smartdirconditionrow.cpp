@@ -17,6 +17,7 @@
 #include <QCalendarWidget>
 #include <QDateEdit>
 #include <QDir>
+#include <QFileDialog>
 #include <QFrame>
 #include <QKeyEvent>
 #include <QHelpEvent>
@@ -25,6 +26,7 @@
 #include <QMouseEvent>
 #include <QAction>
 #include <QMenu>
+#include <QPointer>
 #include <QPushButton>
 
 #include <gtest/gtest.h>
@@ -692,6 +694,58 @@ TEST(SmartDirConditionRowTest, LocationPopupMatchesDesignGroups)
     EXPECT_FALSE(browse->isCheckable());
     menu->close();
     QApplication::processEvents();
+}
+
+TEST(SmartDirConditionRowTest, BrowseDirectoryDoesNotParentDialogAndGuardsLifetime)
+{
+    auto *row = new SmartDirConditionRow(SmartDirEditorCondition::makeLocation());
+    row->resize(560, row->sizeHint().height());
+    row->show();
+    QApplication::processEvents();
+    auto *trigger = row->findChild<QComboBox *>(QStringLiteral("smartDirLocationTrigger"));
+    ASSERT_NE(trigger, nullptr);
+    const QPoint local(10, 10);
+    QMouseEvent release(QEvent::MouseButtonRelease, local, trigger->mapToGlobal(local),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(trigger, &release);
+    QApplication::processEvents();
+
+    auto *menu = row->findChild<QMenu *>(QStringLiteral("smartDirLocationMenu"));
+    ASSERT_NE(menu, nullptr);
+    QAction *browse = findMenuAction(menu, QStringLiteral("Select directory"));
+    ASSERT_NE(browse, nullptr);
+
+    // Keep the action emitting triggered() alive while the row is destroyed
+    // inside the stub; deleting a QAction from within its own signal emission
+    // is undefined. The popup is cleaned up below once trigger() has returned.
+    QPointer<QMenu> menuGuard(menu);
+    menu->setParent(nullptr);
+
+    stub_ext::StubExt stub;
+    bool called = false;
+    QPointer<QWidget> capturedParent;
+    QPointer<SmartDirConditionRow> rowGuard(row);
+    stub.set_lamda(
+            static_cast<QString (*)(QWidget *, const QString &, const QString &,
+                                    QFileDialog::Options)>(&QFileDialog::getExistingDirectory),
+            [&](QWidget *parent, const QString &, const QString &,
+                QFileDialog::Options) -> QString {
+                called = true;
+                capturedParent = parent;
+                // Simulate the editor being closed while the blocking picker
+                // runs its nested event loop.
+                delete rowGuard.data();
+                return QDir::tempPath();
+            });
+
+    browse->trigger();
+    QApplication::processEvents();
+    if (menuGuard)
+        delete menuGuard.data();
+
+    EXPECT_TRUE(called);
+    EXPECT_EQ(capturedParent.data(), nullptr);
+    EXPECT_TRUE(rowGuard.isNull());
 }
 
 TEST(SmartDirConditionRowTest, BoundedToolTipWrapsAndCapsLongText)
