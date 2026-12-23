@@ -48,6 +48,13 @@ TEST(SmartDirPresetProviderDefaultsTest, LoadsSixBundledPresetsWithoutInstallati
     EXPECT_TRUE(ids.contains(QStringLiteral("preset-spreadsheet")));
     EXPECT_TRUE(ids.contains(QStringLiteral("preset-chat")));
 
+    for (const SmartDirDefinition &definition : loaded) {
+        if (definition.id == QLatin1String("preset-chat")) {
+            EXPECT_EQ(definition.entryKind, SmartDirEntryKind::FilesOnly);
+            EXPECT_EQ(definition.effectiveEntryKind(), SmartDirEntryKind::FilesOnly);
+        }
+    }
+
     // Presets must be ordered by their order field, not by file name.
     for (int index = 1; index < loaded.size(); ++index)
         EXPECT_LE(loaded.at(index - 1).order, loaded.at(index).order);

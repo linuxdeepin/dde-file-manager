@@ -358,6 +358,74 @@ TEST(SmartDirDefinitionTest, EntryKindAndHiddenFlagsRoundTrip)
     EXPECT_TRUE(reparsed.includeHidden);
 }
 
+TEST(SmartDirDefinitionTest, EffectiveEntryKindDerivesFromConditions)
+{
+    SmartDirDefinition definition;
+    EXPECT_EQ(definition.entryKind, SmartDirEntryKind::Any);
+
+    definition.keywords = { QStringLiteral("invoice") };
+    EXPECT_EQ(definition.effectiveEntryKind(), SmartDirEntryKind::Any);
+
+    definition.extensions = { QStringLiteral("pdf") };
+    EXPECT_EQ(definition.effectiveEntryKind(), SmartDirEntryKind::FilesOnly);
+
+    definition.extensions.clear();
+    definition.fileTypes = { QStringLiteral("image") };
+    EXPECT_EQ(definition.effectiveEntryKind(), SmartDirEntryKind::FilesOnly);
+
+    definition.entryKind = SmartDirEntryKind::FilesOnly;
+    definition.fileTypes.clear();
+    EXPECT_EQ(definition.effectiveEntryKind(), SmartDirEntryKind::FilesOnly);
+
+    definition.entryKind = SmartDirEntryKind::DirectoriesOnly;
+    definition.extensions = { QStringLiteral("pdf") };
+    EXPECT_EQ(definition.effectiveEntryKind(), SmartDirEntryKind::DirectoriesOnly);
+}
+
+TEST(SmartDirDefinitionTest, MissingEntryKindDefaultsToAnyAndTypeRulesStayFilesOnly)
+{
+    QJsonObject object = userRuleObject(QStringLiteral("sd-legacy"), QStringLiteral("/tmp"));
+    object.insert(QStringLiteral("keywords"), QJsonArray { QStringLiteral("obj-x86_64-linux-gnu") });
+
+    SmartDirDefinition keywordRule;
+    ASSERT_EQ(errorCode(SmartDirDefinition::fromJson(
+                      object, SmartDirKind::User, &keywordRule)),
+              errorCode(SmartDirError::NoError));
+    EXPECT_EQ(keywordRule.entryKind, SmartDirEntryKind::Any);
+    EXPECT_EQ(keywordRule.effectiveEntryKind(), SmartDirEntryKind::Any);
+    EXPECT_FALSE(keywordRule.toJson().contains(QStringLiteral("entryKind")));
+
+    object.insert(QStringLiteral("extensions"), QJsonArray { QStringLiteral("xlsx") });
+    SmartDirDefinition typedRule;
+    ASSERT_EQ(errorCode(SmartDirDefinition::fromJson(
+                      object, SmartDirKind::User, &typedRule)),
+              errorCode(SmartDirError::NoError));
+    EXPECT_EQ(typedRule.entryKind, SmartDirEntryKind::Any);
+    EXPECT_EQ(typedRule.effectiveEntryKind(), SmartDirEntryKind::FilesOnly);
+}
+
+TEST(SmartDirDefinitionTest, ExplicitFilesOnlyRoundTrips)
+{
+    QJsonObject object = userRuleObject(QStringLiteral("sd-1234"), QStringLiteral("/tmp"));
+    object.insert(QStringLiteral("entryKind"), QStringLiteral("filesOnly"));
+
+    SmartDirDefinition definition;
+    ASSERT_EQ(errorCode(SmartDirDefinition::fromJson(
+                      object, SmartDirKind::User, &definition)),
+              errorCode(SmartDirError::NoError));
+    EXPECT_EQ(definition.entryKind, SmartDirEntryKind::FilesOnly);
+
+    const QJsonObject serialized = definition.toJson();
+    EXPECT_EQ(serialized.value(QStringLiteral("entryKind")).toString(),
+              QStringLiteral("filesOnly"));
+
+    SmartDirDefinition reparsed;
+    ASSERT_EQ(errorCode(SmartDirDefinition::fromJson(
+                      serialized, SmartDirKind::User, &reparsed)),
+              errorCode(SmartDirError::NoError));
+    EXPECT_EQ(reparsed.entryKind, SmartDirEntryKind::FilesOnly);
+}
+
 TEST(SmartDirDefinitionTest, InvalidEntryKindRejected)
 {
     QJsonObject object = userRuleObject(QStringLiteral("sd-1234"), QStringLiteral("/tmp"));

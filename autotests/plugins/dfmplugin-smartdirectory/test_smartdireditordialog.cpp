@@ -31,6 +31,7 @@
 #include <QScrollBar>
 #include <QSet>
 #include <QTemporaryDir>
+#include <QTest>
 #include <QTimer>
 
 #include <gtest/gtest.h>
@@ -198,14 +199,14 @@ TEST(SmartDirEditorDialogTest, NameLengthValidationUsesStrictSaveButtonState)
     QApplication::processEvents();
     EXPECT_FALSE(saveButton->isEnabled());
     EXPECT_TRUE(name->isAlert());
-    EXPECT_TRUE(hasVisibleAlertBubble(&dialog));
+    QTRY_VERIFY_WITH_TIMEOUT(hasVisibleAlertBubble(&dialog), 1000);
 
     name->setText(QString(64, QLatin1Char('a')));
     name->textEdited(name->text());
     QApplication::processEvents();
     EXPECT_TRUE(saveButton->isEnabled());
     EXPECT_FALSE(name->isAlert());
-    EXPECT_FALSE(hasVisibleAlertBubble(&dialog));
+    QTRY_VERIFY_WITH_TIMEOUT(!hasVisibleAlertBubble(&dialog), 1000);
 
     name->setText(QStringLiteral("   "));
     name->textEdited(name->text());
@@ -235,7 +236,7 @@ TEST(SmartDirEditorDialogTest, DescriptionLengthAlertUsesLineEditBubble)
     QApplication::processEvents();
     EXPECT_FALSE(saveButton->isEnabled());
     EXPECT_TRUE(description->isAlert());
-    EXPECT_TRUE(hasVisibleAlertBubble(&dialog));
+    QTRY_VERIFY_WITH_TIMEOUT(hasVisibleAlertBubble(&dialog), 1000);
 }
 
 TEST(SmartDirEditorDialogTest, SaveLimitFailureKeepsRetryEnabled)

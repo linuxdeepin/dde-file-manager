@@ -549,6 +549,34 @@ TEST(SmartDirIntentMappingTest, PlainTextBecomesKeywordWithoutNotice)
         }
 }
 
+TEST(SmartDirIntentMappingTest, PlainKeywordMapsToAnyEntryKind)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("obj-x86_64-linux-gnu"));
+
+    EXPECT_EQ(mapped.entryKind, SmartDirEntryKind::Any);
+    const SmartDirEditorCondition *keyword =
+            findMappedCondition(mapped, SmartDirEditorDimension::Keyword);
+    ASSERT_NE(keyword, nullptr);
+    EXPECT_EQ(keyword->keywords, QStringList { QStringLiteral("obj-x86_64-linux-gnu") });
+}
+
+TEST(SmartDirEditorModelTest, NewKeywordStateDefaultsToAnyEntryKind)
+{
+    SmartDirEditorState state;
+    EXPECT_EQ(state.entryKind, SmartDirEntryKind::Any);
+
+    state.name = QStringLiteral("obj-x86_64-linux-gnu");
+    state.conditions.append(
+            SmartDirEditorCondition::makeKeyword({ QStringLiteral("obj-x86_64-linux-gnu") }));
+    bool ok = false;
+    const SmartDirDefinition definition =
+            SmartDirEditorModel::buildDefinition(state, buildOptions(), nullptr, &ok);
+    ASSERT_TRUE(ok);
+    EXPECT_EQ(definition.entryKind, SmartDirEntryKind::Any);
+    EXPECT_EQ(definition.effectiveEntryKind(), SmartDirEntryKind::Any);
+}
+
 TEST(SmartDirEditorModelTest, InvalidRootsBlockSave)
 {
     SmartDirEditorState state = validKeywordState();

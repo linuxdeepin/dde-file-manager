@@ -26,7 +26,7 @@ SearchEntryKind searchEntryKind(SmartDirEntryKind kind)
     case SmartDirEntryKind::DirectoriesOnly:
         return SearchEntryKind::DirectoriesOnly;
     }
-    return SearchEntryKind::FilesOnly;
+    return SearchEntryKind::Any;
 }
 
 }   // namespace

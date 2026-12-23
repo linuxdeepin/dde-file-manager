@@ -801,6 +801,15 @@ void SmartDirDefinition::normalize()
     excludePaths = normalizedExcludePaths;
 }
 
+SmartDirEntryKind SmartDirDefinition::effectiveEntryKind() const
+{
+    if (entryKind == SmartDirEntryKind::DirectoriesOnly)
+        return SmartDirEntryKind::DirectoriesOnly;
+    if (!fileTypes.isEmpty() || !extensions.isEmpty())
+        return SmartDirEntryKind::FilesOnly;
+    return entryKind;
+}
+
 SmartDirError SmartDirDefinition::validate(bool forPreset, int maxDescriptionLength,
                                            QString *detail) const
 {
@@ -1184,7 +1193,7 @@ QJsonObject SmartDirDefinition::toJson() const
         extensionArray.append(extension);
     object.insert(QStringLiteral("extensions"), extensionArray);
 
-    if (entryKind != SmartDirEntryKind::FilesOnly)
+    if (entryKind != SmartDirEntryKind::Any)
         object.insert(QStringLiteral("entryKind"), entryKindToString(entryKind));
     if (hiddenOnly)
         object.insert(QStringLiteral("hiddenOnly"), true);
