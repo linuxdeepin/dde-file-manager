@@ -734,6 +734,9 @@ TEST(SmartDirPreviewTest, MenuSceneChainsWorkspaceAndFilterScenes)
     QVariantHash params;
     params.insert(MenuParamKey::kCurrentDir, resultUrl);
     params.insert(MenuParamKey::kIsEmptyArea, false);
+    params.insert(MenuParamKey::kSelectFiles,
+                  QVariant::fromValue(QList<QUrl> { QUrl::fromLocalFile(
+                          QStringLiteral("/home/ut-open-location.txt")) }));
     params.insert(MenuParamKey::kWindowId, QVariant::fromValue<qulonglong>(9310));
     ASSERT_TRUE(scene->initialize(params));
 
@@ -748,7 +751,7 @@ TEST(SmartDirPreviewTest, MenuSceneChainsWorkspaceAndFilterScenes)
     QMenu menu;
     EXPECT_TRUE(scene->create(&menu));
     const QList<QAction *> actions = menu.actions();
-    ASSERT_EQ(actions.size(), 4);
+    ASSERT_EQ(actions.size(), 5);
 
     // ... and updateState filters exactly like it does for hand-built menus.
     scene->updateState(&menu);
@@ -757,8 +760,16 @@ TEST(SmartDirPreviewTest, MenuSceneChainsWorkspaceAndFilterScenes)
         visible[action->property(ActionPropertyKey::kActionID).toString()] = action->isVisible();
     EXPECT_TRUE(visible.value(QStringLiteral("open")));
     EXPECT_TRUE(visible.value(QStringLiteral("copy")));
+    EXPECT_TRUE(visible.value(QStringLiteral("open-file-location")));
     EXPECT_FALSE(visible.value(QStringLiteral("rename")));
     EXPECT_FALSE(visible.value(QStringLiteral("delete")));
+
+    QStringList orderedIds;
+    for (QAction *action : menu.actions())
+        orderedIds << action->property(ActionPropertyKey::kActionID).toString();
+    ASSERT_GE(orderedIds.size(), 2);
+    EXPECT_EQ(orderedIds.at(0), QStringLiteral("open"));
+    EXPECT_EQ(orderedIds.at(1), QStringLiteral("open-file-location"));
 }
 
 TEST(SmartDirPreviewTest, MenuSceneChainsBuildEmptyAreaMenu)

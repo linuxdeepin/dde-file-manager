@@ -51,6 +51,7 @@ public:
 private:
     bool collectRemovableFiles();
     void handleRemoveSelectedFiles();
+    void handleOpenFileLocation();
     void notifyExclusionLimit();
     void notifyExclusionFailure(SmartDirError error, const QString &detail);
 
@@ -59,7 +60,9 @@ private:
     QString ruleId;
     QList<QUrl> removeFileUrls;
     QStringList removeFilePaths;
+    QStringList openLocationPaths;
     QAction *removeAction { nullptr };
+    QAction *openFileLocationAction { nullptr };
     quint64 windowId { 0 };
     bool isEmptyArea { false };
     bool previewMode { false };

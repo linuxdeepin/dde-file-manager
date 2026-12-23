@@ -11,14 +11,18 @@
 
 #include <dfm-base/dfm_menu_defines.h>
 #include <dfm-base/utils/dialogmanager.h>
+#include <dfm-base/utils/sysinfoutils.h>
 
 #include <dfm-framework/dpf.h>
+
+#include <DDesktopServices>
 
 #include <QAction>
 #include <memory>
 #include <QDir>
 #include <QFile>
 #include <QMenu>
+#include <QProcess>
 #include <QScopedPointer>
 #include <QVariantMap>
 
@@ -27,6 +31,7 @@
 
 DPSMARTDIR_USE_NAMESPACE
 DFMBASE_USE_NAMESPACE
+DGUI_USE_NAMESPACE
 using namespace smartdir_test;
 
 namespace {
@@ -42,15 +47,25 @@ QString exclusionFile(const TestEnv &env, const QString &id)
 }
 
 constexpr char kRemoveActionId[] = "smartdir-remove-from-here";
+constexpr char kOpenFileLocationActionId[] = "open-file-location";
 
-QAction *findRemoveAction(QMenu &menu)
+QAction *findActionById(QMenu &menu, const QString &id)
 {
     for (QAction *action : menu.actions()) {
-        if (action->property(ActionPropertyKey::kActionID).toString()
-            == QLatin1String(kRemoveActionId))
+        if (action->property(ActionPropertyKey::kActionID).toString() == id)
             return action;
     }
     return nullptr;
+}
+
+QAction *findRemoveAction(QMenu &menu)
+{
+    return findActionById(menu, QLatin1String(kRemoveActionId));
+}
+
+QAction *findOpenFileLocationAction(QMenu &menu)
+{
+    return findActionById(menu, QLatin1String(kOpenFileLocationActionId));
 }
 
 }   // namespace
@@ -409,6 +424,91 @@ TEST_F(SmartDirExclusionMenuTest, FailureReportsErrorWithoutRefreshing)
     EXPECT_TRUE(FakeSlots::instance()->hintCalls.isEmpty());
     ASSERT_EQ(errorDialogs.size(), 1);
     EXPECT_EQ(errorDialogs.first().second, QStringLiteral("stub detail"));
+}
+
+TEST_F(SmartDirExclusionMenuTest, OpenFileLocationActionOpensSelectedLocalFiles)
+{
+    stub.set_lamda(SysInfoUtils::isRootUser, [] { return false; });
+    QStringList opened;
+    auto showFileItem =
+            qOverload<const QString &, const QString &>(&DDesktopServices::showFileItem);
+    stub.set_lamda(showFileItem,
+                   [&opened](const QString &path, const QString &) -> bool {
+                       opened.append(path);
+                       return true;
+                   });
+
+    const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
+    auto scene = makeScene(resultUrl, false,
+                           { QUrl::fromLocalFile(fileA),
+                             QUrl(QStringLiteral("trash:///virtual.pdf")),
+                             QUrl::fromLocalFile(fileB) });
+
+    QMenu menu;
+    ASSERT_TRUE(scene->create(&menu));
+    scene->updateState(&menu);
+
+    QAction *action = findOpenFileLocationAction(menu);
+    ASSERT_NE(action, nullptr);
+    EXPECT_TRUE(action->isVisible());
+    EXPECT_EQ(scene->scene(action), scene.get());
+
+    EXPECT_TRUE(scene->triggered(action));
+    EXPECT_EQ(opened, (QStringList { fileA, fileB }));
+}
+
+TEST_F(SmartDirExclusionMenuTest, OpenFileLocationActionRootUserUsesCommandLine)
+{
+    stub.set_lamda(SysInfoUtils::isRootUser, [] { return true; });
+    QString program;
+    QStringList arguments;
+    typedef bool (*StartFunc)(const QString &, const QStringList &, const QString &, qint64 *);
+    auto startDetached = static_cast<StartFunc>(QProcess::startDetached);
+    stub.set_lamda(startDetached,
+                   [&program, &arguments](const QString &cmd, const QStringList &args,
+                                          const QString &, qint64 *) -> bool {
+                       program = cmd;
+                       arguments = args;
+                       return true;
+                   });
+
+    auto scene = makeScene(SmartDirHelper::resultUrl(rule.id), false,
+                           { QUrl::fromLocalFile(fileA) });
+    QMenu menu;
+    ASSERT_TRUE(scene->create(&menu));
+    scene->updateState(&menu);
+    QAction *action = findOpenFileLocationAction(menu);
+    ASSERT_NE(action, nullptr);
+
+    EXPECT_TRUE(scene->triggered(action));
+    EXPECT_EQ(program, QStringLiteral("dde-file-manager"));
+    EXPECT_EQ(arguments, (QStringList { QStringLiteral("--show-item"), fileA,
+                                        QStringLiteral("--raw") }));
+}
+
+TEST_F(SmartDirExclusionMenuTest, OpenFileLocationActionVisibility)
+{
+    const QList<QUrl> selected { QUrl::fromLocalFile(fileA) };
+    auto expectVisible = [this](const QUrl &url, bool emptyArea, const QList<QUrl> &files,
+                                bool visible) {
+        auto scene = makeScene(url, emptyArea, files);
+        QMenu menu;
+        EXPECT_TRUE(scene->create(&menu));
+        scene->updateState(&menu);
+        QAction *action = findOpenFileLocationAction(menu);
+        if (!visible)
+            EXPECT_TRUE(!action || !action->isVisible());
+        else
+            EXPECT_TRUE(action && action->isVisible());
+    };
+
+    expectVisible(SmartDirHelper::resultUrl(rule.id), false, selected, true);
+    expectVisible(SmartDirHelper::previewUrl(QStringLiteral("preview-open-location")), false,
+                  selected, true);
+    expectVisible(SmartDirHelper::resultUrl(rule.id), true, selected, false);
+    expectVisible(SmartDirHelper::resultUrl(rule.id), false, {}, false);
+    expectVisible(SmartDirHelper::resultUrl(rule.id), false,
+                  { QUrl(QStringLiteral("trash:///virtual.pdf")) }, false);
 }
 
 TEST(SmartDirExclusionsTest, AddRemovePersist)
