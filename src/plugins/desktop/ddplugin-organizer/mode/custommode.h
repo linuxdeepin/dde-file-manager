@@ -22,6 +22,7 @@ public:
     bool initialize(CollectionModel *) override;
     void reset() override;
     void layout() override;
+    void setSurfaces(const QList<SurfacePointer> &surfaces) override;
     void detachLayout() override;
 public slots:
     void rebuild();
