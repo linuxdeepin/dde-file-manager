@@ -358,7 +358,6 @@ TEST(SmartDirIntentMappingTest, SemanticDescriptionProducesThreeGroups)
     EXPECT_EQ(mapped.conditions.at(2).time.durationValue, 30);
     EXPECT_EQ(mapped.conditions.at(2).time.durationUnit, SmartDirTimeUnit::Day);
     EXPECT_EQ(mapped.targets, SmartDirEditorModel::defaultTargets());
-    EXPECT_TRUE(mapped.notices.isEmpty());
 }
 
 TEST(SmartDirIntentMappingTest, WhitespaceInputUsesParserKeywordsAndFileType)
@@ -374,10 +373,9 @@ TEST(SmartDirIntentMappingTest, WhitespaceInputUsesParserKeywordsAndFileType)
     EXPECT_EQ(mapped.conditions.at(1).fileTypes, QStringList { QStringLiteral("pdf") });
     EXPECT_EQ(findMappedCondition(mapped, SmartDirEditorDimension::Time), nullptr);
     EXPECT_EQ(mapped.targets, SmartDirEditorModel::defaultTargets());
-    EXPECT_TRUE(mapped.notices.isEmpty());
 }
 
-TEST(SmartDirIntentMappingTest, HiddenAttributeUsesNativeHiddenFilter)
+TEST(SmartDirIntentMappingTest, HiddenAttributeUsesNativeBaseFlagSilently)
 {
     const SmartDirMappedIntent mapped =
             SmartDirEditorModel::mapDescription(QStringLiteral("下载的隐藏文件"));
@@ -390,10 +388,9 @@ TEST(SmartDirIntentMappingTest, HiddenAttributeUsesNativeHiddenFilter)
     EXPECT_EQ(mapped.entryKind, SmartDirEntryKind::FilesOnly);
     EXPECT_EQ(mapped.targets, QStringList { QStringLiteral("fileName") });
     EXPECT_NE(findMappedCondition(mapped, SmartDirEditorDimension::Location), nullptr);
-    EXPECT_TRUE(mapped.notices.isEmpty());
 }
 
-TEST(SmartDirIntentMappingTest, BrowsingPhraseMapsToAccessTime)
+TEST(SmartDirIntentMappingTest, BrowsingPhraseUsesModifiedTimeSilently)
 {
     const SmartDirMappedIntent mapped =
             SmartDirEditorModel::mapDescription(QStringLiteral("昨天打开过的合同"));
@@ -402,17 +399,16 @@ TEST(SmartDirIntentMappingTest, BrowsingPhraseMapsToAccessTime)
             findMappedCondition(mapped, SmartDirEditorDimension::Time);
     ASSERT_NE(time, nullptr);
     EXPECT_TRUE(time->timeSelected);
-    EXPECT_EQ(time->time.field, SmartDirTimeField::Accessed);
+    EXPECT_EQ(time->time.field, SmartDirTimeField::Modified);
     EXPECT_EQ(time->time.semantic, SmartDirTimeSemantic::Calendar);
     EXPECT_EQ(time->time.calendar, SmartDirCalendar::Yesterday);
     const SmartDirEditorCondition *keyword =
             findMappedCondition(mapped, SmartDirEditorDimension::Keyword);
     ASSERT_NE(keyword, nullptr);
     EXPECT_TRUE(keyword->keywords.contains(QStringLiteral("合同")));
-    EXPECT_TRUE(mapped.notices.isEmpty());
 }
 
-TEST(SmartDirIntentMappingTest, RecentBrowsingPhraseMapsToAccessTimeWithoutNotice)
+TEST(SmartDirIntentMappingTest, RecentBrowsingPhraseUsesModifiedTimeSilently)
 {
     const SmartDirMappedIntent mapped =
             SmartDirEditorModel::mapDescription(QStringLiteral("最近看过的文档时"));
@@ -420,7 +416,7 @@ TEST(SmartDirIntentMappingTest, RecentBrowsingPhraseMapsToAccessTimeWithoutNotic
     const SmartDirEditorCondition *time =
             findMappedCondition(mapped, SmartDirEditorDimension::Time);
     ASSERT_NE(time, nullptr);
-    EXPECT_EQ(time->time.field, SmartDirTimeField::Accessed);
+    EXPECT_EQ(time->time.field, SmartDirTimeField::Modified);
     EXPECT_EQ(time->time.semantic, SmartDirTimeSemantic::Relative);
     EXPECT_EQ(time->time.durationValue, 3);
     EXPECT_EQ(time->time.durationUnit, SmartDirTimeUnit::Day);
@@ -428,22 +424,18 @@ TEST(SmartDirIntentMappingTest, RecentBrowsingPhraseMapsToAccessTimeWithoutNotic
             findMappedCondition(mapped, SmartDirEditorDimension::FileType);
     ASSERT_NE(type, nullptr);
     EXPECT_TRUE(type->fileTypes.contains(QStringLiteral("document")));
-    EXPECT_TRUE(mapped.notices.isEmpty());
 }
 
-TEST(SmartDirIntentMappingTest, BrowsingPhraseWithoutTimeUsesRecentAccessRange)
+TEST(SmartDirIntentMappingTest, BrowsingPhraseWithoutTimeHasNoAccessTimeCondition)
 {
     const SmartDirMappedIntent mapped =
             SmartDirEditorModel::mapDescription(QStringLiteral("看过的合同"));
 
-    const SmartDirEditorCondition *time =
-            findMappedCondition(mapped, SmartDirEditorDimension::Time);
-    ASSERT_NE(time, nullptr);
-    EXPECT_EQ(time->time.field, SmartDirTimeField::Accessed);
-    EXPECT_EQ(time->time.semantic, SmartDirTimeSemantic::Relative);
-    EXPECT_EQ(time->time.durationValue, 30);
-    EXPECT_EQ(time->time.durationUnit, SmartDirTimeUnit::Day);
-    EXPECT_TRUE(mapped.notices.isEmpty());
+    EXPECT_EQ(findMappedCondition(mapped, SmartDirEditorDimension::Time), nullptr);
+    const SmartDirEditorCondition *keyword =
+            findMappedCondition(mapped, SmartDirEditorDimension::Keyword);
+    ASSERT_NE(keyword, nullptr);
+    EXPECT_TRUE(keyword->keywords.contains(QStringLiteral("合同")));
 }
 
 TEST(SmartDirIntentMappingTest, SizeAndVideoTypeAreMapped)
@@ -497,7 +489,6 @@ TEST(SmartDirIntentMappingTest, MonthPhraseUsesRollingMonthAndBirthOrModify)
     EXPECT_TRUE(type->extensions.isEmpty());
     EXPECT_EQ(mapped.entryKind, SmartDirEntryKind::Any);
     EXPECT_EQ(mapped.targets, SmartDirEditorModel::defaultTargets());
-    EXPECT_TRUE(mapped.notices.isEmpty());
 }
 
 TEST(SmartDirIntentMappingTest, ExcelDocumentDoesNotOverExpandGeneralType)
@@ -514,14 +505,12 @@ TEST(SmartDirIntentMappingTest, ExcelDocumentDoesNotOverExpandGeneralType)
 }
 
 
-TEST(SmartDirIntentMappingTest, WeChatLocationCarriesExcludePatterns)
+TEST(SmartDirIntentMappingTest, DoesNotGenerateInternalExcludePatterns)
 {
     const SmartDirMappedIntent mapped =
             SmartDirEditorModel::mapDescription(QStringLiteral("微信里的图片"));
 
-    EXPECT_TRUE(mapped.excludeNamePatterns.contains(QStringLiteral("*_thumb.jpg")));
-    EXPECT_FALSE(mapped.excludeNamePatterns.isEmpty());
-    EXPECT_NE(findMappedCondition(mapped, SmartDirEditorDimension::Location), nullptr);
+    EXPECT_TRUE(mapped.excludeNamePatterns.isEmpty());
     EXPECT_NE(findMappedCondition(mapped, SmartDirEditorDimension::FileType), nullptr);
 }
 
@@ -533,15 +522,55 @@ TEST(SmartDirIntentMappingTest, DirectoryNounSetsDirectoriesOnlyAndFileNameTarge
     EXPECT_EQ(mapped.entryKind, SmartDirEntryKind::DirectoriesOnly);
     EXPECT_EQ(mapped.targets, QStringList { QStringLiteral("fileName") });
     EXPECT_NE(findMappedCondition(mapped, SmartDirEditorDimension::Time), nullptr);
-    EXPECT_TRUE(mapped.notices.isEmpty());
 }
 
-TEST(SmartDirIntentMappingTest, InvalidDateIsNotSemanticallyParsed)
+TEST(SmartDirIntentMappingTest, InvalidDateIsSilentlyKeptAsKeyword)
 {
     const SmartDirMappedIntent mapped =
-            SmartDirEditorModel::mapDescription(QStringLiteral("2月30号的测试备忘"));
+            SmartDirEditorModel::mapDescription(QStringLiteral("2月30日的图片"));
 
     EXPECT_EQ(findMappedCondition(mapped, SmartDirEditorDimension::Time), nullptr);
+    const SmartDirEditorCondition *keyword =
+            findMappedCondition(mapped, SmartDirEditorDimension::Keyword);
+    ASSERT_NE(keyword, nullptr);
+    EXPECT_TRUE(keyword->keywords.join(QLatin1Char(' ')).contains(QStringLiteral("2月30日")));
+    EXPECT_NE(findMappedCondition(mapped, SmartDirEditorDimension::FileType), nullptr);
+}
+
+TEST(SmartDirIntentMappingTest, PlainTextBecomesKeywordWithoutNotice)
+{
+    for (const QString &input : { QStringLiteral("文件管理器相关"),
+                                  QStringLiteral("帮我找") }) {
+        const SmartDirMappedIntent mapped = SmartDirEditorModel::mapDescription(input);
+        const SmartDirEditorCondition *keyword =
+                findMappedCondition(mapped, SmartDirEditorDimension::Keyword);
+        ASSERT_NE(keyword, nullptr) << input.toStdString();
+        EXPECT_FALSE(keyword->keywords.isEmpty());
+        }
+}
+
+TEST(SmartDirEditorModelTest, InvalidRootsBlockSave)
+{
+    SmartDirEditorState state = validKeywordState();
+    state.conditions.append(SmartDirEditorCondition::makeLocation(
+            { SmartDirRoot { QUrl::fromLocalFile(
+                                     QStringLiteral("/nonexistent/smartdir/root/path")),
+                             true } }));
+
+    QString error;
+    EXPECT_FALSE(SmartDirEditorModel::validateState(state, 4096, &error));
+    EXPECT_FALSE(error.isEmpty());
+    EXPECT_FALSE(SmartDirEditorModel::conditionComplete(state.conditions.last()));
+}
+
+TEST(SmartDirEditorModelTest, BlankConditionUsesGenericCompletionMessage)
+{
+    SmartDirEditorState state = validKeywordState();
+    state.conditions.append(SmartDirEditorCondition::makeKeyword());
+    QString error;
+    EXPECT_FALSE(SmartDirEditorModel::validateState(state, 4096, &error));
+    EXPECT_TRUE(error.contains(QStringLiteral("Please complete")));
+    EXPECT_TRUE(error.contains(QStringLiteral("Keyword")));
 }
 
 TEST(SmartDirEditorModelTest, RemoteNetworkLocationIsRejected)

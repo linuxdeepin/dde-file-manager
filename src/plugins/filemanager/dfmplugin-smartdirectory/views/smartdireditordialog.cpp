@@ -28,6 +28,7 @@
 #include <DDialogCloseButton>
 #include <DLabel>
 #include <DLineEdit>
+#include <DPaletteHelper>
 #include <DPushButton>
 #include <DSuggestButton>
 
@@ -55,6 +56,63 @@ DPSMARTDIR_USE_NAMESPACE
 DWIDGET_USE_NAMESPACE
 
 namespace {
+
+void applyLineEditAlert(DLineEdit *edit, QString *lastMessage, const QString &error)
+{
+    if (!edit || !lastMessage)
+        return;
+    if (error.isEmpty()) {
+        if (!lastMessage->isEmpty() || edit->isAlert()) {
+            lastMessage->clear();
+            edit->setAlert(false);
+            edit->hideAlertMessage();
+        }
+        return;
+    }
+    edit->setAlert(true);
+    if (*lastMessage != error) {
+        *lastMessage = error;
+        edit->showAlertMessage(error);
+    }
+}
+
+QString localizedSaveError(SmartDirError result, const QString &detail)
+{
+    const auto tr = [](const char *text) {
+        return QCoreApplication::translate("SmartDirEditorDialog", text);
+    };
+    const SmartDirConfigValues values = SmartDirConfig::instance()->values();
+    if (result == SmartDirError::LimitReached) {
+        if (detail == QLatin1String("user rule count limit")) {
+            return tr("Failed to save: the maximum number of self-created smart directories (%1) "
+                      "has been reached. Delete some directories and try again.")
+                    .arg(values.maxUserDefinitions);
+        }
+        if (detail == QLatin1String("user rule total bytes limit")) {
+            return tr("Failed to save: the configuration file exceeds the size limit (%1 MiB). "
+                      "Current edits are kept; please try again.")
+                    .arg(static_cast<double>(values.maxTotalRuleBytes) / (1024.0 * 1024.0),
+                         0, 'g', 3);
+        }
+    }
+
+    QString reason;
+    if (result == SmartDirError::NotFound || detail == QLatin1String("rule not found")) {
+        reason = tr("the smart directory no longer exists");
+    } else if (result == SmartDirError::Conflict
+               || detail == QLatin1String("revision conflict")) {
+        reason = tr("the smart directory was modified in another window");
+    } else if (result == SmartDirError::IoError
+               || detail.contains(QLatin1String("write"), Qt::CaseInsensitive)
+               || detail.contains(QLatin1String("cannot"), Qt::CaseInsensitive)) {
+        reason = tr("local configuration could not be written");
+    } else if (!detail.isEmpty()) {
+        reason = detail;
+    } else {
+        reason = SmartDirDefinition::errorString(result);
+    }
+    return tr("Failed to save: %1. Current edits are kept; please try again.").arg(reason);
+}
 
 QString friendlyQueryError(const QString &error)
 {
@@ -189,6 +247,231 @@ QWidget *makeVerticalSpacer(QWidget *parent, int height)
     return spacer;
 }
 
+QIcon fileManagerAppIcon()
+{
+    QIcon appIcon = QIcon::fromTheme(QStringLiteral("dde-file-manager"));
+    if (appIcon.isNull())
+        appIcon = QIcon::fromTheme(QStringLiteral("system-file-manager"));
+    if (appIcon.isNull())
+        appIcon = QIcon(QStringLiteral(":/images/images/dde-file-manager.svg"));
+    if (appIcon.isNull())
+        appIcon = QIcon(QStringLiteral(":/images/images/dde-file-manager.png"));
+    return appIcon;
+}
+
+void hideSystemTitlebarOf(QWidget *dialog)
+{
+    if (!dialog)
+        return;
+    const QList<QWidget *> directChildren =
+            dialog->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly);
+    for (QWidget *child : directChildren) {
+        if (QString::fromLatin1(child->metaObject()->className())
+                    .contains(QStringLiteral("DTitlebar"))) {
+            child->hide();
+        }
+    }
+}
+
+class SmartDirDiscardDialog final : public DDialog
+{
+public:
+    explicit SmartDirDiscardDialog(QWidget *parent = nullptr)
+        : DDialog(parent)
+    {
+        setObjectName(QStringLiteral("smartDirDiscardDialog"));
+        setModal(true);
+        setWindowModality(Qt::ApplicationModal);
+        setOnButtonClickedClose(false);
+        setCloseButtonVisible(false);
+        setContentLayoutContentsMargins(QMargins(0, 0, 0, 0));
+        setWindowTitle(smartDirText("Discard changes?"));
+        hideSystemTitlebarOf(this);
+        buildUi();
+    }
+
+protected:
+    void showEvent(QShowEvent *event) override
+    {
+        hideSystemTitlebarOf(this);
+        DDialog::showEvent(event);
+        hideSystemTitlebarOf(this);
+        updateDialogSize();
+        centerOnParent();
+        cancelButton->setFocus(Qt::OtherFocusReason);
+        QTimer::singleShot(0, this, [this]() {
+            hideSystemTitlebarOf(this);
+            centerOnParent();
+        });
+    }
+
+private:
+    static constexpr int kDialogWidth { 380 };
+    static constexpr int kHeaderHeight { 50 };
+    static constexpr int kMessageSpacing { 8 };
+    static constexpr int kTitleHeight { 20 };
+    static constexpr int kTitleSpacing { 16 };
+    static constexpr int kButtonHeight { 30 };
+    static constexpr int kBottomSpacing { 10 };
+
+    static QString smartDirText(const char *source)
+    {
+        return QCoreApplication::translate("SmartDirEditorDialog", source);
+    }
+
+    void buildUi()
+    {
+        contentWidget = new QWidget(this);
+        contentWidget->setObjectName(QStringLiteral("SmartDirDiscardContent"));
+        contentWidget->setFixedWidth(kDialogWidth);
+        makeWidgetTransparent(contentWidget);
+        auto *rootLayout = new QVBoxLayout(contentWidget);
+        rootLayout->setContentsMargins(0, 0, 0, 0);
+        rootLayout->setSpacing(0);
+
+        auto *headerWidget = new QWidget(contentWidget);
+        headerWidget->setObjectName(QStringLiteral("SmartDirDiscardHeader"));
+        headerWidget->setFixedSize(kDialogWidth, kHeaderHeight);
+        makeWidgetTransparent(headerWidget);
+
+        iconLabel = new QLabel(headerWidget);
+        iconLabel->setObjectName(QStringLiteral("smartDirDiscardIcon"));
+        iconLabel->setFixedSize(28, 28);
+        iconLabel->move(10, 10);
+        const QIcon appIcon = fileManagerAppIcon();
+        if (!appIcon.isNull())
+            iconLabel->setPixmap(appIcon.pixmap(QSize(28, 28)));
+        iconLabel->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+
+        closeButton = new DDialogCloseButton(headerWidget);
+        closeButton->setObjectName(QStringLiteral("smartDirDiscardCloseButton"));
+        closeButton->setFixedSize(40, 40);
+        closeButton->move(kDialogWidth - 40, 0);
+        closeButton->setToolTip(smartDirText("Close"));
+        connect(closeButton, &QAbstractButton::clicked, this, [this]() { reject(); });
+        rootLayout->addWidget(headerWidget);
+
+        auto *bodyWidget = new QWidget(contentWidget);
+        bodyWidget->setObjectName(QStringLiteral("SmartDirDiscardBody"));
+        makeWidgetTransparent(bodyWidget);
+        auto *bodyLayout = new QVBoxLayout(bodyWidget);
+        bodyLayout->setContentsMargins(20, 0, 20, 0);
+        bodyLayout->setSpacing(0);
+
+        const int textWidth = kDialogWidth - 40;
+        messageLabel = new DLabel(
+                smartDirText("The smart directory rule has not been saved. Discarding will lose "
+                             "the entered description, conditions, and name, and restore the "
+                             "previous page."),
+                bodyWidget);
+        messageLabel->setObjectName(QStringLiteral("smartDirDiscardMessage"));
+        messageLabel->setForegroundRole(DPalette::TextTitle);
+        messageLabel->setWordWrap(true);
+        messageLabel->setAlignment(Qt::AlignHCenter);
+        messageLabel->setFixedWidth(textWidth);
+        const QRect textBounds = messageLabel->fontMetrics().boundingRect(
+                QRect(0, 0, textWidth, 2000),
+                Qt::TextWordWrap | Qt::AlignHCenter,
+                messageLabel->text());
+        messageHeight = qMax(textBounds.height(),
+                             messageLabel->fontMetrics().lineSpacing() * 2) + 2;
+        messageLabel->setFixedHeight(messageHeight);
+        bodyLayout->addWidget(messageLabel);
+        bodyLayout->addSpacing(kMessageSpacing);
+
+        titleLabel = new DLabel(smartDirText("Discard changes?"), bodyWidget);
+        titleLabel->setObjectName(QStringLiteral("smartDirDiscardTitle"));
+        titleLabel->setForegroundRole(DPalette::TextTips);
+        titleLabel->setAlignment(Qt::AlignHCenter);
+        titleLabel->setFixedHeight(kTitleHeight);
+        bodyLayout->addWidget(titleLabel);
+        rootLayout->addWidget(bodyWidget);
+
+        rootLayout->addSpacing(kTitleSpacing);
+
+        auto *buttonsRow = new QWidget(contentWidget);
+        buttonsRow->setObjectName(QStringLiteral("SmartDirDiscardButtons"));
+        buttonsRow->setFixedHeight(kButtonHeight);
+        makeWidgetTransparent(buttonsRow);
+        auto *buttonsLayout = new QHBoxLayout(buttonsRow);
+        buttonsLayout->setContentsMargins(20, 0, 20, 0);
+        buttonsLayout->setSpacing(8);
+
+        cancelButton = new DPushButton(smartDirText("Cancel"), buttonsRow);
+        cancelButton->setObjectName(QStringLiteral("smartDirDiscardCancelButton"));
+        cancelButton->setFixedHeight(kButtonHeight);
+        cancelButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        cancelButton->setDefault(true);
+        connect(cancelButton, &QPushButton::clicked, this, [this]() { reject(); });
+        buttonsLayout->addWidget(cancelButton, 1);
+
+        discardButton = new DPushButton(smartDirText("Discard"), buttonsRow);
+        discardButton->setObjectName(QStringLiteral("smartDirDiscardDiscardButton"));
+        discardButton->setFixedHeight(kButtonHeight);
+        discardButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        discardButton->setAutoDefault(false);
+        const DPalette warningPalette = DPaletteHelper::instance()->palette(discardButton);
+        QPalette buttonPalette = discardButton->palette();
+        buttonPalette.setColor(QPalette::ButtonText,
+                               warningPalette.color(DPalette::Active, DPalette::TextWarning));
+        discardButton->setPalette(buttonPalette);
+        connect(discardButton, &QPushButton::clicked, this, [this]() { accept(); });
+        buttonsLayout->addWidget(discardButton, 1);
+
+        rootLayout->addWidget(buttonsRow);
+        rootLayout->addSpacing(kBottomSpacing);
+
+        addContent(contentWidget);
+        updateDialogSize();
+    }
+
+    int contentHeight() const
+    {
+        return kHeaderHeight + messageHeight + kMessageSpacing + kTitleHeight
+                + kTitleSpacing + kButtonHeight + kBottomSpacing;
+    }
+
+    void updateDialogSize()
+    {
+        if (contentWidget)
+            contentWidget->setFixedHeight(contentHeight());
+        setFixedSize(kDialogWidth, contentHeight() + 10);
+        if (layout()) {
+            layout()->invalidate();
+            layout()->activate();
+        }
+    }
+
+    void centerOnParent()
+    {
+        QWidget *target = parentWidget() ? parentWidget()->window() : nullptr;
+        if (!target || !target->isVisible() || target->width() <= 0
+            || target->height() <= 0) {
+            moveToCenter();
+            return;
+        }
+        const QRect geometry = target->geometry();
+        const QSize dialogSize = size();
+        const QPoint topLeft(geometry.x() + (geometry.width() - dialogSize.width()) / 2,
+                             geometry.y() + (geometry.height() - dialogSize.height()) / 2);
+        if (WindowUtils::isWayLand()) {
+            if (QWindow *handle = windowHandle())
+                ddeshell::setPositionHint(handle, topLeft);
+            return;
+        }
+        moveToCenterByRect(geometry);
+    }
+
+    QWidget *contentWidget { nullptr };
+    QLabel *iconLabel { nullptr };
+    DDialogCloseButton *closeButton { nullptr };
+    DLabel *messageLabel { nullptr };
+    DLabel *titleLabel { nullptr };
+    DPushButton *cancelButton { nullptr };
+    DPushButton *discardButton { nullptr };
+    int messageHeight { 0 };
+};
+
 }   // namespace
 
 SmartDirEditorDialog::SmartDirEditorDialog(quint64 winId,
@@ -305,13 +588,7 @@ void SmartDirEditorDialog::buildUi()
     appIconLabel->setObjectName(QStringLiteral("smartDirAppIcon"));
     appIconLabel->setFixedSize(20, 20);
     appIconLabel->move(10, 10);
-    QIcon appIcon = QIcon::fromTheme(QStringLiteral("dde-file-manager"));
-    if (appIcon.isNull())
-        appIcon = QIcon::fromTheme(QStringLiteral("system-file-manager"));
-    if (appIcon.isNull())
-        appIcon = QIcon(QStringLiteral(":/images/images/dde-file-manager.svg"));
-    if (appIcon.isNull())
-        appIcon = QIcon(QStringLiteral(":/images/images/dde-file-manager.png"));
+    const QIcon appIcon = fileManagerAppIcon();
     if (!appIcon.isNull())
         appIconLabel->setPixmap(appIcon.pixmap(QSize(20, 20)));
     appIconLabel->setAttribute(Qt::WA_TransparentForMouseEvents, true);
@@ -440,23 +717,6 @@ void SmartDirEditorDialog::buildUi()
             &SmartDirEditorDialog::openAddConditionMenu);
     bodyLayout->addWidget(addConditionButton, 0, Qt::AlignLeft);
 
-    noticesContainer = new QWidget(bodyWidget);
-    noticesContainer->setObjectName(QStringLiteral("SmartDirNoticesContainer"));
-    noticesContainer->setFixedWidth(contentWidth);
-    noticesContainer->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    makeWidgetTransparent(noticesContainer);
-    auto *noticesLayout = new QVBoxLayout(noticesContainer);
-    noticesLayout->setContentsMargins(0, 6, 0, 0);
-    noticesLayout->setSpacing(0);
-    auto *notices = new DLabel(noticesContainer);
-    notices->setForegroundRole(DPalette::TextTips);
-    noticesLabel = notices;
-    noticesLabel->setObjectName(QStringLiteral("smartDirPreviewNotices"));
-    noticesLabel->setWordWrap(true);
-    noticesLayout->addWidget(noticesLabel);
-    noticesContainer->hide();
-    bodyLayout->addWidget(noticesContainer);
-
     spacerBeforeName = makeVerticalSpacer(bodyWidget, 20);
     bodyLayout->addWidget(spacerBeforeName);
 
@@ -494,14 +754,6 @@ void SmartDirEditorDialog::buildUi()
     nameEdit->setClearButtonEnabled(true);
     connect(nameEdit, &DLineEdit::textEdited, this, [this](const QString &) { onNameEdited(); });
     nameSectionLayout->addWidget(nameEdit);
-
-    auto *nameError = new DLabel(nameSection);
-    nameError->setForegroundRole(DPalette::TextWarning);
-    nameErrorLabel = nameError;
-    nameErrorLabel->setObjectName(QStringLiteral("smartDirNameError"));
-    nameErrorLabel->setWordWrap(true);
-    nameErrorLabel->hide();
-    nameSectionLayout->addWidget(nameErrorLabel);
     bodyLayout->addWidget(nameSection);
 
     validationContainer = new QWidget(bodyWidget);
@@ -557,10 +809,11 @@ void SmartDirEditorDialog::buildUi()
         if (!SmartDirEditorModel::validateState(state,
                                                 SmartDirConfig::instance()->maxDescriptionLength(),
                                                 &error)) {
-            saveError = error;
+            saveError.clear();
             updateValidation();
             return;
         }
+        saveError.clear();
 
         bool ok = false;
         SmartDirEditorBuildOptions options;
@@ -585,10 +838,7 @@ void SmartDirEditorDialog::buildUi()
         const SmartDirError result = SmartDirOperations::instance()->save(
                 definition, editorMode == Mode::Edit ? expectedRevision : 0, &detail);
         if (result != SmartDirError::NoError) {
-            saveError = tr("Failed to save the smart directory: %1")
-                                .arg(detail.isEmpty()
-                                             ? SmartDirDefinition::errorString(result)
-                                             : detail);
+            saveError = localizedSaveError(result, detail);
             updateValidation();
             return;
         }
@@ -611,11 +861,11 @@ void SmartDirEditorDialog::populateState(const SmartDirEditorState &state)
     hiddenOnly = state.hiddenOnly;
     includeHidden = state.includeHidden;
     excludeNamePatterns = state.excludeNamePatterns;
+    lastNameAlert.clear();
+    lastDescriptionAlert.clear();
     clearConditionRows();
     for (const SmartDirEditorCondition &condition : state.conditions)
         addConditionRow(condition);
-    notices = state.notices;
-    updateNoticesLabel();
     updatingUi = false;
 
     refreshRowOptions();
@@ -648,11 +898,8 @@ void SmartDirEditorDialog::updateNameUi()
         return;
     if (restoreNameButton)
         restoreNameButton->setVisible(editorMode == Mode::Create && nameManuallyEdited);
-    if (nameErrorLabel) {
-        const QString error = SmartDirEditorModel::nameError(currentState());
-        nameErrorLabel->setText(error);
-        nameErrorLabel->setVisible(!error.isEmpty());
-    }
+    applyLineEditAlert(nameEdit, &lastNameAlert,
+                       SmartDirEditorModel::nameError(currentState()));
     if (contentWidget) {
         updateDialogSize();
         QTimer::singleShot(0, this, [this]() {
@@ -662,24 +909,17 @@ void SmartDirEditorDialog::updateNameUi()
     }
 }
 
-void SmartDirEditorDialog::updateNoticesLabel()
+void SmartDirEditorDialog::updateDescriptionUi()
 {
-    if (!noticesLabel || !noticesContainer)
+    if (!descriptionEdit)
         return;
-    if (notices.isEmpty()) {
-        noticesLabel->clear();
-        noticesContainer->hide();
-        if (contentWidget)
-            updateDialogSize();
-        return;
-    }
-    QStringList lines;
-    for (const QString &notice : notices)
-        lines.append(QStringLiteral("ℹ %1").arg(notice));
-    noticesLabel->setText(lines.join(QLatin1Char('\n')));
-    noticesContainer->show();
-    if (contentWidget)
-        updateDialogSize();
+    const int maxLength = SmartDirConfig::instance()->maxDescriptionLength();
+    const bool tooLong = maxLength > 0
+            && static_cast<int>(descriptionEdit->text().trimmed().size()) > maxLength;
+    const QString error = tooLong
+            ? tr("The description must not exceed %1 characters.").arg(maxLength)
+            : QString();
+    applyLineEditAlert(descriptionEdit, &lastDescriptionAlert, error);
 }
 
 void SmartDirEditorDialog::onDescriptionEdited()
@@ -1018,7 +1258,7 @@ void SmartDirEditorDialog::updateDialogSize()
     // apply it before measuring so the dialog size settles in one pass.
     bool wrappedHeightChanged = false;
     const int fallbackWidth = qMax(120, dialogWidth - 40);
-    for (QLabel *label : { validationLabel, noticesLabel, nameErrorLabel }) {
+    for (QLabel *label : { validationLabel }) {
         if (!label)
             continue;
         const bool shown = !label->isHidden() && !label->parentWidget()->isHidden();
@@ -1122,7 +1362,6 @@ SmartDirEditorState SmartDirEditorDialog::currentState() const
     state.name = nameEdit ? nameEdit->text() : QString();
     state.nameManuallyEdited = nameManuallyEdited;
     state.conditions = rowConditions();
-    state.notices = notices;
     state.targets = targets;
     state.entryKind = entryKind;
     state.hiddenOnly = hiddenOnly;
@@ -1163,8 +1402,6 @@ void SmartDirEditorDialog::applyParsedDescription()
     hiddenOnly = parsed.hiddenOnly;
     includeHidden = parsed.includeHidden;
     excludeNamePatterns = parsed.excludeNamePatterns;
-    notices = parsed.notices;
-    updateNoticesLabel();
     updatingUi = false;
 
     markDirty();
@@ -1414,19 +1651,27 @@ void SmartDirEditorDialog::updateValidation()
     if (!saveButton || !validationLabel)
         return;
     updateNameUi();
+    updateDescriptionUi();
 
-    SmartDirEditorState state = currentState();
-    QString error = saveError;
-    if (error.isEmpty()) {
-        SmartDirEditorModel::validateState(state,
-                                           SmartDirConfig::instance()->maxDescriptionLength(),
-                                           &error);
-    }
+    const SmartDirEditorState state = currentState();
+    const int maxDescriptionLength = SmartDirConfig::instance()->maxDescriptionLength();
+    QString validationError;
+    SmartDirEditorModel::validateState(state, maxDescriptionLength, &validationError);
 
-    saveButton->setEnabled(error.isEmpty());
-    saveButton->setToolTip(SmartDirTextUtils::boundedToolTip(error));
-    validationLabel->setText(error);
-    const bool showError = !error.isEmpty() && (dirty || !saveError.isEmpty());
+    const bool fieldOnlyError = !validationError.isEmpty()
+            && (validationError == SmartDirEditorModel::nameError(state)
+                || (maxDescriptionLength > 0
+                    && static_cast<int>(state.description.trimmed().size()) > maxDescriptionLength
+                    && validationError == tr("The description is too long.")));
+    const bool valid = validationError.isEmpty();
+    saveButton->setEnabled(valid);
+    saveButton->setToolTip(SmartDirTextUtils::boundedToolTip(validationError));
+
+    QString shownError = fieldOnlyError ? QString() : validationError;
+    if (shownError.isEmpty() && !saveError.isEmpty())
+        shownError = saveError;
+    validationLabel->setText(shownError);
+    const bool showError = !shownError.isEmpty() && (dirty || !saveError.isEmpty());
     if (validationContainer)
         validationContainer->setVisible(showError);
     if (contentWidget) {
@@ -1448,15 +1693,8 @@ void SmartDirEditorDialog::markDirty()
 
 void SmartDirEditorDialog::showDiscardConfirmation()
 {
-    DDialog confirm(this);
-    confirm.setTitle(tr("Discard changes?"));
-    confirm.setMessage(tr("The smart directory rule has not been saved. Discarding will lose "
-                          "the entered description, conditions, and name, and restore the "
-                          "previous page."));
-    confirm.addButton(tr("Discard"), false, DDialog::ButtonWarning);
-    const int cancelIndex = confirm.addButton(tr("Cancel"), true);
-    confirm.setDefaultButton(cancelIndex);
-    if (confirm.exec() == 0)
+    SmartDirDiscardDialog confirm(this);
+    if (confirm.exec() == QDialog::Accepted)
         finishCancelled(true);
 }
 
@@ -1541,14 +1779,7 @@ void SmartDirEditorDialog::closeEvent(QCloseEvent *event)
 
 void SmartDirEditorDialog::hideSystemTitlebar()
 {
-    const QList<QWidget *> directChildren =
-            findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly);
-    for (QWidget *child : directChildren) {
-        if (QString::fromLatin1(child->metaObject()->className())
-                    .contains(QStringLiteral("DTitlebar"))) {
-            child->hide();
-        }
-    }
+    hideSystemTitlebarOf(this);
 }
 
 QRect SmartDirEditorDialog::centerTargetRect() const

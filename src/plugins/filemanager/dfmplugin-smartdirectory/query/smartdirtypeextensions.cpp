@@ -4,21 +4,39 @@
 
 #include "smartdirtypeextensions.h"
 
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QJsonParseError>
-#include <QLocale>
-#include <QStandardPaths>
+#include <dfm-search/semanticfiletypes.h>
 
-DPSMARTDIR_USE_NAMESPACE
+#include <QHash>
+#include <QSet>
+
+#include <algorithm>
+
+DPSMARTDIR_BEGIN_NAMESPACE
+DFM_SEARCH_USE_NS
 
 namespace {
 
-constexpr char kDefaultLocale[] { "zh_CN" };
+QStringList normalizeList(const QStringList &extensions)
+{
+    QStringList result;
+    for (QString extension : extensions) {
+        extension = extension.trimmed();
+        while (extension.startsWith(QLatin1Char('.')))
+            extension.remove(0, 1);
+        extension = extension.toLower();
+        if (!extension.isEmpty() && !result.contains(extension))
+            result.append(extension);
+    }
+    result.sort();
+    return result;
+}
+
+bool isGeneralType(const QString &type)
+{
+    return type == QLatin1String("document")
+            || type == QLatin1String("spreadsheet")
+            || type == QLatin1String("presentation");
+}
 
 const QHash<QString, QString> &typeRuleIds()
 {
@@ -40,204 +58,117 @@ const QHash<QString, QString> &typeRuleIds()
     return map;
 }
 
-QString resolveLocaleDir(const QString &baseDir)
+const QHash<QString, QStringList> &typeExtensions()
 {
-    const QString locale = QLocale::system().name().simplified();
-    const QDir base(baseDir);
-
-    const QString fullLocale = base.absoluteFilePath(locale);
-    if (QDir(fullLocale).exists())
-        return fullLocale;
-
-    const QString language = locale.section(QLatin1Char('_'), 0, 0);
-    if (!language.isEmpty() && language != locale) {
-        const QString languagePath = base.absoluteFilePath(language);
-        if (QDir(languagePath).exists())
-            return languagePath;
-    }
-
-    return base.absoluteFilePath(QLatin1String(kDefaultLocale));
-}
-
-QStringList normalizeExtensions(const QStringList &extensions)
-{
-    QStringList result;
-    for (QString extension : extensions) {
-        extension = extension.trimmed();
-        while (extension.startsWith(QLatin1Char('.')))
-            extension.remove(0, 1);
-        extension = extension.toLower();
-        if (!extension.isEmpty() && !result.contains(extension))
-            result.append(extension);
-    }
-    result.sort();
-    return result;
+    static const QHash<QString, QStringList> map = []() {
+        QHash<QString, QStringList> result;
+        const QHash<QString, QString> &rules = typeRuleIds();
+        for (auto it = rules.cbegin(); it != rules.cend(); ++it) {
+            const QStringList extensions =
+                    SemanticFileTypes::extensionsForRule(it.value());
+            if (!extensions.isEmpty())
+                result.insert(it.key(), normalizeList(extensions));
+        }
+        return result;
+    }();
+    return map;
 }
 
 }   // namespace
 
-SmartDirTypeExtensions::SmartDirTypeExtensions(const QString &rulesFilePath)
-    : rulesFilePath(rulesFilePath)
+namespace SmartDirTypeExtensions {
+
+QStringList knownTypes()
 {
+    return { QStringLiteral("word"), QStringLiteral("pdf"), QStringLiteral("excel"),
+             QStringLiteral("ppt"), QStringLiteral("document"), QStringLiteral("spreadsheet"),
+             QStringLiteral("presentation"), QStringLiteral("image"), QStringLiteral("video"),
+             QStringLiteral("audio"), QStringLiteral("archive"), QStringLiteral("application"),
+             QStringLiteral("design") };
 }
 
-QStringList SmartDirTypeExtensions::knownTypes()
-{
-    return typeRuleIds().keys();
-}
-
-QString SmartDirTypeExtensions::typeForRuleId(const QString &ruleId)
-{
-    const auto &rules = typeRuleIds();
-    for (auto it = rules.constBegin(); it != rules.constEnd(); ++it) {
-        if (it.value() == ruleId)
-            return it.key();
-    }
-    return QString();
-}
-
-QStringList SmartDirTypeExtensions::defaultRuleFilePaths()
-{
-    const QString base = QStringLiteral("deepin/dfm-search/semantic/rules");
-    QStringList searchDirs;
-    searchDirs.append(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
-                      + QLatin1Char('/') + base);
-    searchDirs.append(QStringLiteral("/usr/local/share/") + base);
-    searchDirs.append(QStringLiteral("/usr/share/") + base);
-
-    QStringList paths;
-    for (const QString &dir : searchDirs) {
-        const QString path = resolveLocaleDir(dir) + QStringLiteral("/filetype_rules.json");
-        if (!paths.contains(path))
-            paths.append(path);
-    }
-    return paths;
-}
-
-bool SmartDirTypeExtensions::load(QString *error)
-{
-    loaded = false;
-    extensionMap.clear();
-
-    if (!rulesFilePath.isEmpty()) {
-        if (!parseRulesFile(rulesFilePath, &extensionMap, error))
-            return false;
-        loaded = true;
-        return true;
-    }
-
-    for (const QString &path : defaultRuleFilePaths()) {
-        if (!QFileInfo::exists(path))
-            continue;
-        if (parseRulesFile(path, &extensionMap, error)) {
-            loaded = true;
-            return true;
-        }
-    }
-
-    if (error)
-        *error = QStringLiteral("filetype_rules.json not found");
-    return false;
-}
-
-bool SmartDirTypeExtensions::parseRulesFile(const QString &path,
-                                            QHash<QString, QStringList> *extensions,
-                                            QString *error)
-{
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        if (error)
-            *error = QStringLiteral("cannot read type rules");
-        return false;
-    }
-
-    QJsonParseError parseError;
-    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &parseError);
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-        if (error)
-            *error = QStringLiteral("invalid type rules JSON");
-        return false;
-    }
-
-    const QJsonArray groups = document.object().value(QStringLiteral("groups")).toArray();
-    QHash<QString, QStringList> parsed;
-    for (const QJsonValue &groupValue : groups) {
-        const QJsonArray rules = groupValue.toObject().value(QStringLiteral("rules")).toArray();
-        for (const QJsonValue &ruleValue : rules) {
-            const QJsonObject rule = ruleValue.toObject();
-            if (!rule.value(QStringLiteral("enabled")).toBool(true))
-                continue;
-
-            const QString id = rule.value(QStringLiteral("id")).toString();
-            const QJsonArray extensionArray = rule.value(QStringLiteral("metadata"))
-                                                     .toObject()
-                                                     .value(QStringLiteral("extensions"))
-                                                     .toArray();
-            if (id.isEmpty() || extensionArray.isEmpty())
-                continue;
-
-            QStringList values;
-            for (const QJsonValue &extension : extensionArray) {
-                if (extension.isString())
-                    values.append(extension.toString());
-            }
-            if (!values.isEmpty())
-                parsed.insert(id, normalizeExtensions(values));
-        }
-    }
-
-    if (parsed.isEmpty()) {
-        if (error)
-            *error = QStringLiteral("type rules contain no extensions");
-        return false;
-    }
-
-    *extensions = parsed;
-    return true;
-}
-
-QStringList SmartDirTypeExtensions::extensionsFor(const QString &type) const
-{
-    const auto ruleIt = typeRuleIds().constFind(type);
-    if (ruleIt == typeRuleIds().constEnd())
-        return {};
-    return extensionMap.value(ruleIt.value());
-}
-
-bool SmartDirTypeExtensions::containsType(const QString &type) const
+bool containsType(const QString &type)
 {
     return typeRuleIds().contains(type);
 }
 
-bool SmartDirTypeExtensions::resolve(const QStringList &fileTypes,
-                                     const QStringList &customExtensions,
-                                     QStringList *extensions,
-                                     QString *error) const
+QStringList extensionsFor(const QString &type)
 {
-    if (!loaded) {
+    return typeExtensions().value(type);
+}
+
+QStringList normalizeExtensions(const QStringList &extensions)
+{
+    return normalizeList(extensions);
+}
+
+bool resolve(const QStringList &fileTypes,
+             const QStringList &customExtensions,
+             QStringList *extensions,
+             QString *error)
+{
+    const auto fail = [error](const QString &text) {
         if (error)
-            *error = QStringLiteral("type rules not loaded");
+            *error = text;
         return false;
-    }
+    };
 
     QStringList result;
     for (const QString &type : fileTypes) {
-        if (!containsType(type)) {
-            if (error)
-                *error = QStringLiteral("unknown file type");
-            return false;
-        }
-
+        if (!containsType(type))
+            return fail(QStringLiteral("unknown file type"));
         const QStringList values = extensionsFor(type);
-        if (values.isEmpty()) {
-            if (error)
-                *error = QStringLiteral("file type has no extensions");
-            return false;
-        }
+        if (values.isEmpty())
+            return fail(QStringLiteral("file type has no extensions"));
         result.append(values);
     }
-
-    result.append(normalizeExtensions(customExtensions));
-    *extensions = normalizeExtensions(result);
+    result.append(normalizeList(customExtensions));
+    if (extensions)
+        *extensions = normalizeList(result);
     return true;
 }
+
+QStringList typesForExtensions(const QStringList &extensions)
+{
+    const QStringList expected = normalizeList(extensions);
+    if (expected.isEmpty())
+        return {};
+
+    const QHash<QString, QStringList> &types = typeExtensions();
+    const QStringList orderedTypes = knownTypes();
+
+    QStringList exactMatches;
+    for (const QString &type : orderedTypes) {
+        if (normalizeList(types.value(type)) == expected)
+            exactMatches.append(type);
+    }
+    if (!exactMatches.isEmpty())
+        return exactMatches;
+
+    const QSet<QString> expectedSet(expected.cbegin(), expected.cend());
+    QStringList subsetMatches;
+    for (const QString &type : orderedTypes) {
+        const QStringList typeExtensions = normalizeList(types.value(type));
+        if (typeExtensions.isEmpty())
+            continue;
+        const bool contained = std::all_of(typeExtensions.cbegin(), typeExtensions.cend(),
+                                           [&expectedSet](const QString &extension) {
+                                               return expectedSet.contains(extension);
+                                           });
+        if (contained)
+            subsetMatches.append(type);
+    }
+
+    QStringList generalMatches;
+    for (const QString &type : subsetMatches) {
+        if (isGeneralType(type))
+            generalMatches.append(type);
+    }
+    if (!generalMatches.isEmpty())
+        return generalMatches;
+    return subsetMatches;
+}
+
+}   // namespace SmartDirTypeExtensions
+
+DPSMARTDIR_END_NAMESPACE

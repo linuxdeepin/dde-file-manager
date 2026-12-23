@@ -407,25 +407,11 @@ TEST(SmartDirQueryControllerTest, CancelDuringSearchDiscardsOutcome)
     EXPECT_EQ(backend.cancelCount, 1);
 }
 
-TEST(SmartDirQueryControllerTest, TypeRulesAndPresetExclusionsReachOptions)
+TEST(SmartDirQueryControllerTest, TypeExtensionsAndPresetExclusionsReachOptions)
 {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
     const QString root = dir.path();
-    const QString rulesPath = dir.path() + QStringLiteral("/filetype_rules.json");
-
-    QJsonObject metadata;
-    metadata.insert(QStringLiteral("extensions"), QJsonArray { QStringLiteral("doc"),
-                                                               QStringLiteral("docx") });
-    QJsonObject rule;
-    rule.insert(QStringLiteral("id"), QStringLiteral("filetype_word"));
-    rule.insert(QStringLiteral("enabled"), true);
-    rule.insert(QStringLiteral("metadata"), metadata);
-    QJsonObject group;
-    group.insert(QStringLiteral("rules"), QJsonArray { rule });
-    QJsonObject rules;
-    rules.insert(QStringLiteral("groups"), QJsonArray { group });
-    ASSERT_TRUE(writeJson(rulesPath, rules));
 
     SmartDirDefinition definition = singleRootDefinition(root);
     definition.fileTypes = { QStringLiteral("word") };
@@ -437,7 +423,6 @@ TEST(SmartDirQueryControllerTest, TypeRulesAndPresetExclusionsReachOptions)
     };
 
     SmartDirQueryContext context = queryContext(root);
-    context.typeRulesPath = rulesPath;
 
     SmartDirQueryController controller(&backend, context);
     controller.query(definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));

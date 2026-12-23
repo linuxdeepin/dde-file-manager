@@ -92,10 +92,7 @@ bool relativePresetDays(int value)
 
 QStringList typeExtensionsFor(const QString &type)
 {
-    static SmartDirTypeExtensions extensions;
-    static const bool loaded = extensions.load();
-    Q_UNUSED(loaded)
-    return extensions.isLoaded() ? extensions.extensionsFor(type) : QStringList();
+    return SmartDirTypeExtensions::extensionsFor(type);
 }
 
 int indexOfExtensionIgnoreCase(const QStringList &extensions, const QString &extension)
@@ -1960,6 +1957,8 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
     const QString downloadsPath = pathFor(QStandardPaths::DownloadLocation);
     const QString documentsPath = pathFor(QStandardPaths::DocumentsLocation);
     const QString picturesPath = pathFor(QStandardPaths::PicturesLocation);
+    const QString musicPath = pathFor(QStandardPaths::MusicLocation);
+    const QString moviesPath = pathFor(QStandardPaths::MoviesLocation);
 
     struct Candidate
     {
@@ -1991,6 +1990,8 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
                                              "folder-documents" }));
     addCandidate(picturesPath, themedIcon({ "folder-pictures-symbolic",
                                             "folder-pictures" }));
+    addCandidate(musicPath, themedIcon({ "folder-music-symbolic", "folder-music" }));
+    addCandidate(moviesPath, themedIcon({ "folder-videos-symbolic", "folder-videos" }));
 
     auto *menu = new CheckableMenu(this);
     menu->setObjectName(QStringLiteral("smartDirLocationMenu"));
@@ -2041,7 +2042,7 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
         action->setEnabled(!dirs.isEmpty());
         action->setChecked(allSelected());
         if (dirs.isEmpty()) {
-            action->setToolTip(tr("No chat receive directory found"));
+            action->setToolTip(QString());
         } else {
             QStringList paths;
             for (const QUrl &url : dirs)

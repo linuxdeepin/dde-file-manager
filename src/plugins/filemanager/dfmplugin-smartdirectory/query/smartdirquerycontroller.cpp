@@ -196,11 +196,8 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     QStringList extensions = definition.extensions;
     if (!definition.fileTypes.isEmpty()) {
         QString detail;
-        SmartDirTypeExtensions typeExtensions(context.typeRulesPath);
-        if (!typeExtensions.load(&detail))
-            return fail(detail);
-        if (!typeExtensions.resolve(definition.fileTypes, definition.extensions,
-                                    &extensions, &detail)) {
+        if (!SmartDirTypeExtensions::resolve(definition.fileTypes, definition.extensions,
+                                             &extensions, &detail)) {
             return fail(detail);
         }
     }

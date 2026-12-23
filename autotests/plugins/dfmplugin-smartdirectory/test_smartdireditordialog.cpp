@@ -31,6 +31,7 @@
 #include <QScrollBar>
 #include <QSet>
 #include <QTemporaryDir>
+#include <QTimer>
 
 #include <gtest/gtest.h>
 #include "stubext.h"
@@ -53,6 +54,20 @@ SmartDirEditorDialog *createDialog(quint64 winId = 0)
     dialog->show();
     QApplication::processEvents();
     return dialog;
+}
+
+bool hasVisibleAlertBubble(QWidget *root)
+{
+    if (!root)
+        return false;
+    for (QWidget *widget : root->findChildren<QWidget *>()) {
+        if (widget->isVisible()
+            && QString::fromLatin1(widget->metaObject()->className())
+                    .contains(QStringLiteral("DFloatingWidget"))) {
+            return true;
+        }
+    }
+    return false;
 }
 
 }   // namespace
@@ -180,7 +195,81 @@ TEST(SmartDirEditorDialogTest, NameLengthValidationUsesStrictSaveButtonState)
 
     name->setText(QString(65, QLatin1Char('a')));
     name->textEdited(name->text());
+    QApplication::processEvents();
     EXPECT_FALSE(saveButton->isEnabled());
+    EXPECT_TRUE(name->isAlert());
+    EXPECT_TRUE(hasVisibleAlertBubble(&dialog));
+
+    name->setText(QString(64, QLatin1Char('a')));
+    name->textEdited(name->text());
+    QApplication::processEvents();
+    EXPECT_TRUE(saveButton->isEnabled());
+    EXPECT_FALSE(name->isAlert());
+    EXPECT_FALSE(hasVisibleAlertBubble(&dialog));
+
+    name->setText(QStringLiteral("   "));
+    name->textEdited(name->text());
+    EXPECT_FALSE(saveButton->isEnabled());
+    EXPECT_TRUE(name->isAlert());
+}
+
+TEST(SmartDirEditorDialogTest, DescriptionLengthAlertUsesLineEditBubble)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    auto *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    auto *saveButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirSaveButton"));
+    ASSERT_NE(description, nullptr);
+    ASSERT_NE(saveButton, nullptr);
+
+    description->setText(QStringLiteral("发票"));
+    dialog.parseDescriptionNow();
+    QApplication::processEvents();
+    EXPECT_TRUE(saveButton->isEnabled());
+    EXPECT_FALSE(description->isAlert());
+
+    description->setText(QString(5000, QLatin1Char('a')));
+    description->textEdited(description->text());
+    QApplication::processEvents();
+    EXPECT_FALSE(saveButton->isEnabled());
+    EXPECT_TRUE(description->isAlert());
+    EXPECT_TRUE(hasVisibleAlertBubble(&dialog));
+}
+
+TEST(SmartDirEditorDialogTest, SaveLimitFailureKeepsRetryEnabled)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    DLineEdit *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    auto *saveButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirSaveButton"));
+    auto *validation = dialog.findChild<DLabel *>(QStringLiteral("smartDirValidationLabel"));
+    ASSERT_NE(description, nullptr);
+    ASSERT_NE(saveButton, nullptr);
+    ASSERT_NE(validation, nullptr);
+
+    description->setText(QStringLiteral("发票"));
+    dialog.parseDescriptionNow();
+    QApplication::processEvents();
+    EXPECT_TRUE(saveButton->isEnabled());
+
+    stub_ext::StubExt stub;
+    stub.set_lamda(ADDR(SmartDirOperations, save),
+                   [](SmartDirOperations *, SmartDirDefinition, int, QString *detail) {
+                       if (detail)
+                           *detail = QStringLiteral("user rule count limit");
+                       return SmartDirError::LimitReached;
+                   });
+
+    saveButton->click();
+    QApplication::processEvents();
+    EXPECT_TRUE(saveButton->isEnabled());
+    EXPECT_FALSE(validation->text().isEmpty());
+    EXPECT_TRUE(validation->text().contains(QStringLiteral("maximum number")));
+    EXPECT_TRUE(validation->text().contains(QStringLiteral("200")));
 }
 
 TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
@@ -334,7 +423,7 @@ TEST(SmartDirEditorDialogTest, DialogLayoutMatchesRequirements)
     ASSERT_NE(descriptionLabel, nullptr);
     EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirConditionsTitle")), nullptr);
     EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirPreviewStatus")), nullptr);
-    EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirNameError")), nullptr);
+    EXPECT_EQ(dialog.findChild<DLabel *>(QStringLiteral("smartDirNameError")), nullptr);
     EXPECT_NE(dialog.findChild<DLabel *>(QStringLiteral("smartDirValidationLabel")), nullptr);
     EXPECT_FALSE(icon->pixmap().isNull());
     EXPECT_EQ(icon->mapTo(&dialog, QPoint(0, 0)), QPoint(10, 10));
@@ -391,7 +480,7 @@ TEST(SmartDirEditorDialogTest, ConditionsScrollViewportIsTransparent)
               dialog.palette().color(QPalette::Inactive, QPalette::Base));
 }
 
-TEST(SmartDirEditorDialogTest, BrowsingIntentMapsToAccessTimeWithoutNotice)
+TEST(SmartDirEditorDialogTest, BrowsingIntentMapsModifiedTimeSilently)
 {
     SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
     dialog.show();
@@ -407,16 +496,71 @@ TEST(SmartDirEditorDialogTest, BrowsingIntentMapsToAccessTimeWithoutNotice)
     ASSERT_EQ(state.conditions.size(), 2);
     EXPECT_EQ(state.conditions.at(0).dimension, SmartDirEditorDimension::Keyword);
     EXPECT_EQ(state.conditions.at(1).dimension, SmartDirEditorDimension::Time);
-    EXPECT_EQ(state.conditions.at(1).time.field, SmartDirTimeField::Accessed);
+    EXPECT_EQ(state.conditions.at(1).time.field, SmartDirTimeField::Modified);
     EXPECT_EQ(state.conditions.at(1).time.semantic, SmartDirTimeSemantic::Calendar);
     EXPECT_EQ(state.conditions.at(1).time.calendar, SmartDirCalendar::Yesterday);
-    EXPECT_TRUE(state.notices.isEmpty());
-    auto *notices = dialog.findChild<QLabel *>(QStringLiteral("smartDirPreviewNotices"));
-    ASSERT_NE(notices, nullptr);
-    EXPECT_TRUE(notices->text().isEmpty());
-    auto *container = dialog.findChild<QWidget *>(QStringLiteral("SmartDirNoticesContainer"));
-    ASSERT_NE(container, nullptr);
-    EXPECT_TRUE(container->isHidden());
+    EXPECT_EQ(dialog.findChild<QLabel *>(QStringLiteral("smartDirPreviewNotices")), nullptr);
+    EXPECT_EQ(dialog.findChild<QWidget *>(QStringLiteral("SmartDirNoticesContainer")), nullptr);
+}
+
+TEST(SmartDirEditorDialogTest, DiscardConfirmationMatchesDesignLayout)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    auto *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    ASSERT_NE(description, nullptr);
+    description->setText(QStringLiteral("发票"));
+    dialog.parseDescriptionNow();
+    QApplication::processEvents();
+
+    bool shown = false;
+    bool iconOk = false;
+    bool messageAboveTitle = false;
+    bool cancelLeftOfDiscard = false;
+    bool cancelDefault = false;
+    bool discardRed = false;
+
+    QTimer::singleShot(0, [&]() {
+        QWidget *modal = QApplication::activeModalWidget();
+        if (!modal)
+            return;
+        shown = modal->objectName() == QLatin1String("smartDirDiscardDialog");
+        auto *icon = modal->findChild<QLabel *>(QStringLiteral("smartDirDiscardIcon"));
+        iconOk = icon && !icon->pixmap().isNull();
+        auto *message = modal->findChild<QLabel *>(QStringLiteral("smartDirDiscardMessage"));
+        auto *title = modal->findChild<QLabel *>(QStringLiteral("smartDirDiscardTitle"));
+        auto *cancel = modal->findChild<QPushButton *>(
+                QStringLiteral("smartDirDiscardCancelButton"));
+        auto *discard = modal->findChild<QPushButton *>(
+                QStringLiteral("smartDirDiscardDiscardButton"));
+        if (message && title) {
+            messageAboveTitle = message->mapTo(modal, QPoint(0, 0)).y()
+                    < title->mapTo(modal, QPoint(0, 0)).y();
+        }
+        if (cancel && discard) {
+            cancelLeftOfDiscard = cancel->mapTo(modal, QPoint(0, 0)).x()
+                    < discard->mapTo(modal, QPoint(0, 0)).x();
+            const QColor textColor = discard->palette().color(QPalette::ButtonText);
+            discardRed = textColor.red() > textColor.green();
+        }
+        if (cancel) {
+            cancelDefault = cancel->isDefault();
+            cancel->click();
+        }
+    });
+
+    dialog.close();
+    QApplication::processEvents();
+
+    EXPECT_TRUE(shown);
+    EXPECT_TRUE(iconOk);
+    EXPECT_TRUE(messageAboveTitle);
+    EXPECT_TRUE(cancelLeftOfDiscard);
+    EXPECT_TRUE(cancelDefault);
+    EXPECT_TRUE(discardRed);
+    EXPECT_FALSE(dialog.isFinished());
 }
 
 TEST(SmartDirEditorDialogTest, ExternalNavigationEndsDraftSilently)
