@@ -58,8 +58,8 @@ struct SmartDirEditorCondition
     SmartDirSizeOperator sizeOperator { SmartDirSizeOperator::GreaterThan };
     std::optional<qint64> sizeMin;
     std::optional<qint64> sizeMax;
-    bool sizeMinInclusive { false };
-    bool sizeMaxInclusive { false };
+    bool sizeMinInclusive { true };
+    bool sizeMaxInclusive { true };
 
     static SmartDirEditorCondition makeKeyword(const QStringList &keywords = {});
     static SmartDirEditorCondition makeFileType(const QStringList &fileTypes = {},
