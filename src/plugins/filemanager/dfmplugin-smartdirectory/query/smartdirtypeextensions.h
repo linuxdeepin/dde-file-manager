@@ -7,44 +7,32 @@
 
 #include "dfmplugin_smartdirectory_global.h"
 
-#include <QHash>
 #include <QString>
 #include <QStringList>
 
 DPSMARTDIR_BEGIN_NAMESPACE
 
-// Resolves the 13 rule-level file types to extensions by reading the same
-// filetype_rules.json used by libdfm6-search. The mapping is data, not a
-// second compiled copy of the type rules.
-class SmartDirTypeExtensions
-{
-public:
-    explicit SmartDirTypeExtensions(const QString &rulesFilePath = QString());
+// Application-layer mapping from smart directory UI file-type categories to
+// dfm-search semantic file type rule IDs. Extension lists themselves come
+// from dfm-search public API, not from local copies.
+namespace SmartDirTypeExtensions {
 
-    bool load(QString *error = nullptr);
-    bool isLoaded() const { return loaded; }
+QStringList knownTypes();
+bool containsType(const QString &type);
+QStringList extensionsFor(const QString &type);
+QStringList normalizeExtensions(const QStringList &extensions);
 
-    bool resolve(const QStringList &fileTypes,
-                 const QStringList &customExtensions,
-                 QStringList *extensions,
-                 QString *error = nullptr) const;
+bool resolve(const QStringList &fileTypes,
+             const QStringList &customExtensions,
+             QStringList *extensions,
+             QString *error = nullptr);
 
-    QStringList extensionsFor(const QString &type) const;
-    bool containsType(const QString &type) const;
+// Map a parsed extension set back to UI file-type categories. An exact
+// match wins; otherwise subset matches are used, preferring general
+// categories when they are fully covered.
+QStringList typesForExtensions(const QStringList &extensions);
 
-    static QStringList knownTypes();
-    static QString typeForRuleId(const QString &ruleId);
-    static QStringList defaultRuleFilePaths();
-
-private:
-    static bool parseRulesFile(const QString &path,
-                               QHash<QString, QStringList> *extensions,
-                               QString *error);
-
-    QString rulesFilePath;
-    QHash<QString, QStringList> extensionMap;
-    bool loaded { false };
-};
+}   // namespace SmartDirTypeExtensions
 
 DPSMARTDIR_END_NAMESPACE
 

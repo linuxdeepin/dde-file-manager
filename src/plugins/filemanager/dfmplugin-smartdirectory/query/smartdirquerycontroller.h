@@ -25,7 +25,6 @@ struct SmartDirQueryContext
     SmartDirConfigValues config;
     SmartDirIndexSnapshot index;
     QString homePath;
-    QString typeRulesPath;   // empty -> default path resolution
     bool useDefaultBlacklist { true };
 
     static SmartDirQueryContext current();

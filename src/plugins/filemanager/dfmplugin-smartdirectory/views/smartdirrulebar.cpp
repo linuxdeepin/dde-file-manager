@@ -277,16 +277,6 @@ protected:
     }
 };
 
-// The type rules file is read once per process; when it is unavailable the
-// tags simply keep category names instead of expanding their extensions.
-const SmartDirTypeExtensions &sharedTypeExtensions()
-{
-    static SmartDirTypeExtensions extensions;
-    static const bool loaded = extensions.load();
-    Q_UNUSED(loaded)
-    return extensions;
-}
-
 }   // namespace
 
 SmartDirRuleBar::SmartDirRuleBar(QWidget *parent)
@@ -441,8 +431,7 @@ void SmartDirRuleBar::rebuildTags(const SmartDirDefinition &definition)
     tags = SmartDirRuleTagBuilder::build(
             definition, QDateTime::currentDateTime(),
             [](const QString &type) {
-                const SmartDirTypeExtensions &extensions = sharedTypeExtensions();
-                return extensions.isLoaded() ? extensions.extensionsFor(type) : QStringList {};
+                return SmartDirTypeExtensions::extensionsFor(type);
             });
 
     for (const SmartDirRuleTag &tag : tags) {

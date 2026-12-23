@@ -80,7 +80,7 @@ private:
     void populateState(const SmartDirEditorState &state);
     void updateAutoName();
     void updateNameUi();
-    void updateNoticesLabel();
+    void updateDescriptionUi();
 
     void onDescriptionEdited();
     void onNameEdited();
@@ -158,7 +158,6 @@ private:
     QWidget *descriptionSection { nullptr };
     QWidget *classificationRow { nullptr };
     QWidget *nameSection { nullptr };
-    QWidget *noticesContainer { nullptr };
     QWidget *validationContainer { nullptr };
     QWidget *buttonsRow { nullptr };
     QWidget *spacerAfterDescription { nullptr };
@@ -175,10 +174,8 @@ private:
     QWidget *conditionsContainer { nullptr };
     QVBoxLayout *conditionsLayout { nullptr };
     QPushButton *addConditionButton { nullptr };
-    QLabel *noticesLabel { nullptr };
     QPushButton *restoreNameButton { nullptr };
     DTK_WIDGET_NAMESPACE::DLineEdit *nameEdit { nullptr };
-    QLabel *nameErrorLabel { nullptr };
     QLabel *validationLabel { nullptr };
     QPushButton *cancelButton { nullptr };
     QPushButton *saveButton { nullptr };
@@ -189,7 +186,8 @@ private:
     bool hiddenOnly { false };
     bool includeHidden { false };
     QStringList excludeNamePatterns;
-    QStringList notices;
+    QString lastNameAlert;
+    QString lastDescriptionAlert;
 };
 
 DPSMARTDIR_END_NAMESPACE

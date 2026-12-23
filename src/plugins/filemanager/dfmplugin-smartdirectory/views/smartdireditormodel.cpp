@@ -4,7 +4,6 @@
 
 #include "smartdireditormodel.h"
 
-#include "query/smartdirsemanticrules.h"
 #include "query/smartdirtypeextensions.h"
 
 #include <dfm-search/semantic_types.h>
@@ -93,31 +92,6 @@ QStringList normalizedExtensions(const QStringList &extensions)
     }
     result.sort();
     return result;
-}
-
-bool isGeneralFileType(const QString &type)
-{
-    return type == QLatin1String("document")
-            || type == QLatin1String("spreadsheet")
-            || type == QLatin1String("presentation");
-}
-
-bool mappedTypesMatchExtensions(const QStringList &types, const QStringList &expected)
-{
-    if (types.isEmpty())
-        return expected.isEmpty();
-    static const SmartDirTypeExtensions resolver = []() {
-        SmartDirTypeExtensions extensions;
-        extensions.load();
-        return extensions;
-    }();
-    if (!resolver.isLoaded())
-        return false;
-    QStringList resolved;
-    QString error;
-    if (!resolver.resolve(types, {}, &resolved, &error))
-        return false;
-    return normalizedExtensions(resolved) == normalizedExtensions(expected);
 }
 
 bool mapPreset(TimePreset preset, SmartDirCalendar *calendar)
@@ -243,12 +217,10 @@ bool mapRollingRelativeRange(const QDateTime &start, const QDateTime &end,
 }
 
 bool buildMappedTimeCondition(const TimeConstraint &constraint,
-                              bool preferAccessTime,
                               SmartDirEditorCondition *condition)
 {
     SmartDirTimeCondition time;
-    time.field = preferAccessTime ? SmartDirTimeField::Accessed
-                                  : mapTimeField(constraint.timeField());
+    time.field = mapTimeField(constraint.timeField());
 
     switch (constraint.kind()) {
     case TimeConstraintKind::None:
@@ -294,6 +266,34 @@ bool buildMappedTimeCondition(const TimeConstraint &constraint,
 
     *condition = SmartDirEditorCondition::makeTime(time);
     return true;
+}
+
+bool isEmptyCondition(const SmartDirEditorCondition &condition)
+{
+    switch (condition.dimension) {
+    case SmartDirEditorDimension::Keyword:
+        for (const QString &keyword : condition.keywords) {
+            if (!keyword.trimmed().isEmpty())
+                return false;
+        }
+        return true;
+    case SmartDirEditorDimension::FileType:
+        if (!condition.fileTypes.isEmpty() || !condition.extensions.isEmpty())
+            return false;
+        for (auto it = condition.typeExtensionSelections.cbegin();
+             it != condition.typeExtensionSelections.cend(); ++it) {
+            if (!condition.fileTypes.contains(it.key()) && !it.value().isEmpty())
+                return false;
+        }
+        return true;
+    case SmartDirEditorDimension::Time:
+        return !condition.timeSelected;
+    case SmartDirEditorDimension::Location:
+        return condition.roots.isEmpty();
+    case SmartDirEditorDimension::Size:
+        return !condition.sizeMin.has_value() && !condition.sizeMax.has_value();
+    }
+    return false;
 }
 
 }   // namespace
@@ -475,7 +475,7 @@ bool SmartDirEditorModel::isAvailableRootPath(const QString &path)
         return false;
 
     const QFileInfo info(cleaned);
-    if (!info.exists() || !info.isDir())
+    if (!info.exists() || !info.isDir() || !info.isReadable())
         return false;
 
     const QString trashDir = QDir::cleanPath(
@@ -658,8 +658,11 @@ bool SmartDirEditorModel::conditionComplete(const SmartDirEditorCondition &condi
         if (condition.roots.isEmpty())
             return fail(tr("Select at least one location."));
         for (const SmartDirRoot &root : condition.roots) {
-            if (!SmartDirDefinition::isLocalAbsoluteUrl(root.url))
-                return fail(tr("Select a valid location."));
+            if (!SmartDirDefinition::isLocalAbsoluteUrl(root.url)
+                || !isAvailableRootPath(root.url.toLocalFile())) {
+                return fail(tr("The selected directory does not exist or is not accessible. "
+                               "Select a valid local directory."));
+            }
         }
         return true;
     case SmartDirEditorDimension::Size:
@@ -667,30 +670,32 @@ bool SmartDirEditorModel::conditionComplete(const SmartDirEditorCondition &condi
         case SmartDirSizeOperator::GreaterThan:
             if (condition.sizeMin.has_value() && condition.sizeMin.value() > 0)
                 return true;
-            return fail(tr("Enter a valid size."));
+            return fail(tr("Size must be greater than 0."));
         case SmartDirSizeOperator::LessThan:
             if (condition.sizeMax.has_value() && condition.sizeMax.value() > 0)
                 return true;
-            return fail(tr("Enter a valid size."));
+            return fail(tr("Size must be greater than 0."));
         case SmartDirSizeOperator::Between:
             if (!condition.sizeMin.has_value() || !condition.sizeMax.has_value()
                 || condition.sizeMin.value() <= 0 || condition.sizeMax.value() <= 0) {
-                return fail(tr("Enter a valid size."));
+                return fail(tr("Size must be greater than 0."));
             }
             if (condition.sizeMax.value() <= condition.sizeMin.value())
                 return fail(tr("The upper limit must be greater than the lower limit."));
             return true;
         }
-        return fail(tr("Enter a valid size."));
+        return fail(tr("Size must be greater than 0."));
     }
     return fail(tr("Invalid condition."));
 }
 
 QString SmartDirEditorModel::nameError(const SmartDirEditorState &state)
 {
+    if (state.name.isEmpty())
+        return tr("Enter a 1-64 character directory name.");
     const QString trimmed = state.name.trimmed();
     if (trimmed.isEmpty())
-        return tr("Enter a name (1-64 characters).");
+        return tr("The name cannot contain only whitespace.");
     if (trimmed.size() > kMaxSmartDirNameLength)
         return tr("The name must not exceed 64 characters.");
     return QString();
@@ -705,17 +710,14 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
     if (input.isEmpty())
         return result;
 
-    SemanticSearcher searcher;
-    const ParsedIntent intent = searcher.parseIntent(input);
-    if (intent.timeConstraint().kind() == TimeConstraintKind::None
-        && !intent.sizeConstraint().isValid()
-        && intent.fileExtensions().isEmpty()
-        && intent.searchDirectories().isEmpty()
-        && intent.keywords().isEmpty()
-        && !intent.hiddenOnly()
-        && !intent.includeHidden()
-        && !intent.recentOnly()) {
-        result.notices.append(tr("No valid conditions were recognized."));
+    ParsedIntent intent;
+    try {
+        SemanticSearcher searcher;
+        intent = searcher.parseIntent(input);
+    } catch (...) {
+        // Unsupported/failed semantic parsing falls back silently to a plain
+        // keyword search.
+        result.conditions.append(SmartDirEditorCondition::makeKeyword({ input }));
         return result;
     }
 
@@ -730,13 +732,9 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
         result.entryKind = SmartDirEntryKind::DirectoriesOnly;
         break;
     }
+
     result.hiddenOnly = intent.hiddenOnly();
     result.includeHidden = intent.includeHidden() || intent.hiddenOnly();
-    QStringList ruleIds;
-    for (const MatchSpan &span : intent.consumedSpans())
-        ruleIds.append(span.ruleId());
-    result.excludeNamePatterns =
-            SmartDirSemanticRules::excludeNamePatternsForRuleIds(ruleIds);
 
     QStringList keywords;
     for (const QString &source : intent.keywords())
@@ -744,30 +742,23 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
     if (!keywords.isEmpty())
         result.conditions.append(SmartDirEditorCondition::makeKeyword(keywords));
 
-    QStringList mappedTypes;
-    for (const MatchSpan &span : intent.consumedSpans()) {
-        const QString type = SmartDirTypeExtensions::typeForRuleId(span.ruleId());
-        if (!type.isEmpty())
-            appendUnique(&mappedTypes, type);
-    }
-    const bool hasSpecificType = std::any_of(mappedTypes.cbegin(), mappedTypes.cend(),
-                                             [](const QString &type) {
-                                                 return !isGeneralFileType(type);
-                                             });
+    QStringList extensions = normalizedExtensions(intent.fileExtensions());
     QStringList fileTypes;
-    if (hasSpecificType) {
-        for (const QString &type : mappedTypes) {
-            if (!isGeneralFileType(type))
-                appendUnique(&fileTypes, type);
-        }
-    } else {
-        fileTypes = mappedTypes;
-    }
+    if (!extensions.isEmpty()) {
+        fileTypes = SmartDirTypeExtensions::typesForExtensions(extensions);
+        if (!fileTypes.isEmpty()) {
+            QStringList coveredExtensions;
+            for (const QString &type : fileTypes)
+                coveredExtensions.append(SmartDirTypeExtensions::extensionsFor(type));
+            coveredExtensions = normalizedExtensions(coveredExtensions);
 
-    QStringList extensions;
-    if (!mappedTypesMatchExtensions(fileTypes, intent.fileExtensions())) {
-        fileTypes.clear();
-        extensions = normalizedExtensions(intent.fileExtensions());
+            QStringList leftovers;
+            for (const QString &extension : extensions) {
+                if (!coveredExtensions.contains(extension))
+                    leftovers.append(extension);
+            }
+            extensions = leftovers;
+        }
     }
     if (!fileTypes.isEmpty() || !extensions.isEmpty()) {
         result.conditions.append(
@@ -775,20 +766,8 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
     }
 
     SmartDirEditorCondition timeCondition;
-    if (intent.recentOnly()) {
-        if (intent.timeConstraint().isValid()
-            && buildMappedTimeCondition(intent.timeConstraint(), true, &timeCondition)) {
-            result.conditions.append(timeCondition);
-        } else {
-            SmartDirTimeCondition recentTime;
-            recentTime.field = SmartDirTimeField::Accessed;
-            recentTime.semantic = SmartDirTimeSemantic::Relative;
-            recentTime.durationValue = 30;
-            recentTime.durationUnit = SmartDirTimeUnit::Day;
-            result.conditions.append(SmartDirEditorCondition::makeTime(recentTime));
-        }
-    } else if (intent.timeConstraint().isValid()
-               && buildMappedTimeCondition(intent.timeConstraint(), false, &timeCondition)) {
+    if (intent.timeConstraint().isValid()
+        && buildMappedTimeCondition(intent.timeConstraint(), &timeCondition)) {
         result.conditions.append(timeCondition);
     }
 
@@ -797,11 +776,8 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
         if (path.isEmpty())
             continue;
         const QString cleaned = QDir::cleanPath(path);
-        if (!isAvailableRootPath(cleaned)) {
-            appendUnique(&result.notices,
-                         tr("Location is not available: %1").arg(cleaned));
+        if (!isAvailableRootPath(cleaned))
             continue;
-        }
         const QUrl url = QUrl::fromLocalFile(cleaned);
         bool exists = false;
         for (const SmartDirRoot &root : roots) {
@@ -844,23 +820,20 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
             result.conditions.append(sizeCondition);
     }
 
-    // Mirror SemanticQueryBuilder's target selection: hidden-only and
-    // directory-only intents force file-name search; otherwise All enables
-    // fileName/content/OCR, ContentOnly enables content/OCR, FileNameOnly
-    // enables fileName.
-    if (intent.hiddenOnly()
-        || intent.entryKind() == SearchEntryKind::DirectoriesOnly) {
+    // Mirror SemanticQueryBuilder's target selection from public ParsedIntent.
+    const SearchTarget effectiveTarget = intent.searchTarget();
+    if (intent.entryKind() == SearchEntryKind::DirectoriesOnly) {
         result.targets = { QStringLiteral("fileName") };
-    } else if (intent.searchTarget() == SearchTarget::FileNameOnly) {
+    } else if (effectiveTarget == SearchTarget::FileNameOnly) {
         result.targets = { QStringLiteral("fileName") };
-    } else if (intent.searchTarget() == SearchTarget::ContentOnly) {
+    } else if (effectiveTarget == SearchTarget::ContentOnly) {
         result.targets = { QStringLiteral("content"), QStringLiteral("ocr") };
     } else {
         result.targets = defaultTargets();
     }
 
     if (result.conditions.isEmpty())
-        result.notices.append(tr("No valid conditions were recognized."));
+        result.conditions.append(SmartDirEditorCondition::makeKeyword({ input }));
 
     return result;
 }
@@ -886,8 +859,12 @@ bool SmartDirEditorModel::validateState(const SmartDirEditorState &state,
     for (const SmartDirEditorCondition &condition : state.conditions) {
         QString detail;
         if (!conditionComplete(condition, &detail)) {
-            return fail(QStringLiteral("%1: %2")
-                                .arg(dimensionLabel(condition.dimension), detail));
+            if (isEmptyCondition(condition)) {
+                return fail(tr("Please complete the “%1” condition, "
+                               "or delete the empty row before saving.")
+                                    .arg(dimensionLabel(condition.dimension)));
+            }
+            return fail(detail);
         }
         if (condition.dimension == SmartDirEditorDimension::Time) {
             const int field = static_cast<int>(condition.time.field);
@@ -899,11 +876,8 @@ bool SmartDirEditorModel::validateState(const SmartDirEditorState &state,
         }
     }
 
-    if (!hasLocationCondition) {
-        const QUrl homeUrl = QUrl::fromLocalFile(QDir::homePath());
-        if (!SmartDirDefinition::isLocalAbsoluteUrl(homeUrl))
-            return fail(tr("Select at least one location."));
-    }
+    if (!hasLocationCondition && !isAvailableRootPath(QDir::homePath()))
+        return fail(tr("Select at least one location."));
 
     if (state.targets.isEmpty())
         return fail(tr("Select at least one search target."));

@@ -27,7 +27,6 @@ struct SmartDirEditorState
     QStringList excludeNamePatterns;
     QString name;
     bool nameManuallyEdited { false };
-    QStringList notices;
 };
 
 struct SmartDirEditorBuildOptions
@@ -50,7 +49,6 @@ struct SmartDirMappedIntent
     bool hiddenOnly { false };
     bool includeHidden { false };
     QStringList excludeNamePatterns;
-    QStringList notices;
 };
 
 // Pure editor logic shared by the dialog and tests: validation, name
