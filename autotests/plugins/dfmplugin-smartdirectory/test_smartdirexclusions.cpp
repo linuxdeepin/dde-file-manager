@@ -156,6 +156,7 @@ protected:
 
         definitionAvailable = true;
         addResult = SmartDirError::NoError;
+        queuedResults.clear();
         exclusionCalls.clear();
         errorDialogs.clear();
 
@@ -167,9 +168,11 @@ protected:
                        [this](SmartDirOperations *, const QString &id, const QString &path,
                               QString *detail) -> SmartDirError {
                            exclusionCalls.append({ id, path });
-                           if (addResult != SmartDirError::NoError && detail)
+                           const SmartDirError result =
+                                   queuedResults.isEmpty() ? addResult : queuedResults.takeFirst();
+                           if (result != SmartDirError::NoError && detail)
                                *detail = QStringLiteral("stub detail");
-                           return addResult;
+                           return result;
                        });
         stub.set_lamda(ADDR(DialogManager, showErrorDialog),
                        [this](DialogManager *, const QString &title, const QString &message) {
@@ -207,12 +210,13 @@ protected:
     QString fileB;
     bool definitionAvailable { true };
     SmartDirError addResult { SmartDirError::NoError };
+    QList<SmartDirError> queuedResults;
     QList<QPair<QString, QString>> exclusionCalls;
     QList<QPair<QString, QString>> errorDialogs;
     stub_ext::StubExt stub;
 };
 
-TEST_F(SmartDirExclusionMenuTest, AddsActionForFormalUserResultAndRemovesFirstSelected)
+TEST_F(SmartDirExclusionMenuTest, AddsActionForFormalUserResultAndRemovesAllSelected)
 {
     const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
     auto scene =
@@ -229,14 +233,36 @@ TEST_F(SmartDirExclusionMenuTest, AddsActionForFormalUserResultAndRemovesFirstSe
     EXPECT_EQ(scene->scene(action), scene.get());
 
     EXPECT_TRUE(scene->triggered(action));
-    ASSERT_EQ(exclusionCalls.size(), 1);
-    EXPECT_EQ(exclusionCalls.first().first, rule.id);
-    // Multi-selection excludes only the first selected item.
-    EXPECT_EQ(exclusionCalls.first().second, fileA);
+    ASSERT_EQ(exclusionCalls.size(), 2);
+    EXPECT_EQ(exclusionCalls.at(0).first, rule.id);
+    EXPECT_EQ(exclusionCalls.at(0).second, fileA);
+    EXPECT_EQ(exclusionCalls.at(1).first, rule.id);
+    EXPECT_EQ(exclusionCalls.at(1).second, fileB);
     ASSERT_EQ(FakeSlots::instance()->refreshCalls.size(), 1);
     EXPECT_EQ(FakeSlots::instance()->refreshCalls.first(), QList<QUrl> { resultUrl });
     EXPECT_TRUE(FakeSlots::instance()->hintCalls.isEmpty());
     EXPECT_TRUE(errorDialogs.isEmpty());
+}
+
+TEST_F(SmartDirExclusionMenuTest, MixedSelectionExcludesOnlyEligibleFiles)
+{
+    const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
+    auto scene = makeScene(resultUrl, false,
+                           { QUrl::fromLocalFile(tempDir.path()),
+                             QUrl(QStringLiteral("trash:///a.pdf")),
+                             QUrl::fromLocalFile(fileA) });
+
+    QMenu menu;
+    ASSERT_TRUE(scene->create(&menu));
+    scene->updateState(&menu);
+
+    QAction *action = findRemoveAction(menu);
+    ASSERT_NE(action, nullptr);
+    EXPECT_TRUE(action->isVisible());
+
+    EXPECT_TRUE(scene->triggered(action));
+    ASSERT_EQ(exclusionCalls.size(), 1);
+    EXPECT_EQ(exclusionCalls.first().second, fileA);
 }
 
 TEST_F(SmartDirExclusionMenuTest, HiddenWhenNotUserFormalFileContext)
@@ -288,6 +314,29 @@ TEST_F(SmartDirExclusionMenuTest, LimitShowsInAppHintWithoutRefreshing)
     EXPECT_TRUE(errorDialogs.isEmpty());
 }
 
+TEST_F(SmartDirExclusionMenuTest, MultiSelectionStopsAtLimitAndKeepsCompletedRemovals)
+{
+    queuedResults = { SmartDirError::NoError, SmartDirError::LimitReached };
+    const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
+    auto scene =
+            makeScene(resultUrl, false, { QUrl::fromLocalFile(fileA), QUrl::fromLocalFile(fileB) });
+
+    QMenu menu;
+    ASSERT_TRUE(scene->create(&menu));
+    scene->updateState(&menu);
+    QAction *action = findRemoveAction(menu);
+    ASSERT_NE(action, nullptr);
+
+    EXPECT_TRUE(scene->triggered(action));
+    ASSERT_EQ(exclusionCalls.size(), 2);
+    EXPECT_EQ(exclusionCalls.at(0).second, fileA);
+    EXPECT_EQ(exclusionCalls.at(1).second, fileB);
+    ASSERT_EQ(FakeSlots::instance()->refreshCalls.size(), 1);
+    EXPECT_EQ(FakeSlots::instance()->refreshCalls.first(), QList<QUrl> { resultUrl });
+    ASSERT_EQ(FakeSlots::instance()->hintCalls.size(), 1);
+    EXPECT_TRUE(errorDialogs.isEmpty());
+}
+
 TEST_F(SmartDirExclusionMenuTest, NotifiesMatchingWatcherInsteadOfFullRefresh)
 {
     const QUrl resultUrl = SmartDirHelper::resultUrl(rule.id);
@@ -305,8 +354,8 @@ TEST_F(SmartDirExclusionMenuTest, NotifiesMatchingWatcherInsteadOfFullRefresh)
     ASSERT_NE(action, nullptr);
 
     EXPECT_TRUE(scene->triggered(action));
-    ASSERT_EQ(exclusionCalls.size(), 1);
-    EXPECT_EQ(removed, QList<QUrl> { QUrl::fromLocalFile(fileA) });
+    ASSERT_EQ(exclusionCalls.size(), 2);
+    EXPECT_EQ(removed, (QList<QUrl> { QUrl::fromLocalFile(fileA), QUrl::fromLocalFile(fileB) }));
     EXPECT_TRUE(FakeSlots::instance()->refreshCalls.isEmpty());
 }
 

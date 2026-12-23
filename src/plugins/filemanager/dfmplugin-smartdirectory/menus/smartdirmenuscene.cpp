@@ -150,8 +150,8 @@ bool SmartDirMenuScene::initialize(const QVariantHash &params)
     isEmptyArea = params.value(MenuParamKey::kIsEmptyArea).toBool();
     selectFiles = params.value(MenuParamKey::kSelectFiles).value<QList<QUrl>>();
     removeAction = nullptr;
-    removeFileUrl = QUrl();
-    removeFilePath.clear();
+    removeFileUrls.clear();
+    removeFilePaths.clear();
     ruleId.clear();
     previewMode = false;
     canRemove = false;
@@ -162,11 +162,7 @@ bool SmartDirMenuScene::initialize(const QVariantHash &params)
     // formal result pages keep it in the rule bar and the empty-area menu.
     previewMode = SmartDirHelper::isPreviewUrl(currentDir);
     ruleId = SmartDirHelper::ruleId(currentDir);
-    canRemove = canRemoveSelectedFile();
-    if (canRemove) {
-        removeFileUrl = selectFiles.first();
-        removeFilePath = removeFileUrl.toLocalFile();
-    }
+    canRemove = collectRemovableFiles();
 
     QList<AbstractMenuScene *> currentScene;
     if (auto workspaceScene = dfmplugin_menu_util::menuSceneCreateScene(kWorkspaceMenuSceneName))
@@ -179,7 +175,7 @@ bool SmartDirMenuScene::initialize(const QVariantHash &params)
     return AbstractMenuScene::initialize(params);
 }
 
-bool SmartDirMenuScene::canRemoveSelectedFile() const
+bool SmartDirMenuScene::collectRemovableFiles()
 {
     if (isEmptyArea || previewMode || selectFiles.isEmpty())
         return false;
@@ -190,14 +186,19 @@ bool SmartDirMenuScene::canRemoveSelectedFile() const
     if (!definition || definition->kind != SmartDirKind::User)
         return false;
 
-    const QUrl selected = selectFiles.first();
-    if (!selected.isLocalFile())
-        return false;
-    const QString path = selected.toLocalFile();
-    if (path.isEmpty() || !QDir::isAbsolutePath(path))
-        return false;
-    const QFileInfo info(path);
-    return info.exists() && info.isFile();
+    for (const QUrl &selected : selectFiles) {
+        if (!selected.isLocalFile())
+            continue;
+        const QString path = selected.toLocalFile();
+        if (path.isEmpty() || !QDir::isAbsolutePath(path) || removeFilePaths.contains(path))
+            continue;
+        const QFileInfo info(path);
+        if (!info.exists() || !info.isFile())
+            continue;
+        removeFileUrls.append(selected);
+        removeFilePaths.append(path);
+    }
+    return !removeFilePaths.isEmpty();
 }
 
 bool SmartDirMenuScene::create(QMenu *parent)
@@ -260,7 +261,7 @@ bool SmartDirMenuScene::triggered(QAction *action)
 {
     if (action) {
         if (action == removeAction) {
-            handleRemoveSelectedFile();
+            handleRemoveSelectedFiles();
             return true;
         }
 
@@ -273,28 +274,42 @@ bool SmartDirMenuScene::triggered(QAction *action)
     return AbstractMenuScene::triggered(action);
 }
 
-void SmartDirMenuScene::handleRemoveSelectedFile()
+void SmartDirMenuScene::handleRemoveSelectedFiles()
 {
-    if (ruleId.isEmpty() || removeFilePath.isEmpty())
+    if (ruleId.isEmpty() || removeFilePaths.isEmpty())
         return;
 
-    QString detail;
-    SmartDirError result = SmartDirOperations::instance()->addExclusion(ruleId, removeFilePath, &detail);
-    if (result == SmartDirError::NoError) {
-        // Remove just this row through the standard watcher path, matching
-        // how a normal file view reacts to a deleted file. Only fall back to
-        // a full refresh if no result view holds a watcher for this rule.
-        if (SmartDirWatcher::notifyFileDeleted(currentDir, removeFileUrl) == 0) {
-            const QList<QUrl> urls { currentDir };
-            dpfSlotChannel->push(kWorkspaceEventSpace, kRefreshDirSlot, urls);
+    QList<QUrl> removedUrls;
+    for (int i = 0; i < removeFilePaths.size(); ++i) {
+        QString detail;
+        const SmartDirError result =
+                SmartDirOperations::instance()->addExclusion(ruleId, removeFilePaths.at(i), &detail);
+        if (result == SmartDirError::NoError) {
+            removedUrls.append(removeFileUrls.at(i));
+            continue;
         }
-        return;
+        if (result == SmartDirError::LimitReached)
+            notifyExclusionLimit();
+        else
+            notifyExclusionFailure(result, detail);
+        break;
     }
-    if (result == SmartDirError::LimitReached) {
-        notifyExclusionLimit();
+
+    if (removedUrls.isEmpty())
         return;
+
+    // Remove just the affected rows through the standard watcher path,
+    // matching how a normal file view reacts to deleted files. Only fall
+    // back to a full refresh if no result view holds a watcher for this rule.
+    bool watcherNotified = false;
+    for (const QUrl &url : removedUrls) {
+        if (SmartDirWatcher::notifyFileDeleted(currentDir, url) > 0)
+            watcherNotified = true;
     }
-    notifyExclusionFailure(result, detail);
+    if (!watcherNotified) {
+        const QList<QUrl> urls { currentDir };
+        dpfSlotChannel->push(kWorkspaceEventSpace, kRefreshDirSlot, urls);
+    }
 }
 
 void SmartDirMenuScene::notifyExclusionLimit()
