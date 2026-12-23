@@ -154,6 +154,7 @@ QString ErrorMessageAndAction::errorToString(const QUrl &url, const AbstractJobH
         return tr("Failed to create the directory %1").arg(url.path());
     case AbstractJobHandler::JobErrorType::kRemoveError:
     case AbstractJobHandler::JobErrorType::kDeleteFileError:
+    case AbstractJobHandler::JobErrorType::kDeleteTrashFileError:
         return tr("Failed to delete the file %1").arg(url.path());
     case AbstractJobHandler::JobErrorType::kFileMoveToTrashError:
         return tr("Failed to move the file %1 to trash").arg(url.path());
@@ -219,6 +220,7 @@ QString ErrorMessageAndAction::errorToStringByCause(const QUrl &url, const Abstr
         return tr("Failed to create the directory %1, cause: %2").arg(url.path(), errorMsg);
     case AbstractJobHandler::JobErrorType::kRemoveError:
     case AbstractJobHandler::JobErrorType::kDeleteFileError:
+    case AbstractJobHandler::JobErrorType::kDeleteTrashFileError:
         return tr("Failed to delete the file %1, cause: %2").arg(url.path(), errorMsg);
     case AbstractJobHandler::JobErrorType::kFileMoveToTrashError:
         return tr("Failed to move the file %1 to trash, cause: %2").arg(url.path(), errorMsg);
