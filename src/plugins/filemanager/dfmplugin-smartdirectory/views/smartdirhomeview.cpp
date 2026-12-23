@@ -16,6 +16,7 @@
 #include <dfm-base/utils/dialogmanager.h>
 #include <dfm-base/widgets/dfmstatusbar/basicstatusbar.h>
 #include <dfm-base/widgets/filemanagerwindowsmanager.h>
+#include <dfm-base/dfm_event_defines.h>
 #include <dfm-base/dfm_global_defines.h>
 
 #include <dfm-framework/dpf.h>
@@ -607,8 +608,20 @@ void SmartDirHomeView::showCardMenu(SmartDirCard *card, const QPoint &globalPos)
     QMenu menu(this);
 
     if (data.kind != SmartDirCardKind::Invalid) {
-        QAction *open = menu.addAction(tr("Open"));
-        connect(open, &QAction::triggered, this, [this, data]() { openCard(data); });
+        if (windowId == 0)
+            registerWindow();
+
+        QAction *newWindow = menu.addAction(tr("Open in new window"));
+        connect(newWindow, &QAction::triggered, this, [this, data]() {
+            dpfSignalDispatcher->publish(GlobalEventType::kOpenNewWindow, data.resultUrl);
+        });
+
+        QAction *newTab = menu.addAction(tr("Open in new tab"));
+        connect(newTab, &QAction::triggered, this, [this, data]() {
+            dpfSignalDispatcher->publish(GlobalEventType::kOpenNewTab, windowId, data.resultUrl);
+        });
+        newTab->setDisabled(!dpfSlotChannel->push("dfmplugin_titlebar", "slot_Tab_Addable", windowId).toBool());
+        menu.addSeparator();
     }
 
     if (data.kind == SmartDirCardKind::User) {
