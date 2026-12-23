@@ -3677,7 +3677,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="824"/>
         <source>The selected files contain system file/directory, and it cannot be deleted</source>
-        <translation>De valda filerna innehåller en systemfil eller systemmapp som inte kan tas bort.</translation>
+        <translation>De valda filerna innehåller en systemfil eller systemmapp som inte kan tas bort</translation>
     </message>
 </context>
 <context>
@@ -6346,7 +6346,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-menu/menuscene/fileoperatormenuscene.cpp" line="44"/>
         <source>&amp;Open</source>
-        <translation>Ö&amp;ppna</translation>
+        <translation>&amp;Öppna</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-menu/menuscene/fileoperatormenuscene.cpp" line="45"/>
@@ -6484,7 +6484,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-myshares/menu/mysharemenuscene.cpp" line="127"/>
         <source>&amp;Open</source>
-        <translation>Ö&amp;ppna</translation>
+        <translation>&amp;Öppna</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-myshares/menu/mysharemenuscene.cpp" line="128"/>
@@ -7498,7 +7498,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smbbrowser/menu/smbbrowsermenuscene.cpp" line="165"/>
         <source>&amp;Open</source>
-        <translation>Ö&amp;ppna</translation>
+        <translation>&amp;Öppna</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smbbrowser/menu/smbbrowsermenuscene.cpp" line="166"/>
