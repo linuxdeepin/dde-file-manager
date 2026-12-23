@@ -2290,14 +2290,14 @@ void SmartDirConditionRow::updateSizeFromUi()
     case SmartDirSizeOperator::GreaterThan:
         data.sizeMin = parseValue(sizeMinEdit->text());
         data.sizeMax.reset();
-        data.sizeMinInclusive = false;
+        data.sizeMinInclusive = true;
         data.sizeMaxInclusive = true;
         break;
     case SmartDirSizeOperator::LessThan:
         data.sizeMin.reset();
         data.sizeMax = parseValue(sizeMinEdit->text());
         data.sizeMinInclusive = true;
-        data.sizeMaxInclusive = false;
+        data.sizeMaxInclusive = true;
         break;
     case SmartDirSizeOperator::Between:
         data.sizeMin = parseValue(sizeMinEdit->text());

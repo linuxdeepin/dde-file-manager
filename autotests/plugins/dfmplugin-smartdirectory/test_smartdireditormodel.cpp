@@ -453,6 +453,38 @@ TEST(SmartDirIntentMappingTest, SizeAndVideoTypeAreMapped)
     ASSERT_NE(size, nullptr);
     ASSERT_TRUE(size->sizeMin.has_value());
     EXPECT_EQ(size->sizeMin.value(), 500LL * 1024LL * 1024LL);
+    EXPECT_TRUE(size->sizeMinInclusive);
+}
+
+TEST(SmartDirIntentMappingTest, SizeLessThanMappingUsesInclusiveUpper)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("小于100K的文件"));
+
+    const SmartDirEditorCondition *size =
+            findMappedCondition(mapped, SmartDirEditorDimension::Size);
+    ASSERT_NE(size, nullptr);
+    EXPECT_EQ(size->sizeOperator, SmartDirSizeOperator::LessThan);
+    ASSERT_TRUE(size->sizeMax.has_value());
+    EXPECT_EQ(size->sizeMax.value(), 100LL * 1024LL);
+    EXPECT_TRUE(size->sizeMaxInclusive);
+}
+
+TEST(SmartDirEditorModelTest, SizeConditionSummaryUsesInclusiveSymbols)
+{
+    auto greater = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::GreaterThan);
+    greater.sizeMin = 500LL * 1024 * 1024;
+    EXPECT_EQ(SmartDirEditorModel::conditionSummary(greater),
+              QStringLiteral("≥ 500.0 MB"));
+
+    auto less = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::LessThan);
+    less.sizeMax = 100LL * 1024;
+    EXPECT_EQ(SmartDirEditorModel::conditionSummary(less),
+              QStringLiteral("≤ 100.0 KB"));
+
+    greater.sizeMinInclusive = false;
+    EXPECT_EQ(SmartDirEditorModel::conditionSummary(greater),
+              QStringLiteral("> 500.0 MB"));
 }
 
 TEST(SmartDirIntentMappingTest, PresetTimeDefaultsToBirthOrModify)

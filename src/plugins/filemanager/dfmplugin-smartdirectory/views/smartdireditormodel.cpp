@@ -570,11 +570,17 @@ QString SmartDirEditorModel::conditionSummary(const SmartDirEditorCondition &con
         switch (condition.sizeOperator) {
         case SmartDirSizeOperator::GreaterThan:
             return condition.sizeMin.has_value()
-                    ? QStringLiteral("> %1").arg(formatByteSize(condition.sizeMin.value()))
+                    ? QStringLiteral("%1 %2")
+                            .arg(condition.sizeMinInclusive ? QStringLiteral("≥")
+                                                            : QStringLiteral(">"),
+                                 formatByteSize(condition.sizeMin.value()))
                     : QString();
         case SmartDirSizeOperator::LessThan:
             return condition.sizeMax.has_value()
-                    ? QStringLiteral("< %1").arg(formatByteSize(condition.sizeMax.value()))
+                    ? QStringLiteral("%1 %2")
+                            .arg(condition.sizeMaxInclusive ? QStringLiteral("≤")
+                                                            : QStringLiteral("<"),
+                                 formatByteSize(condition.sizeMax.value()))
                     : QString();
         case SmartDirSizeOperator::Between:
             if (condition.sizeMin.has_value() && condition.sizeMax.has_value())

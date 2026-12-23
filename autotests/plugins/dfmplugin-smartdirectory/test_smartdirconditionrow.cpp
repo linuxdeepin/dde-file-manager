@@ -232,6 +232,35 @@ TEST(SmartDirConditionRowTest, SizeEditsConvertToBytes)
     ASSERT_TRUE(updated.sizeMax.has_value());
     EXPECT_EQ(updated.sizeMin.value(), 10LL * 1024LL);
     EXPECT_EQ(updated.sizeMax.value(), 20LL * 1024LL);
+    EXPECT_TRUE(updated.sizeMinInclusive);
+    EXPECT_TRUE(updated.sizeMaxInclusive);
+}
+
+TEST(SmartDirConditionRowTest, SizeSingleOperatorsUseInclusiveBounds)
+{
+    auto greater = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::GreaterThan);
+    SmartDirConditionRow greaterRow(greater);
+    auto *greaterEdit = greaterRow.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMin"));
+    ASSERT_NE(greaterEdit, nullptr);
+    greaterEdit->setText(QStringLiteral("10"));
+    greaterEdit->textEdited(QStringLiteral("10"));
+    const SmartDirEditorCondition greaterUpdated = greaterRow.condition();
+    ASSERT_TRUE(greaterUpdated.sizeMin.has_value());
+    EXPECT_EQ(greaterUpdated.sizeMin.value(), 10LL * 1024LL);
+    EXPECT_TRUE(greaterUpdated.sizeMinInclusive);
+    EXPECT_TRUE(greaterUpdated.sizeMaxInclusive);
+
+    auto less = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::LessThan);
+    SmartDirConditionRow lessRow(less);
+    auto *lessEdit = lessRow.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMin"));
+    ASSERT_NE(lessEdit, nullptr);
+    lessEdit->setText(QStringLiteral("20"));
+    lessEdit->textEdited(QStringLiteral("20"));
+    const SmartDirEditorCondition lessUpdated = lessRow.condition();
+    ASSERT_TRUE(lessUpdated.sizeMax.has_value());
+    EXPECT_EQ(lessUpdated.sizeMax.value(), 20LL * 1024LL);
+    EXPECT_TRUE(lessUpdated.sizeMinInclusive);
+    EXPECT_TRUE(lessUpdated.sizeMaxInclusive);
 }
 
 TEST(SmartDirConditionRowTest, LayoutUsesDesignWidthsAndStaysWithinContentWidth)
