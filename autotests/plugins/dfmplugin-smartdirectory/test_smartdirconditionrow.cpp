@@ -705,7 +705,7 @@ TEST(SmartDirConditionRowTest, LocationPopupMatchesDesignGroups)
     for (QLabel *label : menu->findChildren<QLabel *>())
         headerTexts.append(label->text());
     EXPECT_TRUE(headerTexts.contains(QStringLiteral("System directories")));
-    EXPECT_TRUE(headerTexts.contains(QStringLiteral("Chat receive directories")));
+    EXPECT_FALSE(headerTexts.contains(QStringLiteral("Chat receive directories")));
     EXPECT_TRUE(headerTexts.contains(QStringLiteral("Local custom directories")));
 
     QAction *home = findMenuAction(menu, SmartDirEditorModel::pathLabel(
@@ -716,8 +716,8 @@ TEST(SmartDirConditionRowTest, LocationPopupMatchesDesignGroups)
     EXPECT_NE(findMenuAction(menu, QStringLiteral("Downloads")), nullptr);
     EXPECT_NE(findMenuAction(menu, QStringLiteral("Documents")), nullptr);
     EXPECT_NE(findMenuAction(menu, QStringLiteral("Pictures")), nullptr);
-    EXPECT_NE(findMenuAction(menu, QStringLiteral("WeChat received")), nullptr);
-    EXPECT_NE(findMenuAction(menu, QStringLiteral("WeCom received")), nullptr);
+    EXPECT_EQ(findMenuAction(menu, QStringLiteral("WeChat received")), nullptr);
+    EXPECT_EQ(findMenuAction(menu, QStringLiteral("WeCom received")), nullptr);
     QAction *browse = findMenuAction(menu, QStringLiteral("Select directory"));
     ASSERT_NE(browse, nullptr);
     EXPECT_FALSE(browse->isCheckable());

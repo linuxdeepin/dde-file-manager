@@ -5,7 +5,6 @@
 #include "smartdirconditionrow.h"
 
 #include "common/smartdirtextutils.h"
-#include "preset/smartdirpresetprovider.h"
 #include "query/smartdirtypeextensions.h"
 #include "views/smartdireditormodel.h"
 
@@ -2015,70 +2014,8 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
     for (const Candidate &candidate : candidates)
         addCandidateAction(candidate);
 
-    const QList<QUrl> chatDirs = SmartDirPresetProvider::defaultChatReceiveDirs();
-    QList<QUrl> weChatDirs;
-    QList<QUrl> weComDirs;
-    for (const QUrl &url : chatDirs) {
-        const QString path = QDir::cleanPath(url.toLocalFile());
-        if (path.contains(QLatin1String("WXWork"), Qt::CaseInsensitive))
-            weComDirs.append(url);
-        else
-            weChatDirs.append(url);
-    }
-    const QIcon chatIcon = themedIcon({ "folder-symbolic", "folder" });
-    const auto addChatAction = [this, menu, chatIcon](const QString &label,
-                                                      const QList<QUrl> &dirs) {
-        QAction *action = menu->addAction(chatIcon, label);
-        action->setCheckable(true);
-        const auto allSelected = [this, dirs]() {
-            if (dirs.isEmpty())
-                return false;
-            for (const QUrl &url : dirs) {
-                if (!locationContains(url))
-                    return false;
-            }
-            return true;
-        };
-        action->setEnabled(!dirs.isEmpty());
-        action->setChecked(allSelected());
-        if (dirs.isEmpty()) {
-            action->setToolTip(QString());
-        } else {
-            QStringList paths;
-            for (const QUrl &url : dirs)
-                paths.append(url.toLocalFile());
-            action->setToolTip(SmartDirTextUtils::boundedToolTip(
-                    paths.join(QLatin1Char('\n'))));
-        }
-        connect(action, &QAction::triggered, this, [this, action, dirs]() {
-            const bool selected = action->isChecked();
-            if (selected) {
-                for (const QUrl &url : dirs) {
-                    if (!locationContains(url))
-                        data.roots.append(SmartDirRoot { url, locationRecursive });
-                }
-            } else {
-                for (const QUrl &url : dirs) {
-                    const QString path = QDir::cleanPath(url.toLocalFile());
-                    for (int index = data.roots.size() - 1; index >= 0; --index) {
-                        if (QDir::cleanPath(data.roots.at(index).url.toLocalFile()) == path)
-                            data.roots.removeAt(index);
-                    }
-                }
-            }
-            updateLocationTrigger();
-            Q_EMIT conditionChanged();
-        });
-    };
-
-    addMenuHeader(menu, tr("Chat receive directories"));
-    addChatAction(tr("WeChat received"), weChatDirs);
-    addChatAction(tr("WeCom received"), weComDirs);
-
     addMenuHeader(menu, tr("Local custom directories"));
     QSet<QString> knownPaths = standardPaths;
-    for (const QUrl &url : chatDirs)
-        knownPaths.insert(QDir::cleanPath(url.toLocalFile()));
     const QIcon folderIcon = themedIcon({ "folder-symbolic", "folder" });
     for (const SmartDirRoot &root : data.roots) {
         if (!root.url.isLocalFile())
