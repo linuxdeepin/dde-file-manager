@@ -1260,9 +1260,9 @@ QString FileUtils::trashPathToNormal(const QString &trash)
 
 QString FileUtils::normalPathToTrash(const QString &normal)
 {
+    // Trash URI path format is "/\home\user\..." (QUrl's leading '/' followed by
+    // the GVfs backslash-separated trash name, e.g. "\home\user\...").
     QString trash = normal;
-    while (trash.startsWith("/"))
-        trash = trash.mid(1);
     trash = trash.replace("/", "\\");
     trash.push_front("/");
     return trash;

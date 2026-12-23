@@ -594,10 +594,12 @@ TEST(FileUtilsTest, TrashPathToNormal)
 
 TEST(FileUtilsTest, NormalPathToTrash)
 {
-    // Normal paths are returned as-is (trash transform is a no-op for non-trash paths)
     QString result = FileUtils::normalPathToTrash("/tmp/file.txt");
-    // Just verify no crash
-    EXPECT_NO_FATAL_FAILURE({ (void)result; });
+    EXPECT_EQ(result, "/\\tmp\\file.txt");
+    EXPECT_EQ(FileUtils::trashPathToNormal(result), "/tmp/file.txt");
+
+    QString nested = FileUtils::normalPathToTrash("/home/uos/Videos/.Trash-1000/files/a.txt");
+    EXPECT_EQ(nested, "/\\home\\uos\\Videos\\.Trash-1000\\files\\a.txt");
 }
 
 TEST(FileUtilsTest, SupportLongNameLocalFile)

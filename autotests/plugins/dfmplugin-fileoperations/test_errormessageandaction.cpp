@@ -107,6 +107,28 @@ TEST_F(TestErrorMessageAndAction, ErrorMsg_AllUsErrorMsgFlag)
     EXPECT_FALSE(msg.isEmpty());
 }
 
+TEST_F(TestErrorMessageAndAction, ErrorMsg_DeleteTrashFileErrorWithCause)
+{
+    QUrl from("trash:///%5Chome%5Cuos%5CVideos%5C.Trash-1000%5Cfiles%5Ctest.mp4");
+    QUrl to;
+    QString customMsg = "File not found";
+
+    QString msg = ErrorMessageAndAction::errorMsg(from, to, AbstractJobHandler::JobErrorType::kDeleteTrashFileError, false, customMsg);
+
+    EXPECT_FALSE(msg.isEmpty());
+    EXPECT_TRUE(msg.contains(customMsg));
+}
+
+TEST_F(TestErrorMessageAndAction, ErrorMsg_DeleteTrashFileErrorWithoutCause)
+{
+    QUrl from("trash:///%5Chome%5Cuos%5CVideos%5C.Trash-1000%5Cfiles%5Ctest.mp4");
+    QUrl to;
+
+    QString msg = ErrorMessageAndAction::errorMsg(from, to, AbstractJobHandler::JobErrorType::kDeleteTrashFileError);
+
+    EXPECT_FALSE(msg.isEmpty());
+}
+
 // ========== ErrorMessageAndAction::srcAndDestString() Tests ==========
 
 TEST_F(TestErrorMessageAndAction, SrcAndDestString_CopyJob)
