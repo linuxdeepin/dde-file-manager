@@ -205,6 +205,7 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     // 3. Effective targets. Without keywords, content/OCR have no criterion;
     // file name search enumerates the filter-only rule. Hidden-only and
     // directory-only intents force fileName in SemanticQueryBuilder.
+    const SmartDirEntryKind entryKind = definition.effectiveEntryKind();
     QList<SmartDirTarget> targets;
     if (definition.keywords.isEmpty()) {
         targets.append(SmartDirTarget::FileName);
@@ -216,10 +217,8 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             if (!targets.contains(target.value()))
                 targets.append(target.value());
         }
-        if (definition.hiddenOnly
-            || definition.entryKind == SmartDirEntryKind::DirectoriesOnly) {
+        if (definition.hiddenOnly || entryKind == SmartDirEntryKind::DirectoriesOnly)
             targets = { SmartDirTarget::FileName };
-        }
     }
 
     QStringList pushdownExclusions;
@@ -355,7 +354,7 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             request.roots = group.roots;
             request.excludedPaths = uniqueExclusions;
             request.extensions = extensions;
-            request.entryKind = definition.entryKind;
+            request.entryKind = entryKind;
             request.hiddenOnly = definition.hiddenOnly;
             request.includeHidden = definition.includeHidden;
             request.recursive = group.recursive;
@@ -434,9 +433,9 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             if (excluded)
                 continue;
         }
-        if (definition.entryKind == SmartDirEntryKind::FilesOnly && hit.isDir)
+        if (entryKind == SmartDirEntryKind::FilesOnly && hit.isDir)
             continue;
-        if (definition.entryKind == SmartDirEntryKind::DirectoriesOnly && !hit.isDir)
+        if (entryKind == SmartDirEntryKind::DirectoriesOnly && !hit.isDir)
             continue;
         // Hidden filtering is done by SearchOptions in the engine (the same
         // path dfm-searcher uses); post-filtering here would diverge when the

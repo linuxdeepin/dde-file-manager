@@ -61,7 +61,8 @@ void CoreEventReceiver::handleLoadPlugins(const QStringList &names)
     std::for_each(names.begin(), names.end(), [](const QString &name) {
         Q_ASSERT(qApp->thread() == QThread::currentThread());
         // TODO(zhangs): refactor search
-        if (name == "dfmplugin-search") {
+        // WORKAROUND: delay smartdirectory plugin as well to keep startup responsive
+        if (name == "dfmplugin-search" || name == "dfmplugin-smartdirectory") {
             QTimer::singleShot(2000, [name]() {
                 CoreHelper::instance().loadPlugin(name);
             });

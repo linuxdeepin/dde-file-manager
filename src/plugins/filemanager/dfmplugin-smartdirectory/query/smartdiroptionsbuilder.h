@@ -26,7 +26,7 @@ struct SmartDirOptionsRequest
     QStringList roots;
     QStringList excludedPaths;
     QStringList extensions;
-    SmartDirEntryKind entryKind { SmartDirEntryKind::FilesOnly };
+    SmartDirEntryKind entryKind { SmartDirEntryKind::Any };
     bool hiddenOnly { false };
     bool includeHidden { false };
     bool recursive { true };

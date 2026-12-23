@@ -147,7 +147,7 @@ struct SmartDirDefinition
     QStringList keywords;
     QStringList fileTypes;
     QStringList extensions;
-    SmartDirEntryKind entryKind { SmartDirEntryKind::FilesOnly };
+    SmartDirEntryKind entryKind { SmartDirEntryKind::Any };
     bool hiddenOnly { false };
     bool includeHidden { false };
     QStringList excludeNamePatterns;
@@ -162,6 +162,7 @@ struct SmartDirDefinition
     SmartDirError validate(bool forPreset, int maxDescriptionLength,
                            QString *detail = nullptr) const;
     void normalize();
+    SmartDirEntryKind effectiveEntryKind() const;
 
     QJsonObject toJson() const;
     static SmartDirError fromJson(const QJsonObject &object, SmartDirKind expectedKind,

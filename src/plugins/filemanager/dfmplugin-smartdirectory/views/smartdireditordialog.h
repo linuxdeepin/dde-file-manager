@@ -182,7 +182,7 @@ private:
 
     QList<SmartDirConditionRow *> conditionRows;
     QStringList targets;
-    SmartDirEntryKind entryKind { SmartDirEntryKind::FilesOnly };
+    SmartDirEntryKind entryKind { SmartDirEntryKind::Any };
     bool hiddenOnly { false };
     bool includeHidden { false };
     QStringList excludeNamePatterns;

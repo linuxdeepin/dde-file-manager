@@ -260,7 +260,7 @@ TEST(SmartDirQueryControllerTest, HiddenSettingIsLeftToEngineFiltering)
     EXPECT_EQ(outcome.state.resultCount, 2);
 }
 
-TEST(SmartDirQueryControllerTest, DirectoryHitsAreFiltered)
+TEST(SmartDirQueryControllerTest, KeywordRuleKeepsDirectoryHits)
 {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
@@ -284,8 +284,9 @@ TEST(SmartDirQueryControllerTest, DirectoryHitsAreFiltered)
     const SmartDirQueryOutcome outcome = controller.query(
             definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
 
-    ASSERT_EQ(outcome.hits.size(), 1);
-    EXPECT_EQ(outcome.hits.first().path, file);
+    ASSERT_EQ(outcome.hits.size(), 2);
+    EXPECT_EQ(outcome.hits.at(0).path, subdir);
+    EXPECT_EQ(outcome.hits.at(1).path, file);
 }
 
 TEST(SmartDirQueryControllerTest, ContentUnavailableDegrades)
@@ -817,6 +818,73 @@ TEST(SmartDirQueryControllerTest, EntryKindControlsDirectoryFiltering)
     definition.entryKind = SmartDirEntryKind::FilesOnly;
     outcome = controller.query(
             definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-file")));
+    ASSERT_EQ(outcome.hits.size(), 1);
+    EXPECT_EQ(outcome.hits.first().path, file);
+}
+
+TEST(SmartDirQueryControllerTest, KeywordOnlyRuleIncludesDirectories)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.keywords = { QStringLiteral("obj-x86_64-linux-gnu") };
+    definition.targets = { QStringLiteral("fileName") };
+    EXPECT_EQ(definition.entryKind, SmartDirEntryKind::Any);
+
+    const QString file = root + QStringLiteral("/obj-x86_64-linux-gnu.txt");
+    const QString subdir = root + QStringLiteral("/obj-x86_64-linux-gnu");
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        DFMSEARCH::FileNameOptionsAPI api(
+                const_cast<DFMSEARCH::SearchOptions &>(request.options));
+        EXPECT_EQ(api.entryKind(), DFMSEARCH::SearchEntryKind::Any);
+        SmartDirSearchResult result;
+        result.hits.append(makeHit(file));
+        SmartDirSearchHit dirHit = makeHit(subdir);
+        dirHit.isDir = true;
+        result.hits.append(dirHit);
+        return result;
+    };
+
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-keyword")));
+    EXPECT_EQ(outcome.hits.size(), 2);
+}
+
+TEST(SmartDirQueryControllerTest, FileTypeConditionForcesFilesOnlyAndFiltersDirectories)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.keywords = { QStringLiteral("invoice") };
+    definition.targets = { QStringLiteral("fileName") };
+    definition.entryKind = SmartDirEntryKind::Any;
+    definition.extensions = { QStringLiteral("xlsx") };
+    EXPECT_EQ(definition.effectiveEntryKind(), SmartDirEntryKind::FilesOnly);
+
+    const QString file = root + QStringLiteral("/invoice.xlsx");
+    const QString subdir = root + QStringLiteral("/invoice-dir.xlsx");
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        DFMSEARCH::FileNameOptionsAPI api(
+                const_cast<DFMSEARCH::SearchOptions &>(request.options));
+        EXPECT_EQ(api.entryKind(), DFMSEARCH::SearchEntryKind::FilesOnly);
+        SmartDirSearchResult result;
+        result.hits.append(makeHit(file));
+        SmartDirSearchHit dirHit = makeHit(subdir);
+        dirHit.isDir = true;
+        result.hits.append(dirHit);
+        return result;
+    };
+
+    SmartDirQueryController controller(&backend, queryContext(root));
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-type")));
     ASSERT_EQ(outcome.hits.size(), 1);
     EXPECT_EQ(outcome.hits.first().path, file);
 }

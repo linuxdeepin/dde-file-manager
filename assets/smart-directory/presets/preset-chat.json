@@ -7,5 +7,6 @@
     "description": "Files received from chat applications",
     "rootSpec": { "kind": "chatReceive" },
     "targets": ["fileName", "content", "ocr"],
+    "entryKind": "filesOnly",
     "excludePaths": ["$HOME/.cache", "$HOME/.local/share/Trash"]
 }
