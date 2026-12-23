@@ -12,6 +12,7 @@
 #include <dfm-base/interfaces/abstractscenecreator.h>
 
 #include <QList>
+#include <QStringList>
 #include <QUrl>
 
 DPSMARTDIR_BEGIN_NAMESPACE
@@ -48,16 +49,16 @@ public:
     DFMBASE_NAMESPACE::AbstractMenuScene *scene(QAction *action) const override;
 
 private:
-    bool canRemoveSelectedFile() const;
-    void handleRemoveSelectedFile();
+    bool collectRemovableFiles();
+    void handleRemoveSelectedFiles();
     void notifyExclusionLimit();
     void notifyExclusionFailure(SmartDirError error, const QString &detail);
 
     QUrl currentDir;
-    QUrl removeFileUrl;
     QList<QUrl> selectFiles;
     QString ruleId;
-    QString removeFilePath;
+    QList<QUrl> removeFileUrls;
+    QStringList removeFilePaths;
     QAction *removeAction { nullptr };
     quint64 windowId { 0 };
     bool isEmptyArea { false };
