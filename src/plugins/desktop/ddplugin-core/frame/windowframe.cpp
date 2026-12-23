@@ -214,6 +214,18 @@ void WindowFrame::buildBaseWindow()
     auto screens = ddplugin_desktop_util::screenProxyLogicScreens();
     fmInfo() << "Display mode:" << mode << "screen count:" << screens.size();
 
+    // No valid screens — e.g. display disconnected on NVIDIA X11.
+    // Clear windows and notify rebuild to avoid null pointer dereference
+    // in the multi-screen branch where primary->name() would be called.
+    if (screens.isEmpty()) {
+        fmWarning() << "No valid screens available, skipping window build";
+        QWriteLocker lk(&d->locker);
+        d->windows.clear();
+        lk.unlock();
+        emit windowBuilded();
+        return;
+    }
+
     QSet<QString> skippedHide;
     QWriteLocker lk(&d->locker);
     // 实际是单屏
@@ -278,6 +290,13 @@ void WindowFrame::buildBaseWindow()
             }
         }
         auto primary = ddplugin_desktop_util::screenProxyPrimaryScreen();
+        if (primary == nullptr) {
+            fmCritical() << "Failed to get primary screen in multi-screen mode, aborting window build";
+            d->windows.clear();
+            lk.unlock();
+            emit windowBuilded();
+            return;
+        }
         fmInfo() << "primary screen:" << primary->name();
         for (ScreenPointer s : screens) {
             BaseWindowPointer winPtr = d->windows.value(s->name());

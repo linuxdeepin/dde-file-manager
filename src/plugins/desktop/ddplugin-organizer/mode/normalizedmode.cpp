@@ -100,6 +100,14 @@ void NormalizedModePrivate::collectionStyleChanged(const QString &id)
 
 CollectionHolderPointer NormalizedModePrivate::createCollection(const QString &id)
 {
+    // All displays may be unavailable (e.g. NVIDIA X11 leaves no valid screen),
+    // so there is no surface to attach a collection frame to. Skip and let
+    // NormalizedMode::setSurfaces() rebuild once a surface is available again.
+    if (Q_UNLIKELY(q->surfaces.isEmpty())) {
+        fmWarning() << "No surface available, skip creating collection:" << id;
+        return CollectionHolderPointer();
+    }
+
     QString name = classifier->className(id);
     Q_ASSERT(!name.isEmpty());
 
@@ -147,6 +155,8 @@ void NormalizedModePrivate::switchCollection()
                 // create new collection.
                 fmDebug() << "Collection " << base->key << "isn't existed, create it.";
                 CollectionHolderPointer collectionHolder(createCollection(base->key));
+                if (collectionHolder.isNull())
+                    continue;
                 connectCollectionSignals(collectionHolder);
 
                 holders.insert(base->key, collectionHolder);
@@ -552,6 +562,19 @@ void NormalizedMode::reset()
     Q_ASSERT(d->classifier);
 }
 
+void NormalizedMode::setSurfaces(const QList<SurfacePointer> &surfaces)
+{
+    CanvasOrganizer::setSurfaces(surfaces);
+
+    // Collections are skipped while no surface exists. If surfaces come back,
+    // the model has already been loaded and will not emit another reset, so
+    // rebuild here to restore the desktop.
+    if (!surfaces.isEmpty() && d->classifier && d->holders.isEmpty()) {
+        fmInfo() << "surface available again, rebuild collections";
+        rebuild();
+    }
+}
+
 void NormalizedMode::layout()
 {
     // A monitor hotplug clears the surfaces before the new screen becomes available.
@@ -778,6 +801,14 @@ void NormalizedMode::detachLayout()
 
 void NormalizedMode::rebuild(bool reorganize)
 {
+    // No surface means no base window exists yet (e.g. every display was turned
+    // off). Collections cannot be created in this state; setSurfaces() triggers
+    // the rebuild when a surface becomes available again.
+    if (surfaces.isEmpty()) {
+        fmWarning() << "no surface to rebuild collections, skip.";
+        return;
+    }
+
     // 使用分类器对文件进行分类，后续性能问题需考虑异步分类
     const auto profiles = CfgPresenter->normalProfile();
     QElapsedTimer time;
@@ -835,6 +866,8 @@ void NormalizedMode::rebuild(bool reorganize)
             // 创建没有的组
             if (collectionHolder.isNull()) {
                 collectionHolder = d->createCollection(key);
+                if (collectionHolder.isNull())
+                    continue;
                 d->connectCollectionSignals(collectionHolder);
                 d->holders.insert(key, collectionHolder);
 

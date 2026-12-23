@@ -168,13 +168,37 @@ void CustomMode::detachLayout()
     }
 }
 
+void CustomMode::setSurfaces(const QList<SurfacePointer> &surfaces)
+{
+    CanvasOrganizer::setSurfaces(surfaces);
+
+    // Collections are skipped while no surface exists. If surfaces come back,
+    // the model has already been loaded and will not emit another reset, so
+    // rebuild here to restore the desktop.
+    if (!surfaces.isEmpty() && d->dataHandler && d->holders.isEmpty()) {
+        fmInfo() << "surface available again, rebuild collections";
+        rebuild();
+    }
+}
+
 void CustomMode::rebuild()
 {
+    // No surface means no base window exists yet (e.g. every display was turned
+    // off). Collections cannot be created in this state; setSurfaces() triggers
+    // the rebuild when a surface becomes available again.
+    if (surfaces.isEmpty()) {
+        fmWarning() << "no surface to rebuild collections, skip.";
+        return;
+    }
+
     {
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
         auto files = QSet<QUrl>::fromList(model->files());
 #else
-        auto files = QSet<QUrl>(model->files().begin(), model->files().end());
+        // model->files() returns a new list on every call; begin()/end() must
+        // come from the same instance or the iterators dangle.
+        const QList<QUrl> fileList = model->files();
+        auto files = QSet<QUrl>(fileList.begin(), fileList.end());
 #endif
         // remove invaild url
         d->dataHandler->check(files);
