@@ -7,6 +7,6 @@
     "description": "Excel, CSV and other spreadsheets",
     "rootSpec": { "kind": "home" },
     "targets": ["fileName", "content"],
-    "extensions": ["xls", "xlsx", "xlsm", "xlsb", "csv", "ods", "et", "ett"],
+    "fileTypes": ["spreadsheet"],
     "excludePaths": ["$HOME/.cache", "$HOME/.local/share/Trash"]
 }

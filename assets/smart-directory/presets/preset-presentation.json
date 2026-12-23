@@ -7,6 +7,6 @@
     "description": "PowerPoint, ODP and other presentations",
     "rootSpec": { "kind": "home" },
     "targets": ["fileName", "content"],
-    "extensions": ["ppt", "pptx", "pptm", "odp", "dps", "dpt"],
+    "fileTypes": ["presentation"],
     "excludePaths": ["$HOME/.cache", "$HOME/.local/share/Trash"]
 }
