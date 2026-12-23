@@ -5,6 +5,7 @@
 #include "test_utils.h"
 
 #include "preset/smartdirpresetprovider.h"
+#include "query/smartdirtypeextensions.h"
 
 #include <QTemporaryDir>
 
@@ -58,5 +59,40 @@ TEST(SmartDirPresetProviderDefaultsTest, LoadsSixBundledPresetsWithoutInstallati
     // Presets must be ordered by their order field, not by file name.
     for (int index = 1; index < loaded.size(); ++index)
         EXPECT_LE(loaded.at(index - 1).order, loaded.at(index).order);
+#endif
+}
+
+TEST(SmartDirPresetProviderDefaultsTest, BundledTypePresetsUseCompleteFileTypes)
+{
+#ifdef SMARTDIR_SOURCE_ASSET_DIR
+    SmartDirPresetProvider provider(SmartDirPresetProvider::defaultOverrideDirs(),
+                                    SmartDirPresetProvider::defaultDataDirs(),
+                                    QDir::homePath());
+    const QList<SmartDirDefinition> loaded = provider.load();
+
+    const QHash<QString, QString> expectedTypes {
+        { QStringLiteral("preset-document"), QStringLiteral("document") },
+        { QStringLiteral("preset-spreadsheet"), QStringLiteral("spreadsheet") },
+        { QStringLiteral("preset-presentation"), QStringLiteral("presentation") },
+        { QStringLiteral("preset-image"), QStringLiteral("image") },
+        { QStringLiteral("preset-pdf"), QStringLiteral("pdf") }
+    };
+    for (const SmartDirDefinition &definition : loaded) {
+        const auto expected = expectedTypes.constFind(definition.id);
+        if (expected == expectedTypes.cend())
+            continue;
+
+        EXPECT_EQ(definition.fileTypes, QStringList { expected.value() })
+                << definition.id.toStdString();
+        EXPECT_TRUE(definition.extensions.isEmpty()) << definition.id.toStdString();
+
+        QStringList extensions;
+        ASSERT_TRUE(SmartDirTypeExtensions::resolve(definition.fileTypes,
+                                                    definition.extensions,
+                                                    &extensions, nullptr))
+                << definition.id.toStdString();
+        EXPECT_EQ(extensions, SmartDirTypeExtensions::extensionsFor(expected.value()))
+                << definition.id.toStdString();
+    }
 #endif
 }

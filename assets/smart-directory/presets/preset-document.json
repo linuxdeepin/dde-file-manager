@@ -7,6 +7,6 @@
     "description": "Word, text and other documents",
     "rootSpec": { "kind": "home" },
     "targets": ["fileName", "content"],
-    "extensions": ["doc", "docx", "docm", "odt", "rtf", "txt", "md", "wps"],
+    "fileTypes": ["document"],
     "excludePaths": ["$HOME/.cache", "$HOME/.local/share/Trash"]
 }
