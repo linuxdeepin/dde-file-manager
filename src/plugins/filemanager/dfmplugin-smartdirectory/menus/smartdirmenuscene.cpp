@@ -11,17 +11,21 @@
 #include "plugins/common/dfmplugin-menu/menu_eventinterface_helper.h"
 #include "plugins/common/dfmplugin-menu/menuscene/action_defines.h"
 
+#include <DDesktopServices>
 #include <dfm-base/dfm_menu_defines.h>
 #include <dfm-base/utils/dialogmanager.h>
+#include <dfm-base/utils/sysinfoutils.h>
 #include <dfm-framework/dpf.h>
 
 #include <QAction>
 #include <QDir>
 #include <QFileInfo>
 #include <QMenu>
+#include <QProcess>
 #include <QStringList>
 
 DFMBASE_USE_NAMESPACE
+DGUI_USE_NAMESPACE
 DPSMARTDIR_USE_NAMESPACE
 
 namespace {
@@ -29,6 +33,7 @@ namespace {
 constexpr char kWorkspaceMenuSceneName[] = "WorkspaceMenu";
 constexpr char kDConfigMenuFilterSceneName[] = "DConfigMenuFilter";
 constexpr char kRemoveFromSmartDirActionId[] = "smartdir-remove-from-here";
+constexpr char kOpenFileLocationActionId[] = "open-file-location";
 constexpr char kWorkspaceEventSpace[] = "dfmplugin_workspace";
 constexpr char kRefreshDirSlot[] = "slot_RefreshDir";
 constexpr char kShowViewHintSlot[] = "slot_ShowViewHint";
@@ -44,6 +49,19 @@ QString actionSceneName(const AbstractMenuScene *scene, QAction *action)
     if (auto *owner = scene->scene(action))
         return owner->name();
     return QString();
+}
+
+bool openFileLocation(const QString &path)
+{
+    // why? because 'DDesktopServices::showFileItem(realUrl(event->url()))' will call session bus 'org.freedesktop.FileManager1'
+    // but cannot find session bus when user is root!
+    if (SysInfoUtils::isRootUser()) {
+        const QStringList urls { path };
+        return QProcess::startDetached("dde-file-manager",
+                                       QStringList() << "--show-item" << urls << "--raw");
+    }
+
+    return DDesktopServices::showFileItem(path);
 }
 
 // Scenes whose actions may appear on a smart directory page. Every other
@@ -150,8 +168,10 @@ bool SmartDirMenuScene::initialize(const QVariantHash &params)
     isEmptyArea = params.value(MenuParamKey::kIsEmptyArea).toBool();
     selectFiles = params.value(MenuParamKey::kSelectFiles).value<QList<QUrl>>();
     removeAction = nullptr;
+    openFileLocationAction = nullptr;
     removeFileUrls.clear();
     removeFilePaths.clear();
+    openLocationPaths.clear();
     ruleId.clear();
     previewMode = false;
     canRemove = false;
@@ -163,6 +183,16 @@ bool SmartDirMenuScene::initialize(const QVariantHash &params)
     previewMode = SmartDirHelper::isPreviewUrl(currentDir);
     ruleId = SmartDirHelper::ruleId(currentDir);
     canRemove = collectRemovableFiles();
+
+    if (!isEmptyArea) {
+        for (const QUrl &selected : selectFiles) {
+            if (!selected.isLocalFile())
+                continue;
+            const QString path = selected.toLocalFile();
+            if (!path.isEmpty() && QDir::isAbsolutePath(path))
+                openLocationPaths.append(path);
+        }
+    }
 
     QList<AbstractMenuScene *> currentScene;
     if (auto workspaceScene = dfmplugin_menu_util::menuSceneCreateScene(kWorkspaceMenuSceneName))
@@ -204,6 +234,13 @@ bool SmartDirMenuScene::collectRemovableFiles()
 bool SmartDirMenuScene::create(QMenu *parent)
 {
     const bool created = AbstractMenuScene::create(parent);
+    if (parent && !isEmptyArea && !openFileLocationAction) {
+        openFileLocationAction = parent->addAction(tr("Open file location"));
+        openFileLocationAction->setObjectName(QStringLiteral("smartDirOpenFileLocationAction"));
+        openFileLocationAction->setProperty(
+                ActionPropertyKey::kActionID,
+                QString::fromLatin1(kOpenFileLocationActionId));
+    }
     if (parent && canRemove && !removeAction) {
         removeAction = parent->addAction(tr("Remove from this smart directory"));
         removeAction->setObjectName(QStringLiteral("smartDirRemoveAction"));
@@ -215,7 +252,7 @@ bool SmartDirMenuScene::create(QMenu *parent)
 
 AbstractMenuScene *SmartDirMenuScene::scene(QAction *action) const
 {
-    if (action && action == removeAction)
+    if (action && (action == removeAction || action == openFileLocationAction))
         return const_cast<SmartDirMenuScene *>(this);
     return AbstractMenuScene::scene(action);
 }
@@ -243,6 +280,11 @@ void SmartDirMenuScene::updateState(QMenu *parent)
             continue;
         }
 
+        if (action == openFileLocationAction) {
+            action->setVisible(!isEmptyArea && !openLocationPaths.isEmpty());
+            continue;
+        }
+
         const QString sceneName = actionSceneName(this, action);
         if (!scenes.contains(sceneName)) {
             action->setVisible(false);
@@ -255,6 +297,14 @@ void SmartDirMenuScene::updateState(QMenu *parent)
         if (refreshHidden || !allowed.contains(id))
             action->setVisible(false);
     }
+
+    if (openFileLocationAction && openFileLocationAction->isVisible()) {
+        QList<QAction *> actions = parent->actions();
+        if (actions.removeOne(openFileLocationAction)) {
+            actions.insert(qMin(1, actions.size()), openFileLocationAction);
+            parent->addActions(actions);
+        }
+    }
 }
 
 bool SmartDirMenuScene::triggered(QAction *action)
@@ -262,6 +312,11 @@ bool SmartDirMenuScene::triggered(QAction *action)
     if (action) {
         if (action == removeAction) {
             handleRemoveSelectedFiles();
+            return true;
+        }
+
+        if (action == openFileLocationAction) {
+            handleOpenFileLocation();
             return true;
         }
 
@@ -310,6 +365,12 @@ void SmartDirMenuScene::handleRemoveSelectedFiles()
         const QList<QUrl> urls { currentDir };
         dpfSlotChannel->push(kWorkspaceEventSpace, kRefreshDirSlot, urls);
     }
+}
+
+void SmartDirMenuScene::handleOpenFileLocation()
+{
+    for (const QString &path : openLocationPaths)
+        openFileLocation(path);
 }
 
 void SmartDirMenuScene::notifyExclusionLimit()
