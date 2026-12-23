@@ -15,8 +15,11 @@
 #include <DTipLabel>
 #include <QAbstractButton>
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QKeyEvent>
+#include <QMenu>
 #include <QMouseEvent>
+#include <QTimer>
 
 #include <gtest/gtest.h>
 
@@ -170,6 +173,48 @@ TEST(SmartDirHomeViewTest, FilterTabsUseDesignOrderAndNewButtonIsSelfDrawn)
     EXPECT_EQ(newButton->text(), QStringLiteral("New smart directory"));
     EXPECT_EQ(newButton->height(), 30);
     EXPECT_GE(newButton->sizeHint().width(), 100);
+}
+
+TEST(SmartDirHomeViewTest, CardMenuReplacesOpenWithNewWindowAndTab)
+{
+    SmartDirHomeView view(SmartDirHelper::homeRootUrl());
+
+    SmartDirCard *card = nullptr;
+    for (SmartDirCard *candidate : view.findChildren<SmartDirCard *>()) {
+        const SmartDirCardData &data = candidate->cardData();
+        if (data.kind != SmartDirCardKind::Invalid && data.resultUrl.isValid()) {
+            card = candidate;
+            break;
+        }
+    }
+    ASSERT_NE(card, nullptr);
+
+    QStringList entries;
+    bool menuSeen = false;
+    QTimer::singleShot(0, [&]() {
+        QMenu *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+        if (!menu)
+            return;
+        menuSeen = true;
+        for (QAction *action : menu->actions()) {
+            entries << (action->isSeparator() ? QStringLiteral("---") : action->text());
+        }
+        menu->close();
+    });
+
+    const QPoint cardCenter = card->rect().center();
+    QContextMenuEvent event(QContextMenuEvent::Keyboard, cardCenter,
+                            card->mapToGlobal(cardCenter));
+    QApplication::sendEvent(card, &event);
+
+    EXPECT_TRUE(menuSeen);
+    EXPECT_FALSE(entries.contains(QStringLiteral("Open")));
+    const int newWindowIndex = entries.indexOf(QStringLiteral("Open in new window"));
+    const int newTabIndex = entries.indexOf(QStringLiteral("Open in new tab"));
+    EXPECT_GE(newWindowIndex, 0);
+    EXPECT_GT(newTabIndex, newWindowIndex);
+    ASSERT_GT(entries.size(), newTabIndex + 1);
+    EXPECT_EQ(entries.at(newTabIndex + 1), QStringLiteral("---"));
 }
 
 TEST(SmartDirRuleBarTest, BuildsForMissingRuleWithoutCrash)
