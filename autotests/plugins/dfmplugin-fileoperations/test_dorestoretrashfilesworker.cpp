@@ -20,6 +20,7 @@
 #include <dfm-base/file/local/localfilewatcher.h>
 #include <dfm-base/interfaces/fileinfo.h>
 #include <dfm-io/dfmio_utils.h>
+#include <dfm-io/trashhelper.h>
 
 DFMBASE_USE_NAMESPACE
 DPFILEOPERATIONS_USE_NAMESPACE
@@ -227,6 +228,19 @@ TEST_F(TestDoRestoreTrashFilesWorker, TranslateUrls_Success)
                    [](const QUrl &url, const bool) -> QString {
                        __DBG_STUB_INVOKE__
                        return {};
+                   });
+
+    // translateUrls 末尾调用 TrashHelper::getTrashUrls 解析回收站目标；该调用
+    // 依赖真实 trash/trash-iterator（gio），无 gvfs 的容器里报 "Operation not
+    // supported" 并返回 false（#1175 实测假失败）。桩死返回成功，与
+    // test_domovetotrashfilesworker.cpp 同款桩法，使本用例只验证 translateUrls
+    // 自身的 URL 解析与转发流程。
+    stub.set_lamda(&DFMIO::TrashHelper::getTrashUrls,
+                   [](DFMIO::TrashHelper *, QList<QUrl> *trashUrls, QString *) -> bool {
+                       __DBG_STUB_INVOKE__
+                       if (trashUrls)
+                           trashUrls->append(QUrl::fromLocalFile("/tmp/test.txt"));
+                       return true;
                    });
 
     bool result = worker->translateUrls();

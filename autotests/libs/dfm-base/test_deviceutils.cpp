@@ -490,6 +490,15 @@ TEST(DeviceUtilsTest, IsUnmountSambaInvalidUrl)
 
 TEST(DeviceUtilsTest, IsBuiltInDiskHashRemovable)
 {
+    // isRemovableDevice 的 kCanPowerOff 分支最终落到 isSiblingOfRoot：它经
+    // getMountInfo("/") + DevProxyMng->queryBlockInfo 查真实根设备（静态缓存一次）。
+    // 容器内无块设备信息 → rootDrive 为空、与 info 缺省的 kDrive 相等 → 误判
+    // 为 root 兄弟盘 → isBuiltInDisk 返回 true（#1175 实测假失败）。桩死
+    // isSiblingOfRoot=false，使"可移动盘"判定只依赖入参，与环境无关。
+    stub_ext::StubExt stub;
+    stub.set_lamda(static_cast<bool (*)(const QVariantHash &)>(&DeviceUtils::isSiblingOfRoot),
+                   [](const QVariantHash &) { return false; });
+
     QVariantHash info;
     info[kCanPowerOff] = true;
     info[kHintSystem] = false;

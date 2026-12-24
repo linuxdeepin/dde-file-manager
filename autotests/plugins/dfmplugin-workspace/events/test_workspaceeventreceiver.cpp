@@ -641,14 +641,16 @@ TEST_F(WorkspaceEventReceiverTest, BUG354309_RenameResult_OverLimit_SkipsSelecti
         static WorkspaceHelper helper;
         return &helper;
     });
-    stub.set_lamda(&WorkspaceHelper::requestSelectFilesDelayMs, [](WorkspaceHelper *, int) {
-        return 1;
-    });
 
-    int emitCount = 0;
-    QObject::connect(WorkspaceHelper::instance(), &WorkspaceHelper::requestSelectFiles,
-                     WorkspaceEventReceiver::instance(),
-                     [&emitCount](const QList<QUrl> &) { ++emitCount; });
+    // 验证的是"超限时根本不进入恢复选区调度"：计数 requestSelectFilesDelayMs
+    // 是否被调用（==0）。原先靠"qWait 期间无 requestSelectFiles 发射"判定，
+    // 而本进程此前用例遗留的延迟单发定时器会在任意 qWait 里到点发射
+    // （#1175 实测此处 emitCount==1，来自前置用例调度，与本用例行为无关）。
+    int delayQueried = 0;
+    stub.set_lamda(&WorkspaceHelper::requestSelectFilesDelayMs, [&delayQueried](WorkspaceHelper *, int count) {
+        ++delayQueried;
+        return count;   // 大延迟：即便本用例误入调度也不会在 qWait 内触发
+    });
 
     QMap<QUrl, QUrl> renamedUrls;
     for (int i = 0; i < 20000; ++i) {
@@ -658,5 +660,5 @@ TEST_F(WorkspaceEventReceiverTest, BUG354309_RenameResult_OverLimit_SkipsSelecti
     WorkspaceEventReceiver::instance()->handleRenameFileResult(12345, renamedUrls, true, QString());
     QTest::qWait(100);
 
-    EXPECT_EQ(emitCount, 0);
+    EXPECT_EQ(delayQueried, 0) << "over-limit rename must skip the defer-selection scheduling entirely";
 }

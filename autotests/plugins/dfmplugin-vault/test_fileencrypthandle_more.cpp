@@ -103,13 +103,24 @@ TEST_F(FileEncryptHandleTest, State_EmptyBaseDir_ReturnsUnknown)
 
 TEST_F(FileEncryptHandleTest, State_NoCryfsConfig_ReturnsNotExisted)
 {
+    // state() 先探测 cryfs 可执行文件，缺失即短接为 kNotAvailable（#1175 实测
+    // 容器未装 cryfs，返回 6=NotAvailable 而不是期望的 kNotExisted）。桩死探测，
+    // 与同文件 State_CryfsMissing_ReturnsNotAvailable 同款桩法，使本用例只
+    // 验证「目录下无 cryfs.config → kNotExisted」这一分支。
+    stub.set_lamda(&QStandardPaths::findExecutable,
+                   [](const QString &, const QStringList &) -> QString { return QString("/usr/bin/cryfs"); });
+
     QTemporaryDir tmp;
     ASSERT_TRUE(tmp.isValid());
     EXPECT_EQ(handle->state(tmp.path()), VaultState::kNotExisted);
+    handle->updateState(VaultState::kUnknow);
 }
 
 TEST_F(FileEncryptHandleTest, State_ConfigExistsNotMounted_ReturnsEncrypted)
 {
+    stub.set_lamda(&QStandardPaths::findExecutable,
+                   [](const QString &, const QStringList &) -> QString { return QString("/usr/bin/cryfs"); });
+
     QTemporaryDir tmp;
     ASSERT_TRUE(tmp.isValid());
     QFile cfg(tmp.path() + "/cryfs.config");
@@ -121,6 +132,7 @@ TEST_F(FileEncryptHandleTest, State_ConfigExistsNotMounted_ReturnsEncrypted)
                    []() -> QString { return "/no/such/vault_unlocked_ut"; });
 
     EXPECT_EQ(handle->state(tmp.path()), VaultState::kEncrypted);
+    handle->updateState(VaultState::kUnknow);
 }
 
 TEST_F(FileEncryptHandleTest, State_UseCacheWithUnlockedState_ReturnsCached)

@@ -396,6 +396,13 @@ TEST_F(AccessControlServiceTest, AccessMode_ReadOnlyFile_Ronly)
     const int mode = AccUtils::accessMode(f.fileName());
 
     // Assert
+    // accessMode 用 POSIX access(W_OK) 判定；root 绕过权限位，任何文件都 W_OK
+    // 通过（#1175 实测容器以 root 跑返回 2=kPolicyRw）。root 下改为断言这一
+    // 既定语义，非 root 才断言权限位派生的 kPolicyRonly。
+    if (::geteuid() == 0) {
+        EXPECT_EQ(mode, kPolicyRw);
+        return;
+    }
     EXPECT_EQ(mode, kPolicyRonly);
 }
 
@@ -412,6 +419,10 @@ TEST_F(AccessControlServiceTest, AccessMode_InaccessibleFile_Disable)
     const int mode = AccUtils::accessMode(f.fileName());
 
     // Assert
+    if (::geteuid() == 0) {
+        EXPECT_EQ(mode, kPolicyRw);
+        return;
+    }
     EXPECT_EQ(mode, kPolicyDisable);
 }
 

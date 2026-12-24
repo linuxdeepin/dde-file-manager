@@ -37,6 +37,15 @@ bool systemIsZhCn()
     const QLocale loc = QLocale::system();
     return loc.language() == QLocale::Chinese && loc.country() == QLocale::China;
 }
+
+/// 当前系统 locale 是否为 C/POSIX：此时 IcuCollationStrategy 按设计退化为字节序
+/// （构造函数 "C locale：QCollator 退化为字节序，此处同步回退"），ICU 数值排序
+/// 不可观测。CI 容器默认 LANG=C/POSIX（#1175 实测 NumericCollationOrdering 假失败），
+/// 集群为 zh_CN。
+bool systemIsC()
+{
+    return QLocale::system().language() == QLocale::C;
+}
 }   // namespace
 
 class IcuCollationStrategyTest : public testing::Test
@@ -111,6 +120,21 @@ TEST_F(IcuCollationStrategyTest, CompareAgreesWithSortKey)
 // 数值排序：UCOL_NUMERIC_COLLATION=ON 使 file2 < file10
 TEST_F(IcuCollationStrategyTest, NumericCollationOrdering)
 {
+    if (systemIsC()) {
+        // C locale 下不打开 ICU 句柄，走排序回退：此处验证回退是一致的全序
+        // （字典序 file1 < file10 < file2 < file20），数值排序本身不适用。
+        EXPECT_GT(defaultStrategy.compare("file2", "file10"), 0);
+        EXPECT_LT(defaultStrategy.compare("file10", "file2"), 0);
+
+        QStringList names = { "file10", "file2", "file1", "file20" };
+        std::sort(names.begin(), names.end(),
+                  [this](const QString &l, const QString &r) {
+                      return defaultStrategy.sortKey(l) < defaultStrategy.sortKey(r);
+                  });
+        EXPECT_EQ(names, QStringList({ "file1", "file10", "file2", "file20" }));
+        return;
+    }
+
     EXPECT_LT(defaultStrategy.compare("file2", "file10"), 0);
     EXPECT_TRUE(defaultStrategy.sortKey("file2") < defaultStrategy.sortKey("file10"));
 

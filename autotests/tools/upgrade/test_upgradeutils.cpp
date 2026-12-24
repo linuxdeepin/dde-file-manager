@@ -149,7 +149,12 @@ TEST_F(UpgradeUtilsTest, BackupFile_NonExistentBackupDir_ReturnsFalse)
         f.write("content");
         f.close();
     }
-    bool result = UpgradeUtils::backupFile(srcPath, "/nonexistent/backup/dir/path");
+    // 备份目录以普通文件为父目录：无论 root 还是普通用户都必然 mkpath 失败。
+    // 原先写死 "/nonexistent/backup/dir/path" 依赖"无权在 / 下建目录"，CI 容器
+    // 以 root 运行时目录被真实创建、backupFile 返回 true（#1175 实测假失败，
+    // 且在执行节点根目录残留垃圾目录）。
+    QString backupDir = srcPath + "/backup";
+    bool result = UpgradeUtils::backupFile(srcPath, backupDir);
     EXPECT_FALSE(result);
 }
 
