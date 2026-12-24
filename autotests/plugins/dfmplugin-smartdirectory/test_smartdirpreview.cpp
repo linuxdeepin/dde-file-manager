@@ -425,11 +425,13 @@ TEST(SmartDirPreviewTest, RuleBarPlacesEditLeftOfRefresh)
     EXPECT_FALSE(alert->icon().isNull());
     EXPECT_FALSE(edit->icon().isNull());
     EXPECT_FALSE(refresh->icon().isNull());
-    EXPECT_EQ(refresh->width(), 30);
-    EXPECT_EQ(edit->width(), 30);
+    EXPECT_EQ(refresh->width(), 24);
+    EXPECT_EQ(edit->width(), 24);
+    EXPECT_EQ(refresh->iconSize(), QSize(16, 16));
+    EXPECT_EQ(edit->iconSize(), QSize(16, 16));
     EXPECT_LT(edit->x(), refresh->x());
     EXPECT_LE(refresh->geometry().right(), bar.width() - 12);
-    EXPECT_GE(refresh->x() - edit->geometry().right() - 1, 20);
+    EXPECT_GE(refresh->x() - edit->geometry().right() - 1, 12);
 }
 
 TEST(SmartDirPreviewTest, MenuSceneHidesPreviewWriteActions)
