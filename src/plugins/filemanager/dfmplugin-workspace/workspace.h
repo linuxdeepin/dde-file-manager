@@ -42,6 +42,7 @@ class Workspace : public dpf::Plugin
     DPF_EVENT_REG_SLOT(slot_GetCustomTopWidgetVisible)
     DPF_EVENT_REG_SLOT(slot_CheckSchemeViewIsFileView)
     DPF_EVENT_REG_SLOT(slot_RefreshDir)
+    DPF_EVENT_REG_SLOT(slot_View_RefreshEmptyTip)
 
     DPF_EVENT_REG_SLOT(slot_View_SetCustomViewProperty)
     DPF_EVENT_REG_SLOT(slot_View_GetVisualGeometry)

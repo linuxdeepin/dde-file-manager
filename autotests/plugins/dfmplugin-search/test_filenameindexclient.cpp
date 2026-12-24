@@ -20,12 +20,12 @@
 #include <QString>
 #include <QStringList>
 
-#include "utils/filenameindexclient.h"
-#include "utils/abstractindexclient.h"
+#include <dfm-base/utils/indexclients/filenameindexclient.h>
+#include <dfm-base/utils/indexclients/abstractindexclient.h>
 
 #include "stubext.h"
 
-DPSEARCH_USE_NAMESPACE
+DFMBASE_USE_NAMESPACE
 
 class TestFileNameIndexClient : public testing::Test
 {

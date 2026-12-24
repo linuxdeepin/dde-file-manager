@@ -360,6 +360,86 @@ QStringList SmartDirEditorModel::defaultTargets()
     return { QStringLiteral("fileName"), QStringLiteral("content"), QStringLiteral("ocr") };
 }
 
+QStringList SmartDirEditorModel::deriveImplicitTargets(const QList<SmartDirEditorCondition> &conditions,
+                                                       bool hiddenOnly,
+                                                       SmartDirEntryKind entryKind)
+{
+    const QStringList fileNameOnly { QStringLiteral("fileName") };
+    if (hiddenOnly || entryKind == SmartDirEntryKind::DirectoriesOnly)
+        return fileNameOnly;
+
+    bool hasKeyword = false;
+    QStringList fileTypes;
+    QStringList rawExtensions;
+    for (const SmartDirEditorCondition &condition : conditions) {
+        if (condition.dimension == SmartDirEditorDimension::Keyword) {
+            for (const QString &keyword : condition.keywords) {
+                if (!keyword.trimmed().isEmpty())
+                    hasKeyword = true;
+            }
+        } else if (condition.dimension == SmartDirEditorDimension::FileType) {
+            for (const QString &type : condition.fileTypes) {
+                if (!fileTypes.contains(type))
+                    fileTypes.append(type);
+            }
+            rawExtensions.append(condition.extensions);
+            for (auto it = condition.typeExtensionSelections.cbegin();
+                 it != condition.typeExtensionSelections.cend(); ++it) {
+                if (!condition.fileTypes.contains(it.key()))
+                    rawExtensions.append(it.value());
+            }
+        }
+    }
+    if (!hasKeyword)
+        return fileNameOnly;
+
+    const QStringList extensions = SmartDirTypeExtensions::normalizeExtensions(rawExtensions);
+    const QStringList imageTypes { QStringLiteral("image") };
+    const QStringList documentTypes { QStringLiteral("word"), QStringLiteral("pdf"),
+                                      QStringLiteral("excel"), QStringLiteral("ppt"),
+                                      QStringLiteral("document"), QStringLiteral("spreadsheet"),
+                                      QStringLiteral("presentation") };
+
+    const auto extensionSetFor = [](const QStringList &types) {
+        QStringList values;
+        for (const QString &type : types)
+            values.append(SmartDirTypeExtensions::extensionsFor(type));
+        return SmartDirTypeExtensions::normalizeExtensions(values);
+    };
+    const auto extensionsWithin = [&extensions](const QStringList &allowed) {
+        for (const QString &extension : extensions) {
+            if (!allowed.contains(extension))
+                return false;
+        }
+        return true;
+    };
+
+    if (!fileTypes.isEmpty()) {
+        const bool allImage = std::all_of(fileTypes.cbegin(), fileTypes.cend(),
+                                          [&imageTypes](const QString &type) {
+                                              return imageTypes.contains(type);
+                                          });
+        if (allImage && extensionsWithin(extensionSetFor(imageTypes)))
+            return { QStringLiteral("fileName"), QStringLiteral("ocr") };
+
+        const bool allDocument = std::all_of(fileTypes.cbegin(), fileTypes.cend(),
+                                             [&documentTypes](const QString &type) {
+                                                 return documentTypes.contains(type);
+                                             });
+        if (allDocument && extensionsWithin(extensionSetFor(documentTypes)))
+            return { QStringLiteral("fileName"), QStringLiteral("content") };
+        return defaultTargets();
+    }
+
+    if (!extensions.isEmpty()) {
+        if (extensionsWithin(extensionSetFor(imageTypes)))
+            return { QStringLiteral("fileName"), QStringLiteral("ocr") };
+        if (extensionsWithin(extensionSetFor(documentTypes)))
+            return { QStringLiteral("fileName"), QStringLiteral("content") };
+    }
+    return defaultTargets();
+}
+
 QString SmartDirEditorModel::generateRuleId()
 {
     return QStringLiteral("sd-")
@@ -841,6 +921,11 @@ SmartDirMappedIntent SmartDirEditorModel::mapDescription(const QString &descript
     if (result.conditions.isEmpty())
         result.conditions.append(SmartDirEditorCondition::makeKeyword({ input }));
 
+    if (result.targets == defaultTargets()) {
+        result.targets = deriveImplicitTargets(result.conditions, result.hiddenOnly,
+                                               result.entryKind);
+    }
+
     return result;
 }
 
@@ -995,6 +1080,10 @@ SmartDirDefinition SmartDirEditorModel::buildDefinition(
     definition.hiddenOnly = state.hiddenOnly;
     definition.includeHidden = state.includeHidden;
     definition.excludeNamePatterns = state.excludeNamePatterns;
+    if (definition.targets == defaultTargets()) {
+        definition.targets = deriveImplicitTargets(conditions, state.hiddenOnly,
+                                                   state.entryKind);
+    }
 
     if (definition.targets.isEmpty())
         return definition;

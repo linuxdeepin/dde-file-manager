@@ -5,9 +5,11 @@
 #include "smartdirquerycontroller.h"
 
 #include "preset/smartdirpresetprovider.h"
+#include "query/smartdirindexmonitor.h"
 #include "query/smartdiroptionsbuilder.h"
 #include "query/smartdirtimeevaluator.h"
 #include "query/smartdirtypeextensions.h"
+#include "query/smartdirqueryplanner.h"
 
 #include <dfm-base/utils/protocolutils.h>
 #include <dfm-search/dsearch_global.h>
@@ -38,17 +40,6 @@ QString targetName(SmartDirTarget target)
         return QStringLiteral("ocr");
     }
     return QString();
-}
-
-std::optional<SmartDirTarget> targetFromString(const QString &value)
-{
-    if (value == QLatin1String("fileName"))
-        return SmartDirTarget::FileName;
-    if (value == QLatin1String("content"))
-        return SmartDirTarget::Content;
-    if (value == QLatin1String("ocr"))
-        return SmartDirTarget::Ocr;
-    return std::nullopt;
 }
 
 void appendUnique(QStringList *list, const QString &value)
@@ -107,6 +98,7 @@ SmartDirQueryContext SmartDirQueryContext::current()
     SmartDirQueryContext context;
     context.config = SmartDirConfig::instance()->values();
     context.index = SmartDirIndexSnapshot::current();
+    context.runtime = SmartDirIndexMonitor::instance()->snapshot();
     context.homePath = QDir::homePath();
     context.useDefaultBlacklist = true;
     return context;
@@ -170,23 +162,32 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     };
 
     // 1. Validate roots one by one. The engine only validates the first path.
-    QStringList validRoots;
-    QStringList invalidRoots;
-    QHash<QString, bool> rootRecursive;
-    for (const SmartDirRoot &root : definition.roots) {
-        const QString path = cleanRootPath(root.url.toLocalFile());
-        const QFileInfo info(path);
-        if (!path.isEmpty() && info.exists() && info.isDir() && info.isReadable()
-            && !DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(QUrl::fromLocalFile(path))) {
-            if (!validRoots.contains(path))
-                validRoots.append(path);
-            rootRecursive[path] = rootRecursive.value(path, false) || root.recursive;
-        } else {
-            invalidRoots.append(path);
-        }
-    }
+    const SmartDirValidRoots roots = SmartDirQueryPlanner::resolveValidRoots(definition);
+    const QStringList &validRoots = roots.validRoots;
+    const QStringList &invalidRoots = roots.invalidRoots;
+    const QHash<QString, bool> &rootRecursive = roots.recursive;
 
     QStringList degradedRoots = invalidRoots;
+    const SmartDirTargetPlan plan = SmartDirQueryPlanner::planTargets(
+            definition, roots, context.index);
+
+    // P0/P2 (file index off / failed) hard-stop the query: smart directories
+    // rely on the file index and must not fall back to a realtime scan.
+    const bool fileIndexDisabled = !context.index.fileIndexSearchEnabled
+            || !context.runtime.fileName.enabled;
+    const bool fileIndexFailed = context.runtime.fileName.enabled
+            && (context.runtime.fileName.serviceUnavailable
+                || context.runtime.fileName.state == QLatin1String("Failed"));
+    if (fileIndexDisabled || fileIndexFailed) {
+        for (SmartDirTarget target : plan.effectiveTargets)
+            appendUnique(&state.degradedTargets, targetName(target));
+        if (state.degradedTargets.isEmpty())
+            state.degradedTargets.append(targetName(SmartDirTarget::FileName));
+        state.degradedRoots = degradedRoots;
+        return fail(fileIndexDisabled ? QStringLiteral("file-index-disabled")
+                                      : QStringLiteral("file-index-failed"));
+    }
+
     if (validRoots.isEmpty()) {
         state.degradedRoots = degradedRoots;
         return fail(QStringLiteral("no-valid-roots"));
@@ -202,24 +203,11 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
         }
     }
 
-    // 3. Effective targets. Without keywords, content/OCR have no criterion;
-    // file name search enumerates the filter-only rule. Hidden-only and
-    // directory-only intents force fileName in SemanticQueryBuilder.
+    if (!plan.unknownTargets.isEmpty())
+        return fail(QStringLiteral("unknown-target"));
+
+    const QList<SmartDirTarget> &targets = plan.effectiveTargets;
     const SmartDirEntryKind entryKind = definition.effectiveEntryKind();
-    QList<SmartDirTarget> targets;
-    if (definition.keywords.isEmpty()) {
-        targets.append(SmartDirTarget::FileName);
-    } else {
-        for (const QString &targetText : definition.targets) {
-            const auto target = targetFromString(targetText);
-            if (!target.has_value())
-                return fail(QStringLiteral("unknown-target"));
-            if (!targets.contains(target.value()))
-                targets.append(target.value());
-        }
-        if (definition.hiddenOnly || entryKind == SmartDirEntryKind::DirectoriesOnly)
-            targets = { SmartDirTarget::FileName };
-    }
 
     QStringList pushdownExclusions;
     if (context.useDefaultBlacklist)
@@ -236,22 +224,17 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     QHash<int, SmartDirTargetRoots> rootsByTarget;
     QList<SmartDirTarget> availableTargets;
     QStringList degradedTargets;
-    bool skippedContentForKeywords = false;
-    const bool hasValidContentKeyword = std::any_of(
-            definition.keywords.cbegin(), definition.keywords.cend(),
-            [](const QString &keyword) {
-                return keyword.trimmed().length()
-                        >= DFMSEARCH::Global::kMinContentSearchKeywordLength;
-            });
+    const bool skippedContentForKeywords = plan.contentSkippedForShortKeywords;
 
     for (SmartDirTarget target : targets) {
-        // SemanticQueryBuilder disables content search when every keyword is
-        // shorter than kMinContentSearchKeywordLength.
-        if (target == SmartDirTarget::Content && !hasValidContentKeyword) {
-            skippedContentForKeywords = true;
+        if (target == SmartDirTarget::Content && !context.runtime.content.enabled) {
+            appendUnique(&degradedTargets, targetName(target));
             continue;
         }
-
+        if (target == SmartDirTarget::Ocr && !context.runtime.ocr.enabled) {
+            appendUnique(&degradedTargets, targetName(target));
+            continue;
+        }
         const SmartDirTargetRoots targetRoots = SmartDirIndexStatus::resolve(
                 target, validRoots, context.index);
         if (!targetRoots.available) {
@@ -271,6 +254,19 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
 
     if (availableTargets.isEmpty()) {
         if (skippedContentForKeywords) {
+            state.degradedTargets = degradedTargets;
+            state.degradedRoots = degradedRoots;
+            state.status = SmartDirQueryStatus::Empty;
+            outcome.state = state;
+            emitState(state);
+            return outcome;
+        }
+        // The only way the file-name target is unavailable is that there is
+        // no searchable index data (first build / rebuild without an old
+        // index). Realtime scanning is deliberately not used in that case, so
+        // this is "temporarily no data", not a failure. The P3/P6
+        // notification explains the state.
+        if (plan.effectiveTargets.contains(SmartDirTarget::FileName)) {
             state.degradedTargets = degradedTargets;
             state.degradedRoots = degradedRoots;
             state.status = SmartDirQueryStatus::Empty;

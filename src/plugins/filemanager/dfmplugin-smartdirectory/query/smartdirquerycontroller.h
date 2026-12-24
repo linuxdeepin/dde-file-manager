@@ -24,6 +24,7 @@ struct SmartDirQueryContext
 {
     SmartDirConfigValues config;
     SmartDirIndexSnapshot index;
+    SmartDirIndexRuntimeSnapshot runtime;
     QString homePath;
     bool useDefaultBlacklist { true };
 

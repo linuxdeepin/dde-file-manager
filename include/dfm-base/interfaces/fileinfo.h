@@ -130,6 +130,7 @@ public:
     enum class ViewType : uint8_t {
         kEmptyDir = 0,   // 空目录view的提示信息
         kLoading = 1,   // 加载中view的提示信息
+        kEmptyDirDescription = 2,   // 空目录view的二级说明信息
         kCustomerStartView = 50,   // 其他用户使用
         kUnknowViewTInfo = 255,
     };

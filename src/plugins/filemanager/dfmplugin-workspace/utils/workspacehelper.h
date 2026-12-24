@@ -124,6 +124,7 @@ public:
 public Q_SLOTS:
     void installWorkspaceWidgetToWindow(const quint64 windowID);
     void handleRefreshDir(const QList<QUrl> &urls);
+    void handleRefreshEmptyTip(quint64 windowID);
 
 signals:
     void requestSelectFiles(const QList<QUrl> &urlList);

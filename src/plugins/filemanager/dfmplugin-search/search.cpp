@@ -6,8 +6,8 @@
 #include "events/searcheventreceiver.h"
 #include "utils/searchhelper.h"
 #include "utils/custommanager.h"
-#include "utils/ocrindexclient.h"
-#include "utils/textindexclient.h"
+#include <dfm-base/utils/indexclients/ocrindexclient.h>
+#include <dfm-base/utils/indexclients/textindexclient.h>
 #include "fileinfo/searchfileinfo.h"
 #include "iterator/searchdiriterator.h"
 #include "watcher/searchfilewatcher.h"

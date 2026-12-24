@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ocrindexclient.h"
+#include "indexclientconstants.h"
 #include "ocrindex_interface.h"
 
 #include <QDBusAbstractInterface>
 #include <QDBusConnection>
 
-DPSEARCH_USE_NAMESPACE
+DFMBASE_USE_NAMESPACE
 
 namespace {
 
@@ -15,8 +16,8 @@ void registerMetaTypes()
 {
     static bool registered = false;
     if (!registered) {
-        int id = qRegisterMetaType<DPSEARCH_NAMESPACE::OcrIndexClient::TaskType>("DPSEARCH_NAMESPACE::OcrIndexClient::TaskType");
-        fmDebug() << "OcrIndex meta type registered with id:" << id;
+        int id = qRegisterMetaType<DFMBASE_NAMESPACE::OcrIndexClient::TaskType>("DFMBASE_NAMESPACE::OcrIndexClient::TaskType");
+        qCDebug(logDFMBase) << "OcrIndex meta type registered with id:" << id;
         registered = true;
     }
 }
@@ -27,8 +28,8 @@ IndexClientDescriptor buildDescriptor()
         QStringLiteral("OcrIndexClient"),
         QStringLiteral("org.deepin.Filemanager.OcrIndex"),
         QStringLiteral("/org/deepin/Filemanager/OcrIndex"),
-        DConfig::kSearchCfgPath,
-        DConfig::kEnableOcrTextSearch,
+        IndexClientConfig::kSearchCfgPath,
+        IndexClientConfig::kEnableOcrTextSearch,
         [](QObject *parent) -> QDBusAbstractInterface * {
             return new OrgDeepinFilemanagerOcrIndexInterface(
                     QStringLiteral("org.deepin.Filemanager.OcrIndex"),

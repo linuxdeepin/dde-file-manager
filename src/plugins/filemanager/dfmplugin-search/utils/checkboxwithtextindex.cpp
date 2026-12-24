@@ -4,7 +4,9 @@
 
 #include "indexstatuscontroller.h"
 #include "searchmanager/searchmanager.h"
-#include "textindexclient.h"
+#include <dfm-base/utils/indexclients/textindexclient.h>
+
+DFMBASE_USE_NAMESPACE
 
 namespace dfmplugin_search {
 

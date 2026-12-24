@@ -4,13 +4,13 @@
 #ifndef INDEXCLIENTDESCRIPTOR_H
 #define INDEXCLIENTDESCRIPTOR_H
 
-#include "dfmplugin_search_global.h"
+#include <dfm-base/dfm_base_global.h>
 
 #include <functional>
 
 class QDBusAbstractInterface;
 
-DPSEARCH_BEGIN_NAMESPACE
+DFMBASE_BEGIN_NAMESPACE
 
 struct IndexClientDescriptor
 {
@@ -22,6 +22,6 @@ struct IndexClientDescriptor
     std::function<QDBusAbstractInterface *(QObject *parent)> interfaceFactory;
 };
 
-DPSEARCH_END_NAMESPACE
+DFMBASE_END_NAMESPACE
 
 #endif   // INDEXCLIENTDESCRIPTOR_H

@@ -6,12 +6,15 @@
 
 #include "common/smartdirhelper.h"
 #include "common/smartdirtextutils.h"
+#include "query/smartdirindexadvisory.h"
+#include "query/smartdirindexmonitor.h"
 #include "query/smartdirpreviewregistry.h"
 #include "query/smartdirquerycoordinator.h"
 #include "query/smartdirtypeextensions.h"
 #include "storage/smartdirstorage.h"
 
 #include <dfm-base/dfm_event_defines.h>
+#include <dfm-base/utils/indexclients/indexclientconstants.h>
 #include <dfm-base/widgets/filemanagerwindowsmanager.h>
 
 #include <dfm-framework/dpf.h>
@@ -318,7 +321,7 @@ SmartDirRuleBar::SmartDirRuleBar(QWidget *parent)
     alertButton->setToolTip(tr("Some search targets or locations are unavailable"));
     alertButton->setAccessibleName(tr("Search warning"));
     alertButton->hide();
-    connect(alertButton, &DToolButton::clicked, this, &SmartDirRuleBar::showAlertMenu);
+    connect(alertButton, &DToolButton::clicked, this, &SmartDirRuleBar::openSearchSettings);
 
     refreshButton = new DToolButton(this);
     refreshButton->setObjectName(QStringLiteral("smartDirRuleBarRefresh"));
@@ -359,6 +362,11 @@ SmartDirRuleBar::SmartDirRuleBar(QWidget *parent)
             this, [this](const SmartDirQueryState &state) {
                 if (state.url == currentUrl)
                     applyState(state);
+            });
+    connect(SmartDirIndexMonitor::instance(), &SmartDirIndexMonitor::changed,
+            this, [this]() {
+                updateAlert();
+                relayoutTags();
             });
 }
 
@@ -411,7 +419,7 @@ void SmartDirRuleBar::setUrl(const QUrl &url)
     if (state.url.isValid() && state.generation > 0)
         applyState(state);
     else {
-        alertButton->hide();
+        updateAlert();
         refreshButton->setEnabled(true);
     }
 }
@@ -539,7 +547,7 @@ void SmartDirRuleBar::applyState(const SmartDirQueryState &state)
         refreshButton->setIcon(QIcon());
         spinner->show();
         spinner->start();
-        alertButton->hide();
+        updateAlert();
         relayoutTags();
         return;
     }
@@ -550,20 +558,65 @@ void SmartDirRuleBar::applyState(const SmartDirQueryState &state)
     spinner->stop();
     spinner->hide();
 
-    if (state.status == SmartDirQueryStatus::Degraded) {
-        QStringList reasons;
-        for (const QString &target : state.degradedTargets)
-            reasons.append(tr("Unavailable target: %1").arg(target));
-        for (const QString &root : state.degradedRoots)
-            reasons.append(tr("Unavailable location: %1").arg(root));
-        alertButton->setToolTip(SmartDirTextUtils::boundedToolTip(
-                reasons.join(QLatin1Char('\n'))));
-        alertButton->show();
-    } else {
+    updateAlert();
+    relayoutTags();
+}
+
+void SmartDirRuleBar::updateAlert()
+{
+    if (previewMode || ruleId.isEmpty()) {
         alertButton->hide();
+        return;
     }
 
-    relayoutTags();
+    const SmartDirDefinition *definition = SmartDirStorage::instance()->definition(ruleId);
+    if (!definition) {
+        alertButton->hide();
+        return;
+    }
+
+    const SmartDirIndexEvaluation evaluation =
+            SmartDirIndexAdvisory::evaluateForDefinition(*definition, false);
+
+    QStringList lines;
+    for (const SmartDirIndexIssue &issue : evaluation.advisory.issues)
+        lines.append(issue.text);
+
+    QStringList roots;
+    const auto addRoot = [&roots](const QString &root) {
+        if (!root.isEmpty() && !roots.contains(root))
+            roots.append(root);
+    };
+    for (const QString &root : evaluation.roots.invalidRoots)
+        addRoot(root);
+    for (const QString &root : lastState.degradedRoots)
+        addRoot(root);
+    for (const QString &root : roots)
+        lines.append(tr("Unavailable location: %1").arg(root));
+
+    const bool hardStopError = lastState.errorString == QLatin1String("file-index-disabled")
+            || lastState.errorString == QLatin1String("file-index-failed");
+    if (!hardStopError && evaluation.advisory.issues.isEmpty()) {
+        for (const QString &target : lastState.degradedTargets)
+            lines.append(tr("Unavailable target: %1").arg(target));
+    }
+
+    const bool hasAlert = !evaluation.advisory.issues.isEmpty()
+            || !roots.isEmpty()
+            || (!hardStopError
+                && (!lastState.degradedTargets.isEmpty()
+                    || lastState.status == SmartDirQueryStatus::Failed));
+    if (!hasAlert) {
+        alertButton->hide();
+        return;
+    }
+    if (lines.isEmpty())
+        lines.append(tr("Search is unavailable"));
+    lines.append(tr("(Click to open search settings)"));
+
+    alertButton->setToolTip(SmartDirTextUtils::boundedToolTip(
+            lines.join(QLatin1Char('\n'))));
+    alertButton->show();
 }
 
 void SmartDirRuleBar::showMoreMenu()
@@ -596,28 +649,14 @@ void SmartDirRuleBar::editRule()
                                  "signal_EditSmartDirRequested", winId, ruleId);
 }
 
-void SmartDirRuleBar::showAlertMenu()
+void SmartDirRuleBar::openSearchSettings()
 {
-    QMenu menu(this);
-    menu.setToolTipsVisible(true);
-    const auto addMessageAction = [&menu](const QString &message) {
-        QAction *action = menu.addAction(SmartDirTextUtils::elidedMenuText(message));
-        action->setToolTip(SmartDirTextUtils::boundedToolTip(message));
-        action->setEnabled(false);
-    };
-    for (const QString &target : lastState.degradedTargets)
-        addMessageAction(tr("Unavailable target: %1").arg(target));
-    for (const QString &root : lastState.degradedRoots)
-        addMessageAction(tr("Unavailable location: %1").arg(root));
-    menu.addSeparator();
-    QAction *settings = menu.addAction(tr("Open search settings"));
-    connect(settings, &QAction::triggered, this, [this]() {
-        const quint64 winId = FMWindowsIns.findWindowId(this);
-        if (winId > 0)
-            dpfSignalDispatcher->publish(DFMBASE_NAMESPACE::GlobalEventType::kShowSettingDialog,
-                                         winId);
-    });
-    menu.exec(alertButton->mapToGlobal(QPoint(0, alertButton->height())));
+    const quint64 winId = FMWindowsIns.findWindowId(this);
+    if (winId == 0)
+        return;
+    dpfSignalDispatcher->publish(DFMBASE_NAMESPACE::GlobalEventType::kShowSettingDialog,
+                                 winId,
+                                 QString::fromLatin1(DFMBASE_NAMESPACE::IndexClientConfig::kSearchSettingGroup));
 }
 
 void SmartDirRuleBar::refresh()

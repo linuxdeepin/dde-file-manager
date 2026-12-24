@@ -6,7 +6,7 @@
 
 #include "abstractindexclient.h"
 
-DPSEARCH_BEGIN_NAMESPACE
+DFMBASE_BEGIN_NAMESPACE
 
 class FileNameIndexClient : public AbstractIndexClient
 {
@@ -23,6 +23,6 @@ private:
     ~FileNameIndexClient() override;
 };
 
-DPSEARCH_END_NAMESPACE
+DFMBASE_END_NAMESPACE
 
 #endif   // FILENAMEINDEXCLIENT_H
