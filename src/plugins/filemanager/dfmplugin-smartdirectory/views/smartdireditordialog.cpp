@@ -738,14 +738,21 @@ void SmartDirEditorDialog::buildUi()
     nameLabel->setObjectName(QStringLiteral("smartDirNameLabel"));
     nameHeader->addWidget(nameLabel);
     nameHeader->addStretch(1);
-    restoreNameButton = new QPushButton(tr("Restore auto name"), nameSection);
-    restoreNameButton->setObjectName(QStringLiteral("smartDirRestoreName"));
-    restoreNameButton->setFlat(true);
-    restoreNameButton->setCursor(Qt::PointingHandCursor);
-    restoreNameButton->hide();
-    connect(restoreNameButton, &QPushButton::clicked, this,
-            &SmartDirEditorDialog::restoreAutoName);
-    nameHeader->addWidget(restoreNameButton);
+    auto *restoreName = new DLabel(nameSection);
+    restoreNameLabel = restoreName;
+    restoreNameLabel->setObjectName(QStringLiteral("smartDirRestoreName"));
+    restoreNameLabel->setTextFormat(Qt::RichText);
+    restoreNameLabel->setOpenExternalLinks(false);
+    restoreNameLabel->setText(QStringLiteral(
+            "<style> a {text-decoration: none; color: #0081FF;} a:hover {color: #40A9FF;} </style>"
+            "<a href=\"restore\">%1</a>")
+                                      .arg(tr("Restore auto name")));
+    restoreNameLabel->setTextInteractionFlags(Qt::LinksAccessibleByMouse);
+    restoreNameLabel->setCursor(Qt::PointingHandCursor);
+    restoreNameLabel->hide();
+    connect(restoreNameLabel, &QLabel::linkActivated, this,
+            [this](const QString &) { restoreAutoName(); });
+    nameHeader->addWidget(restoreNameLabel);
     nameSectionLayout->addLayout(nameHeader);
     nameSectionLayout->addSpacing(10);
 
@@ -897,8 +904,8 @@ void SmartDirEditorDialog::updateNameUi()
 {
     if (!nameEdit)
         return;
-    if (restoreNameButton)
-        restoreNameButton->setVisible(editorMode == Mode::Create && nameManuallyEdited);
+    if (restoreNameLabel)
+        restoreNameLabel->setVisible(editorMode == Mode::Create && nameManuallyEdited);
     applyLineEditAlert(nameEdit, &lastNameAlert,
                        SmartDirEditorModel::nameError(currentState()));
     if (contentWidget) {

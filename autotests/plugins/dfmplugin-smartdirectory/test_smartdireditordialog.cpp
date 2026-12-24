@@ -160,17 +160,17 @@ TEST(SmartDirEditorDialogTest, ManualNameIsProtectedUntilRestored)
 
     name->setText(QStringLiteral("My invoices"));
     name->textEdited(QStringLiteral("My invoices"));
-    auto *restoreButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirRestoreName"));
-    ASSERT_NE(restoreButton, nullptr);
-    EXPECT_FALSE(restoreButton->isHidden());
+    auto *restoreLabel = dialog.findChild<QLabel *>(QStringLiteral("smartDirRestoreName"));
+    ASSERT_NE(restoreLabel, nullptr);
+    EXPECT_FALSE(restoreLabel->isHidden());
 
     description->setText(QStringLiteral("昨天的合同"));
     dialog.parseDescriptionNow();
     EXPECT_EQ(name->text(), QStringLiteral("My invoices"));
 
-    restoreButton->click();
+    emit restoreLabel->linkActivated(QStringLiteral("restore"));
     EXPECT_EQ(name->text(), QStringLiteral("昨天的合同"));
-    EXPECT_TRUE(restoreButton->isHidden());
+    EXPECT_TRUE(restoreLabel->isHidden());
 }
 
 TEST(SmartDirEditorDialogTest, NameLengthValidationUsesStrictSaveButtonState)
