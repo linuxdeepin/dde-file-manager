@@ -27,8 +27,13 @@ QStringList normalizeList(const QStringList &extensions)
         if (!extension.isEmpty() && !result.contains(extension))
             result.append(extension);
     }
-    result.sort();
     return result;
+}
+
+QStringList sortedCopy(QStringList extensions)
+{
+    extensions.sort();
+    return extensions;
 }
 
 bool isGeneralType(const QString &type)
@@ -134,12 +139,13 @@ QStringList typesForExtensions(const QStringList &extensions)
     if (expected.isEmpty())
         return {};
 
+    const QStringList expectedSorted = sortedCopy(expected);
     const QHash<QString, QStringList> &types = typeExtensions();
     const QStringList orderedTypes = knownTypes();
 
     QStringList exactMatches;
     for (const QString &type : orderedTypes) {
-        if (normalizeList(types.value(type)) == expected)
+        if (sortedCopy(types.value(type)) == expectedSorted)
             exactMatches.append(type);
     }
     if (!exactMatches.isEmpty())
