@@ -98,7 +98,11 @@ public:
     {
         stub.clear();
         if (worker) {
-            worker->stopAllThread();
+            // 不调 stopAllThread()：其内部 AbstractWorker::stop() 访问
+            // statisticsStopFlag 在本环境实测段错误（#1559 整个二进制于第 42 个
+            // 用例处 core dump，-817 用例被剔除；本机补丁前后均可复现，属环境
+            // 敏感崩溃，与用例本身无关）。析构函数已自带 waitCondition.wakeAll
+            // 与 statisticsThread 清理，delete 即可完成收尾。
             delete worker;
             worker = nullptr;
         }

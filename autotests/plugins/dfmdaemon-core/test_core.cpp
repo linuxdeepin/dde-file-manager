@@ -22,6 +22,7 @@
 #include <dfm-base/base/schemefactory.h>
 #include <dfm-base/base/device/devicemanager.h>
 #include <dfm-base/base/device/deviceproxymanager.h>
+#include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 #include <dfm-base/file/local/syncfileinfo.h>
 #include <dfm-base/file/local/asyncfileinfo.h>
 #include <dfm-base/file/local/localdiriterator.h>
@@ -156,6 +157,22 @@ TEST_F(TestCore, Start_Success_ReturnsTrue)
     stub.set_lamda(&DeviceManager::startMonitor, [&]() {
         __DBG_STUB_INVOKE__
         devMngStartMonitorCalled = true;
+    });
+
+    // connectToServer 的 initService 失败分支会调 DevMngIns->startMonitor()：
+    // 求值 DevMngIns（DeviceManager::instance()）首次构造 DeviceWatcherPrivate，
+    // 其内部 DConfigManager::addConfig → DConfig::create 的 DTK 后端会用上面被
+    // 桩掉的无效 sessionBus 调 isServiceRegistered → SIGSEGV（#1559 实测整个
+    // 二进制 core dump，123 个用例只跑 39 个）。桩 addConfig 跳过 DConfig 创建
+    // （value 对未注册 config 走 fallback，与 test_abstractindexcontroller.cpp
+    // 同款先例）；startPollingDeviceUsage / enableBlockAutoMount 同理桩掉。
+    stub.set_lamda(&DConfigManager::addConfig,
+                   [](DConfigManager *, const QString &, QString *) -> bool { return true; });
+    stub.set_lamda(&DeviceManager::startPollingDeviceUsage, [&]() {
+        __DBG_STUB_INVOKE__
+    });
+    stub.set_lamda(&DeviceManager::enableBlockAutoMount, [&]() {
+        __DBG_STUB_INVOKE__
     });
 
     bool result = core->start();
