@@ -17,9 +17,28 @@
 
 DPSMARTDIR_BEGIN_NAMESPACE
 
+struct SmartDirIndexRuntime
+{
+    bool enabled { true };
+    bool known { false };
+    bool serviceUnavailable { false };
+    QString state;   // Idle / Running / Failed / WaitingPower / WaitingPowerSave / WaitingIdle / WaitingUpgrade
+};
+
+struct SmartDirIndexRuntimeSnapshot
+{
+    SmartDirIndexRuntime fileName;
+    SmartDirIndexRuntime content;
+    SmartDirIndexRuntime ocr;
+};
+
 struct SmartDirIndexSnapshot
 {
     bool fileNameIndexReady { false };
+    // The index directory may be readable while the index is rebuilding
+    // (createInProgress/updateInProgress). In that case the old index data is
+    // still searchable and should be used instead of realtime traversal.
+    bool fileNameIndexDirectoryAvailable { false };
     // Same user switch the normal search uses to decide Indexed vs Realtime
     // (DFMSearcher::getSearchMethod -> isFileIndexSearchEnabled).
     bool fileIndexSearchEnabled { true };

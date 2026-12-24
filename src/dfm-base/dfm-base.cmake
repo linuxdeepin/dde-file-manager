@@ -42,6 +42,24 @@ add_library(${BIN_NAME}
 # Configure library using unified configuration function
 dfm_configure_base_library(${BIN_NAME})
 
+# Shared index client DBus interfaces (used by search and smartdirectory).
+set(TEXTINDEX_DBUS_INTERFACE_FILE "${DFM_ASSETS_DIR}/dbus/org.deepin.Filemanager.TextIndex.xml")
+set(OCRINDEX_DBUS_INTERFACE_FILE "${DFM_ASSETS_DIR}/dbus/org.deepin.Filemanager.OcrIndex.xml")
+set(FILENAMEINDEX_DBUS_INTERFACE_FILE "${DFM_ASSETS_DIR}/dbus/org.deepin.Filemanager.FileNameIndex.xml")
+set(DFM_BASE_INDEX_DBUS_SOURCES)
+if(EXISTS "${TEXTINDEX_DBUS_INTERFACE_FILE}")
+    qt_add_dbus_interface(DFM_BASE_INDEX_DBUS_SOURCES ${TEXTINDEX_DBUS_INTERFACE_FILE} textindex_interface)
+endif()
+if(EXISTS "${OCRINDEX_DBUS_INTERFACE_FILE}")
+    qt_add_dbus_interface(DFM_BASE_INDEX_DBUS_SOURCES ${OCRINDEX_DBUS_INTERFACE_FILE} ocrindex_interface)
+endif()
+if(EXISTS "${FILENAMEINDEX_DBUS_INTERFACE_FILE}")
+    qt_add_dbus_interface(DFM_BASE_INDEX_DBUS_SOURCES ${FILENAMEINDEX_DBUS_INTERFACE_FILE} filenameindex_interface)
+endif()
+if(DFM_BASE_INDEX_DBUS_SOURCES)
+    target_sources(${BIN_NAME} PRIVATE ${DFM_BASE_INDEX_DBUS_SOURCES})
+endif()
+
 # ICU: utils/collation/icucollationstrategy.cpp 使用 ucol_* 做本地化排序
 # （zh_CN 下清除脚本重排）。libicu-dev 已在 debian/control Build-Depends。
 find_package(ICU COMPONENTS i18n uc REQUIRED)

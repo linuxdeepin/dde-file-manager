@@ -37,12 +37,13 @@
 #include <dfm-search/dsearch_global.h>
 
 #include "utils/indexstatuscheckbox.h"
-#include "utils/indexclientdescriptor.h"
+#include <dfm-base/utils/indexclients/indexclientdescriptor.h>
 
-#include "utils/abstractindexclient.h"
+#include <dfm-base/utils/indexclients/abstractindexclient.h>
 #include "utils/indexstatuscontroller.h"
 
 using namespace dfmplugin_search;
+using namespace dfmbase;
 
 class UT_IndexStatusControllerCov : public testing::Test
 {

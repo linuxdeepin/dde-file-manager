@@ -47,8 +47,9 @@ private:
     void rebuildTags(const SmartDirDefinition &definition);
     void relayoutTags();
     void applyState(const SmartDirQueryState &state);
+    void updateAlert();
     void showMoreMenu();
-    void showAlertMenu();
+    void openSearchSettings();
     void editRule();
     void refresh();
 

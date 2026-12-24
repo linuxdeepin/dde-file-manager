@@ -4,7 +4,7 @@
 #ifndef ABSTRACTINDEXCLIENT_H
 #define ABSTRACTINDEXCLIENT_H
 
-#include "dfmplugin_search_global.h"
+#include <dfm-base/dfm_base_global.h>
 #include "indexclientdescriptor.h"
 
 #include <QObject>
@@ -15,7 +15,7 @@
 class QDBusAbstractInterface;
 class QDBusServiceWatcher;
 
-DPSEARCH_BEGIN_NAMESPACE
+DFMBASE_BEGIN_NAMESPACE
 
 class AbstractIndexClient : public QObject
 {
@@ -89,8 +89,8 @@ private:
     QDBusServiceWatcher *serviceWatcher { nullptr };
 };
 
-DPSEARCH_END_NAMESPACE
+DFMBASE_END_NAMESPACE
 
-Q_DECLARE_METATYPE(dfmplugin_search::AbstractIndexClient::TaskType)
+Q_DECLARE_METATYPE(dfmbase::AbstractIndexClient::TaskType)
 
 #endif   // ABSTRACTINDEXCLIENT_H

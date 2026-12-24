@@ -10,10 +10,10 @@
 
 #include "stubext.h"
 
-#include "utils/abstractindexclient.h"
-#include "utils/indexclientdescriptor.h"
+#include <dfm-base/utils/indexclients/abstractindexclient.h>
+#include <dfm-base/utils/indexclients/indexclientdescriptor.h>
 
-using namespace dfmplugin_search;
+using namespace dfmbase;
 
 class AbstractIndexClientTest : public testing::Test
 {

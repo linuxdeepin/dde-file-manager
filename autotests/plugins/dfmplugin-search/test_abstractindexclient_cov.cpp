@@ -51,9 +51,9 @@
 #include <QApplication>
 #include <QThread>
 
-#include "utils/abstractindexclient.h"
+#include <dfm-base/utils/indexclients/abstractindexclient.h>
 
-using namespace dfmplugin_search;
+using namespace dfmbase;
 
 namespace {
 

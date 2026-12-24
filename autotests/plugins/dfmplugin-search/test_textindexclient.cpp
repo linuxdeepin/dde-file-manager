@@ -7,11 +7,11 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 
-#include "utils/textindexclient.h"
+#include <dfm-base/utils/indexclients/textindexclient.h>
 
 #include "stubext.h"
 
-DPSEARCH_USE_NAMESPACE
+DFMBASE_USE_NAMESPACE
 
 class TestTextIndexClient : public testing::Test
 {

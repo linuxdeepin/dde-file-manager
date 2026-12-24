@@ -436,7 +436,7 @@ TEST(SmartDirQueryControllerTest, TypeExtensionsAndPresetExclusionsReachOptions)
             root + QStringLiteral("/.cache")));
 }
 
-TEST(SmartDirQueryControllerTest, FileNameIndexUnavailableUsesRealtimeAndDegrades)
+TEST(SmartDirQueryControllerTest, FileNameIndexUnavailableWithoutIndexDataDoesNotUseRealtime)
 {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
@@ -444,21 +444,23 @@ TEST(SmartDirQueryControllerTest, FileNameIndexUnavailableUsesRealtimeAndDegrade
     SmartDirDefinition definition = singleRootDefinition(root);
 
     FakeBackend backend;
-    backend.handler = [&](const SmartDirSearchRequest &request) {
-        EXPECT_EQ(request.options.method(), DFMSEARCH::SearchMethod::Realtime);
-        return resultWith({ root + QStringLiteral("/a.pdf") });
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        ADD_FAILURE() << "realtime fallback must not run without index data";
+        return resultWith({});
     };
 
     SmartDirQueryContext context = queryContext(root);
     context.index.fileNameIndexReady = false;
+    context.index.fileNameIndexDirectoryAvailable = false;
 
     SmartDirQueryController controller(&backend, context);
     const SmartDirQueryOutcome outcome = controller.query(
             definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
 
-    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Degraded);
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Empty);
     EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("fileName")));
-    EXPECT_EQ(outcome.hits.size(), 1);
+    EXPECT_TRUE(outcome.hits.isEmpty());
+    EXPECT_TRUE(backend.requests.isEmpty());
 }
 
 TEST(SmartDirQueryControllerTest, HiddenRootUsesRealtimeAndDegrades)
@@ -1013,4 +1015,149 @@ TEST(SmartDirQueryControllerTest, ExcludeNamePatternsFilterMatchingFileNames)
 
     ASSERT_EQ(outcome.hits.size(), 1);
     EXPECT_EQ(outcome.hits.first().path, keep);
+}
+
+TEST(SmartDirQueryControllerTest, FileIndexDisabledHardStopsWithoutRealtimeFallback)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        ADD_FAILURE() << "realtime fallback must not run when file index is off";
+        return resultWith({});
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.index.fileIndexSearchEnabled = false;
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Failed);
+    EXPECT_EQ(outcome.state.errorString, QStringLiteral("file-index-disabled"));
+    EXPECT_TRUE(outcome.hits.isEmpty());
+    EXPECT_TRUE(backend.requests.isEmpty());
+    EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("fileName")));
+}
+
+TEST(SmartDirQueryControllerTest, FileIndexFailureHardStopsWithoutRealtimeFallback)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        ADD_FAILURE() << "realtime fallback must not run when file index failed";
+        return resultWith({});
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.runtime.fileName.enabled = true;
+    context.runtime.fileName.known = true;
+    context.runtime.fileName.state = QStringLiteral("Failed");
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Failed);
+    EXPECT_EQ(outcome.state.errorString, QStringLiteral("file-index-failed"));
+    EXPECT_TRUE(outcome.hits.isEmpty());
+    EXPECT_TRUE(backend.requests.isEmpty());
+}
+
+TEST(SmartDirQueryControllerTest, FileIndexBuildingWithoutOldIndexDoesNotRealtime)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        ADD_FAILURE() << "realtime fallback must not run while the index is building";
+        return resultWith({});
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.index.fileNameIndexReady = false;
+    context.index.fileNameIndexDirectoryAvailable = false;
+    context.runtime.fileName.enabled = true;
+    context.runtime.fileName.known = true;
+    context.runtime.fileName.state = QStringLiteral("Running");
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Empty);
+    EXPECT_TRUE(outcome.hits.isEmpty());
+    EXPECT_TRUE(backend.requests.isEmpty());
+}
+
+TEST(SmartDirQueryControllerTest, FileIndexBuildingWithOldIndexUsesIndexed)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        EXPECT_EQ(request.options.method(), DFMSEARCH::SearchMethod::Indexed);
+        return resultWith({ root + QStringLiteral("/a.pdf") });
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.index.fileNameIndexReady = false;
+    context.index.fileNameIndexDirectoryAvailable = true;
+    context.runtime.fileName.enabled = true;
+    context.runtime.fileName.known = true;
+    context.runtime.fileName.state = QStringLiteral("Running");
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Ok);
+    EXPECT_EQ(outcome.hits.size(), 1);
+    ASSERT_EQ(backend.requests.size(), 1);
+    EXPECT_EQ(backend.requests.first().options.method(),
+              DFMSEARCH::SearchMethod::Indexed);
+}
+
+TEST(SmartDirQueryControllerTest, DisabledContentAndOcrTargetsAreNotSearched)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.targets = { QStringLiteral("fileName"), QStringLiteral("content"),
+                           QStringLiteral("ocr") };
+
+    FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &request) {
+        EXPECT_EQ(request.target, SmartDirTarget::FileName);
+        return resultWith({ root + QStringLiteral("/a.pdf") });
+    };
+
+    SmartDirQueryContext context = queryContext(root);
+    context.runtime.content.enabled = false;
+    context.runtime.ocr.enabled = false;
+
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    ASSERT_EQ(backend.requests.size(), 1);
+    EXPECT_EQ(backend.requests.first().target, SmartDirTarget::FileName);
+    EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("content")));
+    EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("ocr")));
+    EXPECT_EQ(outcome.hits.size(), 1);
 }

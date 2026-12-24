@@ -4,12 +4,14 @@
 #include "checkboxwithfileindex.h"
 
 #include "indexstatuscontroller.h"
-#include "filenameindexclient.h"
+#include <dfm-base/utils/indexclients/filenameindexclient.h>
 #include "searchmanager/searchmanager.h"
 
 #include <DDialog>
 
 #include <QApplication>
+
+DFMBASE_USE_NAMESPACE
 
 namespace dfmplugin_search {
 

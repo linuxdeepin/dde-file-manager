@@ -4,12 +4,15 @@
 #ifndef INDEXSTATUSCONTROLLER_H
 #define INDEXSTATUSCONTROLLER_H
 
-#include "abstractindexclient.h"
+#include "dfmplugin_search_global.h"
+#include <dfm-base/utils/indexclients/abstractindexclient.h>
 #include "indexstatuscheckbox.h"
 
 #include <functional>
 
 namespace dfmplugin_search {
+
+using DFMBASE_NAMESPACE::AbstractIndexClient;
 
 struct IndexStatusControllerOptions
 {

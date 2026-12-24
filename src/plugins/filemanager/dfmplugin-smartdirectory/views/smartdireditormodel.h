@@ -57,6 +57,9 @@ class SmartDirEditorModel
 {
 public:
     static QStringList defaultTargets();
+    static QStringList deriveImplicitTargets(const QList<SmartDirEditorCondition> &conditions,
+                                             bool hiddenOnly = false,
+                                             SmartDirEntryKind entryKind = SmartDirEntryKind::Any);
     static QString generateRuleId();
 
     static QString dimensionLabel(SmartDirEditorDimension dimension);

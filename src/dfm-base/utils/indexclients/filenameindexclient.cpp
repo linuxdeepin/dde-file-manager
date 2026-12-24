@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "filenameindexclient.h"
+#include "indexclientconstants.h"
 #include "filenameindex_interface.h"
 
 #include <QDBusAbstractInterface>
 #include <QDBusConnection>
 
-DPSEARCH_USE_NAMESPACE
+DFMBASE_USE_NAMESPACE
 
 namespace {
 
@@ -15,8 +16,8 @@ void registerMetaTypes()
 {
     static bool registered = false;
     if (!registered) {
-        int id = qRegisterMetaType<DPSEARCH_NAMESPACE::FileNameIndexClient::TaskType>("DPSEARCH_NAMESPACE::FileNameIndexClient::TaskType");
-        fmDebug() << "FileNameIndex meta type registered with id:" << id;
+        int id = qRegisterMetaType<DFMBASE_NAMESPACE::FileNameIndexClient::TaskType>("DFMBASE_NAMESPACE::FileNameIndexClient::TaskType");
+        qCDebug(logDFMBase) << "FileNameIndex meta type registered with id:" << id;
         registered = true;
     }
 }
@@ -27,8 +28,8 @@ IndexClientDescriptor buildDescriptor()
         QStringLiteral("FileNameIndexClient"),
         QStringLiteral("org.deepin.Filemanager.FileNameIndex"),
         QStringLiteral("/org/deepin/Filemanager/FileNameIndex"),
-        DConfig::kSearchCfgPath,
-        DConfig::kEnableFileIndexSearch,
+        IndexClientConfig::kSearchCfgPath,
+        IndexClientConfig::kEnableFileIndexSearch,
         [](QObject *parent) -> QDBusAbstractInterface * {
             return new OrgDeepinFilemanagerFileNameIndexInterface(
                     QStringLiteral("org.deepin.Filemanager.FileNameIndex"),

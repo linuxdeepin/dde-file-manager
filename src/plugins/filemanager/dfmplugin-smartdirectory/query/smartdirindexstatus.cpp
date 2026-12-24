@@ -39,6 +39,8 @@ SmartDirIndexSnapshot SmartDirIndexSnapshot::current()
 {
     SmartDirIndexSnapshot snapshot;
     snapshot.fileNameIndexReady = DFMSEARCH::Global::isFileNameIndexReadyForSearch();
+    snapshot.fileNameIndexDirectoryAvailable =
+            DFMSEARCH::Global::isFileNameIndexDirectoryAvailable();
     snapshot.fileIndexSearchEnabled = DConfigManager::instance()
             ->value(kSearchCfgPath, kEnableFileIndexSearch, true)
             .toBool();
@@ -133,30 +135,39 @@ SmartDirTargetRoots SmartDirIndexStatus::resolve(SmartDirTarget target,
         // realtime and report a degraded state instead of silently lying.
         // Each root is classified independently so indexed roots keep using
         // the index when another root has to fall back to realtime.
+        //
+        // While the index is rebuilding, isFileNameIndexReadyForSearch() is
+        // false but the old index directory is still readable. Prefer the old
+        // index over a realtime traversal so a P3 build does not trigger a
+        // full filesystem scan alongside the rebuild.
         const bool indexUsable = snapshot.fileIndexSearchEnabled
-                && snapshot.fileNameIndexReady;
+                && (snapshot.fileNameIndexReady
+                    || snapshot.fileNameIndexDirectoryAvailable);
 
-        if (indexUsable) {
-            for (const QString &root : validRoots) {
-                bool rootIndexed = containsPath(snapshot.isInFileNameIndex, root)
-                        && !containsPath(snapshot.isHiddenPathOrInHiddenDir, root)
-                        && !(snapshot.isExternalMount && snapshot.isExternalMount(root));
+        if (!indexUsable) {
+            // No searchable index data (e.g. first build). Never fall back to
+            // realtime here: P3 owns the explanation and the empty state.
+            result.available = false;
+            return result;
+        }
 
-                if (rootIndexed) {
-                    const QString canonical = QFileInfo(root).canonicalFilePath();
-                    if (!canonical.isEmpty()
-                        && !containsPath(snapshot.isInFileNameIndex, canonical)) {
-                        rootIndexed = false;
-                    }
+        for (const QString &root : validRoots) {
+            bool rootIndexed = containsPath(snapshot.isInFileNameIndex, root)
+                    && !containsPath(snapshot.isHiddenPathOrInHiddenDir, root)
+                    && !(snapshot.isExternalMount && snapshot.isExternalMount(root));
+
+            if (rootIndexed) {
+                const QString canonical = QFileInfo(root).canonicalFilePath();
+                if (!canonical.isEmpty()
+                    && !containsPath(snapshot.isInFileNameIndex, canonical)) {
+                    rootIndexed = false;
                 }
-
-                if (rootIndexed)
-                    result.roots.append(root);
-                else
-                    result.realtimeRoots.append(root);
             }
-        } else {
-            result.realtimeRoots = validRoots;
+
+            if (rootIndexed)
+                result.roots.append(root);
+            else
+                result.realtimeRoots.append(root);
         }
 
         result.available = true;

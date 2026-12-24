@@ -3,8 +3,10 @@
 #include "checkboxwithocrindex.h"
 
 #include "indexstatuscontroller.h"
-#include "ocrindexclient.h"
+#include <dfm-base/utils/indexclients/ocrindexclient.h>
 #include "searchmanager/searchmanager.h"
+
+DFMBASE_USE_NAMESPACE
 
 namespace dfmplugin_search {
 

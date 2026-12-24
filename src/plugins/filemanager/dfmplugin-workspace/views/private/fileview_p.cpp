@@ -195,6 +195,7 @@ void FileViewPrivate::initContentLabel()
                              QPalette labelPalette = contentLabel->palette();
                              labelPalette.setColor(QPalette::Text, textColor);
                              contentLabel->setPalette(labelPalette);
+                             q->updateContentLabel();
                          });
 
         DFontSizeManager::instance()->bind(contentLabel, DFontSizeManager::SizeType::T6);

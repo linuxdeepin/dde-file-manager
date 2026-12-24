@@ -11,6 +11,7 @@
 #include "config/smartdirconfig.h"
 #include "storage/smartdirstorage.h"
 #include "views/smartdirhomeview.h"
+#include "views/smartdirindexhintcontroller.h"
 #include "views/smartdirrulebar.h"
 #include "events/smartdireventreceiver.h"
 #include "menus/smartdirmenuscene.h"
@@ -104,6 +105,8 @@ bool SmartDirectory::start()
         { QStringLiteral("Property_Key_ShowTopWidgetCallback"), QVariant::fromValue(showTopWidget) }
     };
     dpfSlotChannel->push("dfmplugin_workspace", "slot_RegisterCustomTopWidget", topWidgetMap);
+
+    SmartDirIndexHintController::instance()->start();
 
     // In-result search reuses the generic titlebar search flow: the search
     // plugin falls back to IteratorSearcher for non-file schemes, which walks

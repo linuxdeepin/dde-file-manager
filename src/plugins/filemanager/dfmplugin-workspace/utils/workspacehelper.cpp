@@ -606,6 +606,12 @@ void WorkspaceHelper::handleRefreshDir(const QList<QUrl> &urls)
     }
 }
 
+void WorkspaceHelper::handleRefreshEmptyTip(quint64 windowID)
+{
+    if (FileView *view = findFileViewByWindowID(windowID))
+        view->refreshEmptyTip();
+}
+
 WorkspaceHelper::WorkspaceHelper(QObject *parent)
     : QObject(parent)
 {

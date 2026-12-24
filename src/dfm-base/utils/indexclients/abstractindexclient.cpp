@@ -15,7 +15,6 @@
 #include <QMap>
 #include <QThread>
 
-DPSEARCH_USE_NAMESPACE
 DFMBASE_USE_NAMESPACE
 
 AbstractIndexClient::AbstractIndexClient(IndexClientDescriptor descriptor, QObject *parent)
@@ -30,11 +29,11 @@ AbstractIndexClient::AbstractIndexClient(IndexClientDescriptor descriptor, QObje
                                                      | QDBusServiceWatcher::WatchForUnregistration,
                                              this);
     connect(serviceWatcher, &QDBusServiceWatcher::serviceRegistered, this, [this]() {
-        fmInfo() << "[" << m_descriptor.clientName << "] backend service registered";
+        qCInfo(logDFMBase) << "[" << m_descriptor.clientName << "] backend service registered";
         emit serviceAvailabilityChanged(true);
     });
     connect(serviceWatcher, &QDBusServiceWatcher::serviceUnregistered, this, [this]() {
-        fmWarning() << "[" << m_descriptor.clientName << "] backend service unregistered";
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] backend service unregistered";
         // 旧代理随服务消亡：丢弃以触发下次调用时重新拉起服务并重建
         interface.reset();
         emit serviceAvailabilityChanged(false);
@@ -46,7 +45,7 @@ AbstractIndexClient::~AbstractIndexClient() = default;
 bool AbstractIndexClient::ensureInterface()
 {
     if (interface && interface->isValid()) {
-        fmDebug() << "[" << m_descriptor.clientName << "] interface already available and valid";
+        qCDebug(logDFMBase) << "[" << m_descriptor.clientName << "] interface already available and valid";
         return true;
     }
 
@@ -54,7 +53,7 @@ bool AbstractIndexClient::ensureInterface()
 
     QDBusConnectionInterface *sessionBusIface = QDBusConnection::sessionBus().interface();
     if (!sessionBusIface) {
-        fmWarning() << "[" << m_descriptor.clientName << "] failed to get session bus interface";
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] failed to get session bus interface";
         return false;
     }
 
@@ -62,7 +61,7 @@ bool AbstractIndexClient::ensureInterface()
         const bool enabled = DConfigManager::instance()->value(
                 m_descriptor.configPath, m_descriptor.enableKey, false).toBool();
         if (!enabled) {
-            fmInfo() << "[" << m_descriptor.clientName << "] index disabled in DConfig, skip activating service";
+            qCInfo(logDFMBase) << "[" << m_descriptor.clientName << "] index disabled in DConfig, skip activating service";
             return false;
         }
     }
@@ -70,22 +69,22 @@ bool AbstractIndexClient::ensureInterface()
     if (!sessionBusIface->isServiceRegistered(m_descriptor.dbusServiceName)) {
         auto reply = sessionBusIface->startService(m_descriptor.dbusServiceName);
         if (!reply.isValid()) {
-            fmWarning() << "[" << m_descriptor.clientName << "] failed to start service:" << reply.error().message();
+            qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] failed to start service:" << reply.error().message();
         }
     } else {
-        fmDebug() << "[" << m_descriptor.clientName << "] service already registered";
+        qCDebug(logDFMBase) << "[" << m_descriptor.clientName << "] service already registered";
     }
 
     if (!m_descriptor.interfaceFactory) {
-        fmWarning() << "[" << m_descriptor.clientName << "] missing DBus interface factory";
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] missing DBus interface factory";
         return false;
     }
 
-    fmDebug() << "[" << m_descriptor.clientName << "] creating new D-Bus interface";
+    qCDebug(logDFMBase) << "[" << m_descriptor.clientName << "] creating new D-Bus interface";
     interface.reset(m_descriptor.interfaceFactory(this));
     if (!interface || !interface->isValid()) {
         const QString error = interface ? interface->lastError().message() : QString();
-        fmWarning() << "[" << m_descriptor.clientName << "] failed to create valid interface:" << error;
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] failed to create valid interface:" << error;
         interface.reset();
         return false;
     }
@@ -97,7 +96,7 @@ bool AbstractIndexClient::ensureInterface()
     connect(interface.get(), SIGNAL(IndexStatusChanged(QString, QString)),
             this, SLOT(onDBusIndexStatusChanged(QString, QString)));
 
-    fmInfo() << "[" << m_descriptor.clientName << "] interface successfully initialized";
+    qCInfo(logDFMBase) << "[" << m_descriptor.clientName << "] interface successfully initialized";
     return true;
 }
 
@@ -109,7 +108,7 @@ const IndexClientDescriptor &AbstractIndexClient::descriptor() const
 void AbstractIndexClient::checkServiceStatus()
 {
     if (!ensureInterface()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] cannot check service status: interface unavailable";
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] cannot check service status: interface unavailable";
         emit serviceStatusResult(ServiceStatus::Unavailable);
         return;
     }
@@ -129,10 +128,10 @@ void AbstractIndexClient::handleServiceTestReply(QDBusPendingCallWatcher *watche
     QDBusPendingReply<bool> reply = *watcher;
 
     if (reply.isError()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] service test failed:" << reply.error().message();
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] service test failed:" << reply.error().message();
         emit serviceStatusResult(ServiceStatus::Error);
     } else {
-        fmDebug() << "[" << m_descriptor.clientName << "] service is available and responding";
+        qCDebug(logDFMBase) << "[" << m_descriptor.clientName << "] service is available and responding";
         emit serviceStatusResult(ServiceStatus::Available);
     }
 }
@@ -140,7 +139,7 @@ void AbstractIndexClient::handleServiceTestReply(QDBusPendingCallWatcher *watche
 void AbstractIndexClient::checkIndexExists()
 {
     if (!ensureInterface()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] cannot check index existence: interface unavailable";
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] cannot check index existence: interface unavailable";
         emit indexExistsResult(false, false);
         return;
     }
@@ -160,7 +159,7 @@ void AbstractIndexClient::handleIndexExistsReply(QDBusPendingCallWatcher *watche
     QDBusPendingReply<bool> reply = *watcher;
 
     if (reply.isError()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] failed to check if database exists:" << reply.error().message();
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] failed to check if database exists:" << reply.error().message();
         emit indexExistsResult(false, false);
     } else {
         emit indexExistsResult(reply.value(), true);
@@ -170,7 +169,7 @@ void AbstractIndexClient::handleIndexExistsReply(QDBusPendingCallWatcher *watche
 void AbstractIndexClient::startTask(TaskType type, const QStringList &paths, const QVariantMap &options)
 {
     if (!ensureInterface()) {
-        fmCritical() << "[" << m_descriptor.clientName << "] cannot start task: interface unavailable";
+        qCCritical(logDFMBase) << "[" << m_descriptor.clientName << "] cannot start task: interface unavailable";
         emit taskFailed(type, paths.join("|"), "Failed to connect to service");
         return;
     }
@@ -184,11 +183,11 @@ void AbstractIndexClient::startTask(TaskType type, const QStringList &paths, con
         method = QStringLiteral("UpdateIndexTask");
         break;
     default:
-        fmWarning() << "[" << m_descriptor.clientName << "] unknown task type:" << static_cast<int>(type);
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] unknown task type:" << static_cast<int>(type);
         return;
     }
 
-    fmDebug() << "[" << m_descriptor.clientName << "] sending" << method << "request for paths:" << paths << "options:" << options;
+    qCDebug(logDFMBase) << "[" << m_descriptor.clientName << "] sending" << method << "request for paths:" << paths << "options:" << options;
     auto watcher = new QDBusPendingCallWatcher(interface->asyncCall(method, QVariant::fromValue(paths), options), this);
     connect(watcher, &QDBusPendingCallWatcher::finished,
             this, [this, type, paths](QDBusPendingCallWatcher *watcher) {
@@ -199,7 +198,7 @@ void AbstractIndexClient::startTask(TaskType type, const QStringList &paths, con
 
                 if (reply.isError() || !reply.value()) {
                     const QString errorMsg = reply.isError() ? reply.error().message() : "Failed to start task";
-                    fmWarning() << "[" << m_descriptor.clientName << "] task start failed:" << errorMsg;
+                    qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] task start failed:" << errorMsg;
                     emit taskFailed(type, paths.join("|"), errorMsg);
                     return;
                 }
@@ -235,7 +234,7 @@ AbstractIndexClient::TaskType AbstractIndexClient::stringToTaskType(const QStrin
 
     const auto it = typeMap.find(type);
     if (it == typeMap.end()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] unknown task type string:" << type
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] unknown task type string:" << type
                     << "using default Create type";
         return TaskType::Create;
     }
@@ -251,10 +250,10 @@ void AbstractIndexClient::onDBusTaskFinished(const QString &type, const QString 
 
     const TaskType taskType = stringToTaskType(type);
     if (success) {
-        fmDebug() << "[" << m_descriptor.clientName << "] task completed successfully:" << type << "path:" << path;
+        qCDebug(logDFMBase) << "[" << m_descriptor.clientName << "] task completed successfully:" << type << "path:" << path;
         emit taskFinished(taskType, path, true);
     } else {
-        fmWarning() << "[" << m_descriptor.clientName << "] task failed:" << type << "path:" << path;
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] task failed:" << type << "path:" << path;
         emit taskFailed(taskType, path, "Task failed");
     }
 }
@@ -271,7 +270,7 @@ void AbstractIndexClient::onDBusTaskProgressChanged(const QString &type, const Q
 void AbstractIndexClient::checkHasRunningTask()
 {
     if (!ensureInterface()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] cannot check running tasks: interface unavailable";
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] cannot check running tasks: interface unavailable";
         emit hasRunningTaskResult(false, false);
         return;
     }
@@ -291,7 +290,7 @@ void AbstractIndexClient::handleHasRunningTaskReply(QDBusPendingCallWatcher *wat
     QDBusPendingReply<bool> reply = *watcher;
 
     if (reply.isError()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] failed to check running task:" << reply.error().message();
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] failed to check running task:" << reply.error().message();
         emit hasRunningTaskResult(false, false);
     } else {
         emit hasRunningTaskResult(reply.value(), true);
@@ -301,7 +300,7 @@ void AbstractIndexClient::handleHasRunningTaskReply(QDBusPendingCallWatcher *wat
 void AbstractIndexClient::checkHasRunningRootTask()
 {
     if (!ensureInterface()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] cannot check running root tasks: interface unavailable";
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] cannot check running root tasks: interface unavailable";
         emit hasRunningRootTaskResult(false, false);
         return;
     }
@@ -315,7 +314,7 @@ void AbstractIndexClient::checkHasRunningRootTask()
                 QDBusPendingReply<bool> reply = *watcher;
 
                 if (reply.isError()) {
-                    fmWarning() << "[" << m_descriptor.clientName << "] failed to check root task:" << reply.error().message();
+                    qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] failed to check root task:" << reply.error().message();
                     emit hasRunningRootTaskResult(false, false);
                     return;
                 }
@@ -327,7 +326,7 @@ void AbstractIndexClient::checkHasRunningRootTask()
 void AbstractIndexClient::getLastUpdateTime()
 {
     if (!ensureInterface()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] cannot get last update time: interface unavailable";
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] cannot get last update time: interface unavailable";
         emit lastUpdateTimeResult(QString(), false);
         return;
     }
@@ -347,7 +346,7 @@ void AbstractIndexClient::handleGetLastUpdateTimeReply(QDBusPendingCallWatcher *
     QDBusPendingReply<QString> reply = *watcher;
 
     if (reply.isError()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] get last update time failed:" << reply.error().message();
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] get last update time failed:" << reply.error().message();
         emit lastUpdateTimeResult(QString(), false);
     } else {
         emit lastUpdateTimeResult(reply.value(), true);
@@ -357,7 +356,7 @@ void AbstractIndexClient::handleGetLastUpdateTimeReply(QDBusPendingCallWatcher *
 void AbstractIndexClient::getIndexStatus()
 {
     if (!ensureInterface()) {
-        fmWarning() << "[" << m_descriptor.clientName << "] cannot get index status: interface unavailable";
+        qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] cannot get index status: interface unavailable";
         emit indexStatusResult(QString(), QString(), false);
         return;
     }
@@ -369,7 +368,7 @@ void AbstractIndexClient::getIndexStatus()
                 QDBusPendingReply<QVariantMap> reply = *watcher;
 
                 if (reply.isError()) {
-                    fmWarning() << "[" << m_descriptor.clientName << "] get index status failed:" << reply.error().message();
+                    qCWarning(logDFMBase) << "[" << m_descriptor.clientName << "] get index status failed:" << reply.error().message();
                     emit indexStatusResult(QString(), QString(), false);
                     return;
                 }
@@ -384,11 +383,11 @@ void AbstractIndexClient::getIndexStatus()
 void AbstractIndexClient::forceUpdateIndex(const QStringList &paths)
 {
     if (!ensureInterface()) {
-        fmCritical() << "[" << m_descriptor.clientName << "] cannot force update: interface unavailable";
+        qCCritical(logDFMBase) << "[" << m_descriptor.clientName << "] cannot force update: interface unavailable";
         return;
     }
 
-    fmInfo() << "[" << m_descriptor.clientName << "] requesting force update for" << paths.size() << "paths";
+    qCInfo(logDFMBase) << "[" << m_descriptor.clientName << "] requesting force update for" << paths.size() << "paths";
     QVariantMap options;
     options["manual"] = true;
     interface->asyncCall(QStringLiteral("ForceUpdateIndex"), QVariant::fromValue(paths), options);
@@ -397,11 +396,11 @@ void AbstractIndexClient::forceUpdateIndex(const QStringList &paths)
 void AbstractIndexClient::updateIndexBypassEnv(const QStringList &paths)
 {
     if (!ensureInterface()) {
-        fmCritical() << "[" << m_descriptor.clientName << "] cannot update (bypass env): interface unavailable";
+        qCCritical(logDFMBase) << "[" << m_descriptor.clientName << "] cannot update (bypass env): interface unavailable";
         return;
     }
 
-    fmInfo() << "[" << m_descriptor.clientName << "] requesting update (bypass env, CPU limited) for" << paths.size() << "paths";
+    qCInfo(logDFMBase) << "[" << m_descriptor.clientName << "] requesting update (bypass env, CPU limited) for" << paths.size() << "paths";
     QVariantMap options;
     options["manual"] = false;
     interface->asyncCall(QStringLiteral("ForceUpdateIndex"), QVariant::fromValue(paths), options);
@@ -409,6 +408,6 @@ void AbstractIndexClient::updateIndexBypassEnv(const QStringList &paths)
 
 void AbstractIndexClient::onDBusIndexStatusChanged(const QString &state, const QString &grade)
 {
-    fmDebug() << "[" << m_descriptor.clientName << "] index status changed - state:" << state << "grade:" << grade;
+    qCDebug(logDFMBase) << "[" << m_descriptor.clientName << "] index status changed - state:" << state << "grade:" << grade;
     emit indexStatusChanged(state, grade);
 }

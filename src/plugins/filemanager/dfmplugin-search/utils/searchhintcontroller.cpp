@@ -4,8 +4,8 @@
 
 #include "searchhintcontroller.h"
 #include "utils/searchhelper.h"
-#include "utils/textindexclient.h"
-#include "utils/ocrindexclient.h"
+#include <dfm-base/utils/indexclients/textindexclient.h>
+#include <dfm-base/utils/indexclients/ocrindexclient.h>
 
 #include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 #include <dfm-base/dfm_event_defines.h>

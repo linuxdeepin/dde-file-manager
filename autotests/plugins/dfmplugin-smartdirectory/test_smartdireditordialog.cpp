@@ -119,8 +119,8 @@ TEST(SmartDirEditorDialogTest, ParsesDescriptionAndAutoNames)
     EXPECT_TRUE(saveButton->isEnabled());
 
     const SmartDirEditorState parsedState = dialog.currentState();
-    EXPECT_TRUE(parsedState.targets.contains(QStringLiteral("content")));
-    EXPECT_TRUE(parsedState.targets.contains(QStringLiteral("ocr")));
+    EXPECT_EQ(parsedState.targets,
+              (QStringList { QStringLiteral("fileName"), QStringLiteral("content") }));
 }
 
 TEST(SmartDirEditorDialogTest, WhitespaceDescriptionUsesParserResult)

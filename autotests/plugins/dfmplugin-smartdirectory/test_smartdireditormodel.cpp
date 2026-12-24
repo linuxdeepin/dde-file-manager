@@ -357,7 +357,8 @@ TEST(SmartDirIntentMappingTest, SemanticDescriptionProducesThreeGroups)
     EXPECT_EQ(mapped.conditions.at(2).time.semantic, SmartDirTimeSemantic::Relative);
     EXPECT_EQ(mapped.conditions.at(2).time.durationValue, 30);
     EXPECT_EQ(mapped.conditions.at(2).time.durationUnit, SmartDirTimeUnit::Day);
-    EXPECT_EQ(mapped.targets, SmartDirEditorModel::defaultTargets());
+    EXPECT_EQ(mapped.targets,
+              (QStringList { QStringLiteral("fileName"), QStringLiteral("content") }));
 }
 
 TEST(SmartDirIntentMappingTest, WhitespaceInputUsesParserKeywordsAndFileType)
@@ -372,7 +373,8 @@ TEST(SmartDirIntentMappingTest, WhitespaceInputUsesParserKeywordsAndFileType)
     EXPECT_EQ(mapped.conditions.at(1).dimension, SmartDirEditorDimension::FileType);
     EXPECT_EQ(mapped.conditions.at(1).fileTypes, QStringList { QStringLiteral("pdf") });
     EXPECT_EQ(findMappedCondition(mapped, SmartDirEditorDimension::Time), nullptr);
-    EXPECT_EQ(mapped.targets, SmartDirEditorModel::defaultTargets());
+    EXPECT_EQ(mapped.targets,
+              (QStringList { QStringLiteral("fileName"), QStringLiteral("content") }));
 }
 
 TEST(SmartDirIntentMappingTest, HiddenAttributeUsesNativeBaseFlagSilently)
@@ -520,7 +522,7 @@ TEST(SmartDirIntentMappingTest, MonthPhraseUsesRollingMonthAndBirthOrModify)
     EXPECT_EQ(type->fileTypes, QStringList { QStringLiteral("spreadsheet") });
     EXPECT_TRUE(type->extensions.isEmpty());
     EXPECT_EQ(mapped.entryKind, SmartDirEntryKind::Any);
-    EXPECT_EQ(mapped.targets, SmartDirEditorModel::defaultTargets());
+    EXPECT_EQ(mapped.targets, QStringList { QStringLiteral("fileName") });
 }
 
 TEST(SmartDirIntentMappingTest, ExcelDocumentDoesNotOverExpandGeneralType)
@@ -662,4 +664,53 @@ TEST(SmartDirEditorModelTest, AvailableRootPathRejectsMissingAndTrash)
     EXPECT_FALSE(SmartDirEditorModel::isAvailableRootPath(trashDir + QStringLiteral("/files")));
     EXPECT_FALSE(SmartDirEditorModel::isAvailableRootPath(
             QDir::homePath() + QStringLiteral("/.Trash")));
+}
+
+TEST(SmartDirEditorModelTest, DeriveImplicitTargetsNarrowsImageAndDocumentRules)
+{
+    const SmartDirEditorCondition keyword =
+            SmartDirEditorCondition::makeKeyword({ QStringLiteral("screenshot") });
+    const SmartDirEditorCondition image =
+            SmartDirEditorCondition::makeFileType({ QStringLiteral("image") });
+    const SmartDirEditorCondition pdf =
+            SmartDirEditorCondition::makeFileType({ QStringLiteral("pdf") });
+    const SmartDirEditorCondition excel =
+            SmartDirEditorCondition::makeFileType({ QStringLiteral("excel") });
+
+    EXPECT_EQ(SmartDirEditorModel::deriveImplicitTargets({ keyword, image }),
+              (QStringList { QStringLiteral("fileName"), QStringLiteral("ocr") }));
+    EXPECT_EQ(SmartDirEditorModel::deriveImplicitTargets({ keyword, pdf }),
+              (QStringList { QStringLiteral("fileName"), QStringLiteral("content") }));
+    EXPECT_EQ(SmartDirEditorModel::deriveImplicitTargets({ keyword, image, pdf }),
+              SmartDirEditorModel::defaultTargets());
+    EXPECT_EQ(SmartDirEditorModel::deriveImplicitTargets({ keyword }),
+              SmartDirEditorModel::defaultTargets());
+    EXPECT_EQ(SmartDirEditorModel::deriveImplicitTargets({ image }),
+              QStringList { QStringLiteral("fileName") });
+    EXPECT_EQ(SmartDirEditorModel::deriveImplicitTargets({ keyword, image }, true, SmartDirEntryKind::FilesOnly),
+              QStringList { QStringLiteral("fileName") });
+    EXPECT_EQ(SmartDirEditorModel::deriveImplicitTargets({ keyword, excel }, false, SmartDirEntryKind::DirectoriesOnly),
+              QStringList { QStringLiteral("fileName") });
+}
+
+TEST(SmartDirEditorModelTest, BuildDefinitionAppliesImplicitTargetsButPreservesExplicitOnes)
+{
+    SmartDirEditorState state;
+    state.name = QStringLiteral("Screenshots");
+    state.conditions.append(SmartDirEditorCondition::makeKeyword({ QStringLiteral("screenshot") }));
+    state.conditions.append(SmartDirEditorCondition::makeFileType({ QStringLiteral("image") }));
+
+    bool ok = false;
+    SmartDirDefinition derived =
+            SmartDirEditorModel::buildDefinition(state, buildOptions(), nullptr, &ok);
+    ASSERT_TRUE(ok);
+    EXPECT_EQ(derived.targets,
+              (QStringList { QStringLiteral("fileName"), QStringLiteral("ocr") }));
+
+    state.targets = { QStringLiteral("content"), QStringLiteral("ocr") };
+    SmartDirDefinition explicitTargets =
+            SmartDirEditorModel::buildDefinition(state, buildOptions(), nullptr, &ok);
+    ASSERT_TRUE(ok);
+    EXPECT_EQ(explicitTargets.targets,
+              (QStringList { QStringLiteral("content"), QStringLiteral("ocr") }));
 }

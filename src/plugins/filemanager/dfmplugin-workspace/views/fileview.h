@@ -66,6 +66,7 @@ public:
     QList<QAction *> toolBarActionList() const override;
     QList<QUrl> selectedUrlList() const override;
     void refresh() override;
+    void refreshEmptyTip();
     void doItemsLayout() override;
     void reset() override;
 

@@ -40,46 +40,7 @@ function(dfm_setup_search_dependencies target_name)
         message(STATUS "DFM: Added ARM_PROCESSOR definition for aarch64")
     endif()
     
-    # Setup DBus interface generation
-    dfm_setup_search_dbus_interfaces(${target_name})
-    
     message(STATUS "DFM: Search plugin dependencies configured successfully")
-endfunction()
-
-# Function to setup search-specific DBus interfaces
-function(dfm_setup_search_dbus_interfaces target_name)
-    message(STATUS "DFM: Setting up search DBus interfaces for: ${target_name}")
-    
-    set(TEXTINDEX_DBUS_INTERFACE_FILE "${DFM_ASSETS_DIR}/dbus/org.deepin.Filemanager.TextIndex.xml")
-    set(OCRINDEX_DBUS_INTERFACE_FILE "${DFM_ASSETS_DIR}/dbus/org.deepin.Filemanager.OcrIndex.xml")
-    set(FILENAMEINDEX_DBUS_INTERFACE_FILE "${DFM_ASSETS_DIR}/dbus/org.deepin.Filemanager.FileNameIndex.xml")
-    set(INTERFACE_SOURCES)
-
-    if(EXISTS "${TEXTINDEX_DBUS_INTERFACE_FILE}")
-        message(STATUS "DFM: Found TextIndex DBus interface file: ${TEXTINDEX_DBUS_INTERFACE_FILE}")
-        qt_add_dbus_interface(INTERFACE_SOURCES ${TEXTINDEX_DBUS_INTERFACE_FILE} textindex_interface)
-    else()
-        message(WARNING "DFM: TextIndex DBus interface file not found: ${TEXTINDEX_DBUS_INTERFACE_FILE}")
-    endif()
-
-    if(EXISTS "${OCRINDEX_DBUS_INTERFACE_FILE}")
-        message(STATUS "DFM: Found OcrIndex DBus interface file: ${OCRINDEX_DBUS_INTERFACE_FILE}")
-        qt_add_dbus_interface(INTERFACE_SOURCES ${OCRINDEX_DBUS_INTERFACE_FILE} ocrindex_interface)
-    else()
-        message(WARNING "DFM: OcrIndex DBus interface file not found: ${OCRINDEX_DBUS_INTERFACE_FILE}")
-    endif()
-
-    if(EXISTS "${FILENAMEINDEX_DBUS_INTERFACE_FILE}")
-        message(STATUS "DFM: Found FileNameIndex DBus interface file: ${FILENAMEINDEX_DBUS_INTERFACE_FILE}")
-        qt_add_dbus_interface(INTERFACE_SOURCES ${FILENAMEINDEX_DBUS_INTERFACE_FILE} filenameindex_interface)
-    else()
-        message(WARNING "DFM: FileNameIndex DBus interface file not found: ${FILENAMEINDEX_DBUS_INTERFACE_FILE}")
-    endif()
-
-    if(INTERFACE_SOURCES)
-        target_sources(${target_name} PRIVATE ${INTERFACE_SOURCES})
-        message(STATUS "DFM: Added search DBus interface sources to target")
-    endif()
 endfunction()
 
 message(STATUS "DFM: Search plugin dependencies configuration loaded") 
