@@ -176,7 +176,7 @@ private:
     QWidget *conditionsContainer { nullptr };
     QVBoxLayout *conditionsLayout { nullptr };
     QPushButton *addConditionButton { nullptr };
-    QPushButton *restoreNameButton { nullptr };
+    QLabel *restoreNameLabel { nullptr };
     DTK_WIDGET_NAMESPACE::DLineEdit *nameEdit { nullptr };
     QLabel *validationLabel { nullptr };
     QPushButton *cancelButton { nullptr };
