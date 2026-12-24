@@ -110,21 +110,24 @@ TEST_F(TestCore, Start_Success_ReturnsTrue)
     bool devMngStartMonitorCalled = false;
     bool systemBusConnectCalled = false;
 
-    // // Mock QDBusConnection
-    // stub.set_lamda(&QDBusConnection::sessionBus, []() {
-    //     __DBG_STUB_INVOKE__
-    //     return QDBusConnection("test");
-    // });
+    // Mock QDBusConnection：Core::start() 开头即检查 sessionBus().isConnected()，
+    // 不连通直接 return false（#1175 容器无 session bus 实测：下方 5 个断言全失败）。
+    // 本用例验证的是"总线可用时的成功路径"，与姊妹用例
+    // Start_DBusConnectionFailed_ReturnsFalse 同款桩法，使其不依赖执行环境。
+    stub.set_lamda(&QDBusConnection::sessionBus, []() {
+        __DBG_STUB_INVOKE__
+        return QDBusConnection("test");
+    });
 
-    // stub.set_lamda(&QDBusConnection::isConnected, []() {
-    //     __DBG_STUB_INVOKE__
-    //     return true;
-    // });
+    stub.set_lamda(&QDBusConnection::isConnected, []() {
+        __DBG_STUB_INVOKE__
+        return true;
+    });
 
-    // stub.set_lamda(&QDBusConnection::systemBus, []() {
-    //     __DBG_STUB_INVOKE__
-    //     return QDBusConnection("test");
-    // });
+    stub.set_lamda(&QDBusConnection::systemBus, []() {
+        __DBG_STUB_INVOKE__
+        return QDBusConnection("test");
+    });
 
     using ConnectFunc = bool (QDBusConnection::*)(const QString &, const QString &, const QString &, const QString &, QObject *, const char *);
     stub.set_lamda(static_cast<ConnectFunc>(&QDBusConnection::connect), [&](QDBusConnection *, const QString &service, const QString &path, const QString &interface, const QString &name, QObject *receiver, const char *slot) {

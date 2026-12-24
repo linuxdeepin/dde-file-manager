@@ -12,6 +12,7 @@
 #include <dfm-base/base/device/devicemanager.h>
 #include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 #include <dfm-base/utils/dialogmanager.h>
+#include <dfm-base/utils/systemservicemanager.h>
 #include <dfm-base/base/configs/settingbackend.h>
 
 #include <QUrl>
@@ -117,6 +118,14 @@ TEST_F(UT_SmbBrowserUtils, StartService)
 
 TEST_F(UT_SmbBrowserUtils, CheckAndEnableService)
 {
+    // checkAndEnableService 先经 SystemServiceManager::serviceExists 查 systemd 单元，
+    // 该调用走真实系统总线；无 systemd D-Bus 的容器里恒返回 false（#1175 实测
+    // "Not connected to D-Bus server"，smbd/smb 两处断言假失败）。桩住它，使本
+    // 用例只验证 checkAndEnableService 自身的分派逻辑（运行中→true / 未运行→
+    // 启用结果 / 非法名→false），不依赖执行环境。
+    stub.set_lamda(&dfmbase::SystemServiceManager::serviceExists,
+                   [](dfmbase::SystemServiceManager *, const QString &) { return true; });
+
     bool serviceRunning = true;
     stub.set_lamda(smb_browser_utils::isServiceRuning, [&] { __DBG_STUB_INVOKE__ return serviceRunning; });
     EXPECT_TRUE(smb_browser_utils::checkAndEnableService("smbd"));

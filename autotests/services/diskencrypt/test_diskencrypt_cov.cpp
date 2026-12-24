@@ -960,6 +960,25 @@ TEST_F(MiscHelpersTest, JobFileHelper_CreateFilesFailWithoutRoot)
     args.devPath = "/dev/ut0";
     args.devType = job_type::TypeFstab;
 
+    if (::geteuid() == 0) {
+        // CI 容器以 root 运行：/etc/usec-crypt 可写，"无权限而失败"的前提不成立
+        // （#1175 实测 enc/dec 均返回 0）。改为验证成功路径并立即清理——否则残留的
+        // encrypt.json/decrypt.json 会污染后续 NoFiles 类用例。
+        const int encRoot = job_file_helper::createEncryptJobFile(args);
+        EXPECT_EQ(encRoot, 0);
+        EXPECT_EQ(args.jobFile, QString(kUSecConfigDir) + "/encrypt.json");
+        EXPECT_TRUE(QFile::exists(args.jobFile));
+        EXPECT_EQ(job_file_helper::removeJobFile(args.jobFile), 0);
+
+        const int decRoot = job_file_helper::createDecryptJobFile(args);
+        const QString decFile = QString(kUSecConfigDir) + "/decrypt.json";
+        EXPECT_EQ(decRoot, 0);
+        EXPECT_TRUE(QFile::exists(decFile));
+        EXPECT_EQ(job_file_helper::removeJobFile(decFile), 0);
+        EXPECT_FALSE(job_file_helper::hasJobFile());
+        return;
+    }
+
     // Act
     const int enc = job_file_helper::createEncryptJobFile(args);
     const int dec = job_file_helper::createDecryptJobFile(args);
@@ -994,6 +1013,9 @@ TEST_F(MiscHelpersTest, JobFileHelper_CheckJobs_NoFiles_Noop)
 {
     // Arrange
     const bool before = job_file_helper::hasJobFile();
+    if (before)
+        GTEST_SKIP() << "pre-existing job files under " << kUSecConfigDir
+                     << "; the no-files premise does not hold in this environment";
 
     // Act
     job_file_helper::checkJobs();
@@ -1113,6 +1135,9 @@ public:
     void TearDown() override
     {
         stub.clear();
+        // root 环境下 writePendingFile 会真实落盘通知文件，清理以免污染后续用例
+        // 与同进程的其它 OverlayDMNotify 相关测试
+        QFile::remove(QString(kOverlayDMNotifyFile));
     }
 };
 
@@ -1231,8 +1256,11 @@ TEST_F(OverlayDMNotifyTest, WritePendingFile_UnwritableDir_SafeReturn)
                 OverlayDMNotifyHelper::instance()->writePendingFile(true, 0, user));
 
     // Assert
-    // 目录由 root 持有，普通用户无法创建 → 不应产生通知文件（该目录为空）
-    EXPECT_FALSE(QFile::exists(QString(kOverlayDMNotifyFile)));
+    // 目录由 root 持有，普通用户无法创建 → 不应产生通知文件（该目录为空）。
+    // CI 容器以 root 运行时目录可写，文件会被真实写入（#1175 实测），此时
+    // "不可写"前提不成立，仅保留不崩溃断言；残留文件由 TearDown 清理。
+    if (::geteuid() != 0)
+        EXPECT_FALSE(QFile::exists(QString(kOverlayDMNotifyFile)));
 }
 
 // ensureNotificationDelivery：无活动用户 / 文件管理器未运行时的完整路径。
@@ -1256,7 +1284,9 @@ TEST_F(OverlayDMNotifyTest, EnsureNotificationDelivery_FullFlowWithStubs)
 
     // Assert
     EXPECT_EQ(g_startDetachedCalls, 1) << "file manager should be launched when not running";
-    EXPECT_FALSE(QFile::exists(QString(kOverlayDMNotifyFile)));
+    // 同上：root 下通知文件可被真实写入，"不可写"断言仅在非 root 生效
+    if (::geteuid() != 0)
+        EXPECT_FALSE(QFile::exists(QString(kOverlayDMNotifyFile)));
 }
 
 /******************************************************************************/
@@ -2731,6 +2761,23 @@ TEST_F(MarkerFileTest, CreateMarkerFile_SettingsDirNotCreatable_Fails)
     DiskEncryptSetupPrivate *p = nullptr;
     DiskEncryptSetup *s = makeService(&p);
     ASSERT_NE(p, nullptr);
+
+    if (::geteuid() == 0) {
+        // CI 容器以 root 运行：settings 目录可创建，marker 文件写入成功（#1175
+        // 实测 flag/pending 均为 true），"不可创建"前提不成立。改为验证成功路径
+        // 并清理，避免 marker 文件残留影响依赖其不存在的其它用例。
+        const bool settingsDirExisted = QDir(QString(kOverlayDMSettingsDir)).exists();
+        EXPECT_TRUE(p->createOverlayDMFlagFile());
+        EXPECT_TRUE(p->createOverlayDMPendingFile());
+        EXPECT_TRUE(QFile::exists(QString(kOverlayDMFlagFile)));
+        EXPECT_TRUE(QFile::exists(QString(kOverlayDMPendingFile)));
+        EXPECT_EQ(p->removeMarkerFile(QString(kOverlayDMFlagFile)), true);
+        EXPECT_EQ(p->removeMarkerFile(QString(kOverlayDMPendingFile)), true);
+        if (!settingsDirExisted)
+            QDir().rmdir(QString(kOverlayDMSettingsDir));
+        delete s;
+        return;
+    }
 
     // Act
     const bool flag = p->createOverlayDMFlagFile();

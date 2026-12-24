@@ -165,6 +165,14 @@ TEST_F(LocalFileHandlerTest, ErrorStringAndErrorCodeAfterFailure)
 
 TEST_F(LocalFileHandlerTest, DefaultTerminalPathNonEmpty)
 {
+    // defaultTerminalPath() 依次探测固定路径的终端程序并回退 QStandardPaths
+    // 查找 xterm（localfilehandler.cpp:775-787）。CI 容器三者都不存在（#1175
+    // 实测返回空串）。桩死 QFileInfo::exists 静态重载（与
+    // test_realevents_dispatch.cpp:646 同款先例）使第一个探测命中，验证
+    // 本用例意图的"命中终端候选即返回非空路径"契约，不依赖宿主安装。
+    stub_ext::StubExt stub;
+    stub.set_lamda(static_cast<bool (*)(const QString &)>(&QFileInfo::exists),
+                   [](const QString &) -> bool { return true; });
     QString term = handler.defaultTerminalPath();
     EXPECT_FALSE(term.isEmpty());
 }

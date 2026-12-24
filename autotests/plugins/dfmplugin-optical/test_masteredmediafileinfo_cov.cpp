@@ -21,6 +21,7 @@
 #include <dfm-base/base/schemefactory.h>
 #include <dfm-base/dbusservice/global_server_defines.h>
 #include <dfm-base/file/local/syncfileinfo.h>
+#include <dfm-base/utils/sysinfoutils.h>
 
 #include <QTemporaryDir>
 #include <QUrl>
@@ -249,6 +250,12 @@ TEST_F(UT_MasteredMediaFileInfoCov, CanAttributes_AllBranches)
     // Act: rename needs a proxy
 
     // Assert
+    // kCanRename=false 分支由 MasteredMediaFileInfo 自身"无 proxy 即 false"返回，
+    // 不依赖宿主权限；而 staging(kCanRename)=true 需经 SyncFileInfo 的 canRename：
+    // root 下 SysInfoUtils::isRootUser() 为 true，直接放行（CI 容器以 root 跑，
+    // #1175 实测该断言真值即此因）；非 root 则取决于 staging 临时目录权限。
+    // 桩 isRootUser 为非 root 使两条期望都在任意环境成立（文件/目录归当前用户）。
+    stub.set_lamda(&SysInfoUtils::isRootUser, []() -> bool { return false; });
     EXPECT_EQ(stagingInfo.canAttributes(FileInfo::FileCanType::kCanRename), false);
     EXPECT_EQ(proxied.canAttributes(FileInfo::FileCanType::kCanRename), true);
 

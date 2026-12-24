@@ -18,8 +18,13 @@ using namespace dfmbase::SysInfoUtils;
 
 TEST(SysInfoUtilsTest, GetUserReturnsNonEmptyInTestEnv)
 {
+    // getUser() 返回读取环境变量 USER 的静态缓存（sysinfoutils.cpp:25）。
+    // "测试环境 USER 已设置"的前提在 CI 容器中不成立（#1175 实测 USER 未设，
+    // 返回空串）。在首次调用前补齐 USER，使本用例真正验证"USER 有值则返回值
+    // 非空"的契约，不再依赖执行环境。
+    if (qEnvironmentVariableIsEmpty("USER"))
+        qputenv("USER", "ut-user");
     QString user = getUser();
-    // In the test environment USER env is set
     EXPECT_FALSE(user.isEmpty());
 }
 

@@ -19,6 +19,7 @@
 #include <QPointer>
 #include <QSignalSpy>
 #include <QTemporaryFile>
+#include <unistd.h>
 
 DFMBASE_USE_NAMESPACE
 using namespace plugin_filepreview;
@@ -165,6 +166,16 @@ TEST_F(UT_MarkdownPreview, SetFileUrl_FileOpenFailure_ReturnsFalse)
     ASSERT_TRUE(permissionHolder.setPermissions(QFileDevice::Permissions()));
     ASSERT_TRUE(QFileInfo::exists(path));
     ASSERT_GT(QFileInfo(path).size(), 0);
+
+    // 清空权限位对 root 无效（容器以 root 跑，#1175 实测 setFileUrl 仍返回
+    // true）。root 下改为桩死 QFile::open(OpenMode) 返回 false，真实模拟
+    // "打开失败"路径；非 root 由权限位自然触发。QFile::open(OpenMode) 是虚
+    // 函数，按仓库既有写法取虚表表项的代码地址打桩。
+    if (::geteuid() == 0) {
+        using QFileOpenFn = bool (*)(QFile *, QIODevice::OpenMode);
+        stub.set_lamda((QFileOpenFn)((bool (QFile::*)(QIODevice::OpenMode))&QFile::open),
+                       [](QFile *, QIODevice::OpenMode) -> bool { return false; });
+    }
 
     EXPECT_FALSE(preview->setFileUrl(QUrl::fromLocalFile(path)));
 

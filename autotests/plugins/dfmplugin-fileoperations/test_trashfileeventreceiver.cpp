@@ -25,6 +25,7 @@
 #include <dfm-base/utils/windowutils.h>
 #include <dfm-base/base/application/application.h>
 #include <dfm-io/denumerator.h>
+#include <dfm-framework/event/event.h>
 
 DFMBASE_USE_NAMESPACE
 DPFILEOPERATIONS_USE_NAMESPACE
@@ -98,6 +99,20 @@ TEST_F(TestTrashFileEventReceiver, DoMoveToTrash_HandledByOtherPlugin)
 {
     int execRet = QDialog::Rejected;
     stub.set_lamda(VADDR(QDialog, exec), [&] { __DBG_STUB_INVOKE__ return execRet; });
+
+    // 注册 hook 事件类型并 follow 一个"已处理"监听器：用例本意即验证
+    // hook 命中时 doMoveToTrash 直接返回 nullptr。per-plugin 测试二进制未加载
+    // 声明该 hook 的插件库，容器/无插件环境下 dpfHookSequence->run 恒返回 false
+    // 而落入真实 move-to-trash 返回非空 handle（#1175 实测假失败）。
+    dpf::Event::instance()->registerEventType(dpf::EventStratege::kHook,
+                                              "dfmplugin_fileoperations",
+                                              "hook_Operation_MoveToTrash");
+    struct Listener : public QObject {
+        bool handle(const quint64, const QList<QUrl> &,
+                    const DFMBASE_NAMESPACE::AbstractJobHandler::JobFlags) { return true; }
+    } listener;
+    ASSERT_TRUE(dpfHookSequence->follow("dfmplugin_fileoperations", "hook_Operation_MoveToTrash",
+                                        &listener, &Listener::handle));
 
     QUrl testFile = createTestFile("test.txt");
     QList<QUrl> sources = { testFile };

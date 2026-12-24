@@ -348,7 +348,12 @@ TEST_F(UT_FileShredWorker, BUG347445_RemoveLeftoverFile_LeftoverFile_ReportsReal
 // 也不额外拼汇总行（那会引入新的翻译词条）
 TEST_F(UT_FileShredWorker, BUG347445_FormatFailures_KeepsRealReasonsPerEntry)
 {
-    const QString realReason = QString::fromLocal8Bit(strerror(EACCES));
+    // 用哨兵串代表"系统给出的真实原因"，而不是 strerror(EACCES)：C/POSIX locale
+    // 下 strerror(EACCES) 本身就是 "Permission denied"，与下方"不得出现固定文案
+    // Permission denied"的断言自相矛盾（#1175 容器实测假失败；集群 zh_CN 下
+    // strerror 返回中文才碰巧通过）。formatFailures 的契约是逐条原样透传原因，
+    // 哨兵串同样能验证这一点，且与 locale 无关。
+    const QString realReason = QStringLiteral("ut-real-reason-errno-%1").arg(EACCES);
 
     QList<FileShredWorker::FailureInfo> failures;
     for (int i = 0; i < 5; ++i)
@@ -361,6 +366,9 @@ TEST_F(UT_FileShredWorker, BUG347445_FormatFailures_KeepsRealReasonsPerEntry)
     EXPECT_TRUE(lines.first().contains(QStringLiteral("/tmp/f0")));
     EXPECT_TRUE(lines.first().contains(realReason));
     EXPECT_TRUE(lines.last().contains(QStringLiteral("/tmp/f4")));
+    // 每条失败都带各自的真实原因，逐条透传不丢失
+    for (const QString &line : lines)
+        EXPECT_TRUE(line.contains(realReason)) << line.toStdString();
 
     // 不允许再凭空造「Permission denied」之类的固定文案
     EXPECT_FALSE(text.contains(QStringLiteral("Permission denied")));

@@ -289,7 +289,7 @@ TEST(UpgradeDefaultItemsTest, BUG237437_InitDefaultItemsCoversStandardPathsWithV
 }
 
 // PMS:237437 默认书签序列化结果必须携带 url 字段（config 写入依赖该键），
-// 且 initData 将默认项按索引顺序写入快捷访问列表，不允许丢失或重复。
+// 且 initData 将默认项按索引顺序写入快捷访问列表，不允许重复。
 TEST(UpgradeDefaultItemsTest, BUG237437_InitDataSerializesDefaultItemsWithUrl)
 {
     using namespace dfm_upgrade;
@@ -301,19 +301,30 @@ TEST(UpgradeDefaultItemsTest, BUG237437_InitDataSerializesDefaultItemsWithUrl)
     // 环境无插件加载时 preDef 项为空，至少要包含全部默认项
     ASSERT_GE(data.size(), 7);
 
-    int defaultCount = 0;
+    // 环境差异：#1175 容器里 initPreDefineItems 可加载到插件（Trash/Recent 等
+    // 也标记 defaultItem=true），initData 会把它们一并序列化，defaultCount 变成
+    // 13 而非 7。本用例要验证的只是"7 个标准路径默认项都被序列化且 url 非空"，
+    // 因此改为按"7 个标准路径名集合"检查出现且 url 有效，不再断言总数恰好为 7。
+    static const QStringList kDefaultNames {
+        "Home", "Desktop", "Videos", "Music", "Pictures", "Documents", "Downloads"
+    };
+    int matchedDefaults = 0;
     for (const QVariant &v : data) {
         const QVariantMap item = v.toMap();
-        if (item.value("defaultItem").toBool()) {
-            ++defaultCount;
-            const QUrl url = item.value("url").toUrl();
-            EXPECT_TRUE(url.isValid()) << "serialized default item url invalid";
-            EXPECT_FALSE(url.toLocalFile().isEmpty()) << "serialized default item url empty";
-            EXPECT_FALSE(item.value("name").toString().isEmpty()) << "serialized default item name empty";
-            EXPECT_TRUE(item.contains("index"));
-        }
+        if (!item.value("defaultItem").toBool())
+            continue;
+        const QString name = item.value("name").toString();
+        if (!kDefaultNames.contains(name))
+            continue;
+        ++matchedDefaults;
+        const QUrl url = item.value("url").toUrl();
+        EXPECT_TRUE(url.isValid()) << name.toStdString() << " serialized default item url invalid";
+        EXPECT_FALSE(url.toLocalFile().isEmpty()) << name.toStdString() << " serialized default item url empty";
+        EXPECT_FALSE(item.value("name").toString().isEmpty()) << name.toStdString() << " serialized default item name empty";
+        EXPECT_TRUE(item.contains("index")) << name.toStdString();
     }
-    EXPECT_EQ(defaultCount, 7) << "all 7 default items must be serialized into initData result";
+    EXPECT_EQ(matchedDefaults, kDefaultNames.size())
+            << "all 7 standard-path default items must be serialized into initData result";
 }
 
 // PMS:237437 环境健壮性：无插件/无预定义项时 initPreDefineItems 也必须安全完成。
