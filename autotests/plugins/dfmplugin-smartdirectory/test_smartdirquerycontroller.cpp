@@ -430,8 +430,8 @@ TEST(SmartDirQueryControllerTest, TypeExtensionsAndPresetExclusionsReachOptions)
 
     ASSERT_EQ(backend.requests.size(), 1);
     DFMSEARCH::FileNameOptionsAPI api(backend.requests.first().options);
-    EXPECT_EQ(api.fileExtensions(), QStringList({ QStringLiteral("doc"),
-                                                  QStringLiteral("docx") }));
+    EXPECT_EQ(api.fileExtensions(), QStringList({ QStringLiteral("docx"),
+                                                  QStringLiteral("doc") }));
     EXPECT_TRUE(backend.requests.first().options.searchExcludedPaths().contains(
             root + QStringLiteral("/.cache")));
 }

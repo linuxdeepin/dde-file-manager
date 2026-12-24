@@ -496,7 +496,7 @@ TEST(SmartDirConditionRowTest, FileTypeSubmenuSupportsSelectAllPartialAndOther)
     docx->trigger();
     QApplication::processEvents();
     EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("document")),
-              (QStringList { QStringLiteral("doc"), QStringLiteral("docx") }));
+              (QStringList { QStringLiteral("docx"), QStringLiteral("doc") }));
 
     // "Select all" and partial selections are mutually exclusive.
     selectAll->trigger();
@@ -506,21 +506,21 @@ TEST(SmartDirConditionRowTest, FileTypeSubmenuSupportsSelectAllPartialAndOther)
     EXPECT_TRUE(selectAll->isChecked());
 
     // Extensions beyond the first six live in the third-level "Other" menu.
-    QAction *wps = findMenuAction(other->menu(), QStringLiteral("WPS"));
-    ASSERT_NE(wps, nullptr);
-    wps->trigger();
+    QAction *md = findMenuAction(other->menu(), QStringLiteral("MD"));
+    ASSERT_NE(md, nullptr);
+    md->trigger();
     QApplication::processEvents();
     EXPECT_FALSE(row.condition().fileTypes.contains(QStringLiteral("document")));
     EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("document")),
-              QStringList { QStringLiteral("wps") });
-    EXPECT_TRUE(wps->isChecked());
+              QStringList { QStringLiteral("md") });
+    EXPECT_TRUE(md->isChecked());
 
     doc->trigger();
     QApplication::processEvents();
     EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("document")),
-              (QStringList { QStringLiteral("doc"), QStringLiteral("wps") }));
+              (QStringList { QStringLiteral("doc"), QStringLiteral("md") }));
     EXPECT_TRUE(doc->isChecked());
-    EXPECT_TRUE(wps->isChecked());
+    EXPECT_TRUE(md->isChecked());
     menu->close();
     QApplication::processEvents();
 }
@@ -531,16 +531,13 @@ TEST(SmartDirConditionRowTest, PrefixRelatedExtensionsToggleIndependently)
     QMenu *menu = openFileTypeMenu(row);
     ASSERT_NE(menu, nullptr);
 
-    // Extensions beyond the first six live in the "Other" submenu.
+    // Prefix-related extensions share the first-level presentation submenu.
     QAction *presentations = findMenuAction(menu, QStringLiteral("Presentations"));
     ASSERT_NE(presentations, nullptr);
     ASSERT_NE(presentations->menu(), nullptr);
-    QAction *other = findMenuAction(presentations->menu(), QStringLiteral("Other"));
-    ASSERT_NE(other, nullptr);
-    ASSERT_NE(other->menu(), nullptr);
-    QAction *ppt = findMenuAction(other->menu(), QStringLiteral("PPT"));
-    QAction *pptx = findMenuAction(other->menu(), QStringLiteral("PPTX"));
-    QAction *pptm = findMenuAction(other->menu(), QStringLiteral("PPTM"));
+    QAction *ppt = findMenuAction(presentations->menu(), QStringLiteral("PPT"));
+    QAction *pptx = findMenuAction(presentations->menu(), QStringLiteral("PPTX"));
+    QAction *pptm = findMenuAction(presentations->menu(), QStringLiteral("PPTM"));
     ASSERT_NE(ppt, nullptr);
     ASSERT_NE(pptx, nullptr);
     ASSERT_NE(pptm, nullptr);
@@ -556,14 +553,14 @@ TEST(SmartDirConditionRowTest, PrefixRelatedExtensionsToggleIndependently)
     QApplication::processEvents();
     EXPECT_FALSE(row.condition().fileTypes.contains(QStringLiteral("presentation")));
     EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("presentation")),
-              (QStringList { QStringLiteral("ppt"), QStringLiteral("pptx") }));
+              (QStringList { QStringLiteral("pptx"), QStringLiteral("ppt") }));
     EXPECT_TRUE(ppt->isChecked());
     EXPECT_TRUE(pptx->isChecked());
 
     pptm->trigger();
     QApplication::processEvents();
     EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("presentation")),
-              (QStringList { QStringLiteral("ppt"), QStringLiteral("pptm"), QStringLiteral("pptx") }));
+              (QStringList { QStringLiteral("pptx"), QStringLiteral("ppt"), QStringLiteral("pptm") }));
     EXPECT_TRUE(ppt->isChecked());
     EXPECT_TRUE(pptm->isChecked());
     EXPECT_TRUE(pptx->isChecked());
@@ -571,7 +568,7 @@ TEST(SmartDirConditionRowTest, PrefixRelatedExtensionsToggleIndependently)
     ppt->trigger();
     QApplication::processEvents();
     EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("presentation")),
-              (QStringList { QStringLiteral("pptm"), QStringLiteral("pptx") }));
+              (QStringList { QStringLiteral("pptx"), QStringLiteral("pptm") }));
     EXPECT_FALSE(ppt->isChecked());
     EXPECT_TRUE(pptm->isChecked());
     EXPECT_TRUE(pptx->isChecked());
@@ -593,7 +590,7 @@ TEST(SmartDirConditionRowTest, PrefixRelatedExtensionsToggleIndependently)
     doc->trigger();
     QApplication::processEvents();
     EXPECT_EQ(row.condition().typeExtensionSelections.value(QStringLiteral("document")),
-              (QStringList { QStringLiteral("doc"), QStringLiteral("docx") }));
+              (QStringList { QStringLiteral("docx"), QStringLiteral("doc") }));
     EXPECT_TRUE(doc->isChecked());
     EXPECT_TRUE(docx->isChecked());
 
