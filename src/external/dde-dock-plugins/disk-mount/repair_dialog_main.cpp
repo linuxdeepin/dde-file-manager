@@ -81,24 +81,31 @@ int main(int argc, char *argv[])
 
             switch (dialog.getState()) {
             case RepairDialog::kConfirm:
-                if (index == 1 && !repairStarted) {
-                    repairStarted = true;
-                    QTimer::singleShot(0, &app, [&]() {
-                        dialog.setState(RepairDialog::kRepairing);
-
-                        QDBusPendingCall call = repairIface.asyncCall("Repair", devicePath);
-                        QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(call, &app);
-                        QObject::connect(watcher, &QDBusPendingCallWatcher::finished, &app,
-                            [](QDBusPendingCallWatcher *w) {
-                                QDBusPendingReply<bool, QString> reply = *w;
-                                if (reply.isError()) {
-                                    qWarning() << "Repair async call failed:" << reply.error().message();
-                                }
-                                w->deleteLater();
-                            });
-                    });
-                } else {
+                if (index != 1) {
                     app.quit();
+                } else if (repairStarted) {
+                    // 鉴权/启动请求还在处理中，忽略重复点击
+                    break;
+                } else {
+                    repairStarted = true;
+                    QDBusPendingCall call = repairIface.asyncCall("Repair", devicePath);
+                    QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(call, &app);
+                    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, &app,
+                        [&dialog, &repairStarted](QDBusPendingCallWatcher *w) {
+                            QDBusPendingReply<bool, QString> reply = *w;
+                            w->deleteLater();
+
+                            if (reply.isError() || !reply.value()) {
+                                // 鉴权被取消或修复无法启动：停留在确认页，不进入修复向导
+                                qWarning() << "Repair request not started:"
+                                           << (reply.isError() ? reply.error().message()
+                                                               : reply.argumentAt<1>());
+                                repairStarted = false;
+                                return;
+                            }
+
+                            dialog.setState(RepairDialog::kRepairing);
+                        });
                 }
                 break;
             case RepairDialog::kSuccess:
