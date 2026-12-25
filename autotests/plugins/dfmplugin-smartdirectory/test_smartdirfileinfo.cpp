@@ -102,6 +102,7 @@ TEST(SmartDirFileInfoTest, BuildingHintOverridesStaleHardStopFailureTip)
     SmartDirQueryCoordinator::instance()->publish(state);
 
     stub_ext::StubExt stub;
+    stub.set_lamda(&DFMSEARCH::Global::isFileNameIndexReadyForSearch, []() { return false; });
     stub.set_lamda(ADDR(SmartDirStorage, definition),
                    [&rule](SmartDirStorage *, const QString &id) -> const SmartDirDefinition * {
                        return id == rule.id ? &rule : nullptr;

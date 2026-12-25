@@ -88,7 +88,8 @@ class SmartDirIndexAdvisory
 public:
     static SmartDirAdvisoryResult evaluate(const SmartDirTargetPlan &plan,
                                            const SmartDirIndexRuntimeSnapshot &runtime,
-                                           bool p6Pending = false);
+                                           bool p6Pending = false,
+                                           bool fileNameIndexReady = true);
 
     static SmartDirIndexEvaluation evaluateForDefinition(const SmartDirDefinition &definition,
                                                          bool p6Pending = false);

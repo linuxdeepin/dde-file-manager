@@ -115,18 +115,26 @@ SmartDirIndexEvaluation SmartDirIndexAdvisory::evaluateForDefinition(
     evaluation.runtime = SmartDirIndexMonitor::instance()->snapshot();
     evaluation.roots = SmartDirQueryPlanner::resolveValidRoots(definition);
     evaluation.plan = SmartDirQueryPlanner::planTargets(definition, evaluation.roots, index);
-    evaluation.advisory = evaluate(evaluation.plan, evaluation.runtime, p6Pending);
+    evaluation.advisory = evaluate(evaluation.plan, evaluation.runtime, p6Pending,
+                                   index.fileNameIndexReady);
     return evaluation;
 }
 
 SmartDirAdvisoryResult SmartDirIndexAdvisory::evaluate(const SmartDirTargetPlan &plan,
                                                        const SmartDirIndexRuntimeSnapshot &runtime,
-                                                       bool p6Pending)
+                                                       bool p6Pending,
+                                                       bool fileNameIndexReady)
 {
     SmartDirAdvisoryResult result;
     const bool dependsContent = plan.dependencyTargets.contains(SmartDirTarget::Content);
     const bool dependsOcr = plan.dependencyTargets.contains(SmartDirTarget::Ocr);
     const bool fileNameEnabled = runtime.fileName.enabled;
+    // The file index reports Running for ordinary incremental tasks (new or
+    // renamed files) as well as full builds. Only an unready index can make
+    // results incomplete; a ready index stays searchable during incremental
+    // updates and must not flash P3 over P5.
+    const bool fileNameBuilding = runtime.fileName.state == QLatin1String(kStateRunning)
+            && !fileNameIndexReady;
 
     // Build the complete unresolved issue list first (rule bar tooltip and
     // workspace empty-state use). P6 completion is not an issue.
@@ -137,7 +145,7 @@ SmartDirAdvisoryResult SmartDirIndexAdvisory::evaluate(const SmartDirTargetPlan 
     } else if (isFailure(runtime.fileName)) {
         appendIssue(&result.issues, QStringLiteral("ISSUE_FILE_FAIL"),
                     SmartDirHintLevel::P2, tr("File index error"));
-    } else if (runtime.fileName.state == QLatin1String(kStateRunning)) {
+    } else if (fileNameBuilding) {
         appendIssue(&result.issues, QStringLiteral("ISSUE_FILE_RUNNING"),
                     SmartDirHintLevel::P3, tr("File index is building"));
     }
@@ -241,8 +249,8 @@ SmartDirAdvisoryResult SmartDirIndexAdvisory::evaluate(const SmartDirTargetPlan 
         return result;
     }
 
-    // P3: file index building.
-    if (runtime.fileName.state == QLatin1String(kStateRunning)) {
+    // P3: file index is building and cannot answer queries reliably.
+    if (fileNameBuilding) {
         SmartDirHint hint;
         hint.key = QStringLiteral("P3_FILE_RUNNING");
         hint.level = SmartDirHintLevel::P3;
