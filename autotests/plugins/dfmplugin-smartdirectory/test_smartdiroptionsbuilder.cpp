@@ -90,6 +90,7 @@ TEST(SmartDirOptionsBuilderTest, BuildsOptions)
 
     DFMSEARCH::FileNameOptionsAPI api(options);
     EXPECT_EQ(api.fileExtensions(), QStringList({ QStringLiteral("pdf"), QStringLiteral("ofd") }));
+    EXPECT_FALSE(options.detailedResultsEnabled());
 }
 
 TEST(SmartDirOptionsBuilderTest, AppliesSearchScope)

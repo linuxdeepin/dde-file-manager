@@ -81,7 +81,10 @@ bool SmartDirOptionsBuilder::build(const SmartDirOptionsRequest &request,
     built.setCaseSensitive(false);
     built.setIncludeHidden(request.includeHidden || request.hiddenOnly);
     built.setHiddenOnly(request.hiddenOnly);
-    built.setDetailedResultsEnabled(true);
+    // DfmSearchBackend fills result metadata from statx; detailed results
+    // would add a second metadata pass over every indexed hit (seconds on
+    // 450k-result presets such as document) without any consumer here.
+    built.setDetailedResultsEnabled(false);
 
     if (request.target == SmartDirTarget::FileName) {
         FileNameOptionsAPI api(built);
