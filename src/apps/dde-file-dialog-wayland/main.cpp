@@ -182,8 +182,8 @@ static bool pluginsLoad()
 
 int main(int argc, char *argv[])
 {
-    initEnv();
     initLogFilter();
+    initEnv();
 
     DApplication a(argc, argv);
 
