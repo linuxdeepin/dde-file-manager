@@ -5,6 +5,8 @@
 #include "widgets/repairdialog.h"
 #include "usbrepair_interface.h"
 
+#include <dfm-base/utils/private/ddeshellwindow_p.h>
+
 #include <DApplication>
 #include <QDBusConnection>
 #include <QProcess>
@@ -18,6 +20,22 @@ using UsbRepairIface = OrgDeepinFilemanagerUsbRepairInterface;
 
 static constexpr char kServiceName[] = "org.deepin.Filemanager.UsbRepair";
 static constexpr char kServicePath[] = "/org/deepin/Filemanager/UsbRepair";
+
+class RepairWindow : public RepairDialog
+{
+public:
+    using RepairDialog::RepairDialog;
+
+protected:
+    void showEvent(QShowEvent *event) override
+    {
+        RepairDialog::showEvent(event);
+
+        // 独立进程的对话框没有 transient parent：隐藏任务栏图标并保持在普通窗口之上
+        DFMBASE_NAMESPACE::ddeshell::setSkipDockPreview(windowHandle(), true);
+        DFMBASE_NAMESPACE::ddeshell::setAlwaysOnTop(windowHandle(), true);
+    }
+};
 
 int main(int argc, char *argv[])
 {
@@ -58,7 +76,7 @@ int main(int argc, char *argv[])
     UsbRepairIface repairIface(kServiceName, kServicePath, QDBusConnection::systemBus());
     const QString ifaceError = repairIface.lastError().message();
 
-    RepairDialog dialog;
+    RepairWindow dialog;
     dialog.setDeviceInfo(deviceName, deviceSize, fsType.toUpper());
     dialog.setDevicePath(devicePath, QString());
 
