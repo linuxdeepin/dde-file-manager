@@ -5,6 +5,7 @@
 #include "repairdialog.h"
 
 #include <QFrame>
+#include <QFontMetrics>
 #include <QVBoxLayout>
 #include <QTimer>
 #include <QDateTime>
@@ -18,7 +19,7 @@ DWIDGET_USE_NAMESPACE
 RepairDialog::RepairDialog(QWidget *parent)
     : DDialog(parent)
 {
-    setFixedSize(360, 250);
+    setFixedSize(kDialogWidth, kDefaultHeight);
 }
 
 void RepairDialog::setDeviceInfo(const QString &deviceName, const QString &deviceSize, const QString &fsType)
@@ -68,6 +69,14 @@ void RepairDialog::setState(RepairState state)
         break;
     }
 
+    // 确认页/失败页文案较长（英文），使用更高的固定尺寸
+    int height = kDefaultHeight;
+    if (state == kConfirm)
+        height = kConfirmHeight;
+    else if (state == kFailed)
+        height = kFailedHeight;
+    setFixedSize(kDialogWidth, height);
+
     // Re-activate the window after content rebuild so buttons are
     // properly rendered and receive focus (not greyed out).
     if (isVisible()) {
@@ -113,6 +122,7 @@ void RepairDialog::initConfirmUI()
     QString subtitle = tr("Preparing to repair device: %1 (%2 %3)")
                           .arg(m_deviceName, m_deviceSize, m_fsType);
     DLabel *subtitleLabel = new DLabel(subtitle, mainFrame);
+    subtitleLabel->setWordWrap(true);
     subtitleLabel->setAlignment(Qt::AlignLeft);
 
     QString message = tr("The device will be unmounted during repair. "
@@ -147,6 +157,7 @@ void RepairDialog::initRepairingUI()
     QString subtitle = tr("Repairing device: %1 (%2 %3)")
                           .arg(m_deviceName, m_deviceSize, m_fsType);
     DLabel *subtitleLabel = new DLabel(subtitle, mainFrame);
+    subtitleLabel->setWordWrap(true);
     subtitleLabel->setAlignment(Qt::AlignCenter);
 
     // Create progress widget
@@ -209,34 +220,29 @@ void RepairDialog::initFailedUI()
                         "or seek manual assistance.");
     DLabel *msgLabel = new DLabel(message, mainFrame);
     msgLabel->setWordWrap(true);
+    msgLabel->setFixedWidth(kContentWidth);
+    msgLabel->setFixedHeight(msgLabel->heightForWidth(kContentWidth));
     msgLabel->setAlignment(Qt::AlignCenter);
 
     mainLay->addSpacing(20);
     mainLay->addWidget(msgLabel);
 
-    // 错误码显示
+    // 错误详情只显示首行并省略超出宽度，完整内容放进 tooltip 悬浮显示
     if (!m_errorCode.isEmpty()) {
         DLabel *errorCodeLabel = new DLabel(mainFrame);
-        QString errorCodeText = tr("Error Code: %1").arg(m_errorCode);
-        errorCodeLabel->setText(errorCodeText);
+        const QString firstLine = m_errorCode.section(QLatin1Char('\n'), 0, 0);
+        const QString errorText = tr("Error Code: %1").arg(firstLine);
+        errorCodeLabel->setFixedWidth(kContentWidth);
+        errorCodeLabel->setText(QFontMetrics(errorCodeLabel->font())
+                                        .elidedText(errorText, Qt::ElideRight, kContentWidth - 4));
         errorCodeLabel->setAlignment(Qt::AlignCenter);
-
-        // 设置字体样式，让它看起来像代码
-        QFont errorCodeFont = errorCodeLabel->font();
-        errorCodeFont.setFamily("Monospace");
-        errorCodeLabel->setFont(errorCodeFont);
-
-        // 设置文本省略和tooltip
         errorCodeLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        errorCodeLabel->setToolTip(m_errorCode);  // 鼠标悬停显示完整错误码
-
-        // 设置固定宽度来强制省略
-        errorCodeLabel->setMaximumWidth(280);
-        errorCodeLabel->setWordWrap(false);
+        errorCodeLabel->setToolTip(m_errorCode);
 
         mainLay->addSpacing(10);
         mainLay->addWidget(errorCodeLabel);
     }
+    mainLay->addStretch(1);
     mainFrame->setLayout(mainLay);
 
     addContent(mainFrame);
