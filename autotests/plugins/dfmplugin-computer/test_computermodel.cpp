@@ -10,11 +10,16 @@
 #include "watcher/computeritemwatcher.h"
 #include "controller/computercontroller.h"
 
+#include <dfm-base/dfm_global_defines.h>
 #include <dfm-base/file/entry/entryfileinfo.h>
+#include <dfm-base/interfaces/abstractentryfileentity.h>
+#include <dfm-base/base/schemefactory.h>
+#include "fileentity/entryfileentities.h"
 
 #include <QSignalSpy>
 #include <QModelIndex>
 #include <QUrl>
+#include <QIcon>
 
 DFMBASE_USE_NAMESPACE
 using namespace dfmplugin_computer;
@@ -22,6 +27,19 @@ using namespace dfmplugin_computer;
 class UT_ComputerModel : public testing::Test
 {
 protected:
+    static void SetUpTestCase()
+    {
+        // Idempotent registrations so EntryFileInfo can be constructed when
+        // this suite runs alone (same set as Computer::initialize)
+        EntryEntityFactor::registCreator<CommonEntryFileEntity>(SuffixInfo::kCommon);
+        EntryEntityFactor::registCreator<UserEntryFileEntity>(SuffixInfo::kUserDir);
+        EntryEntityFactor::registCreator<BlockEntryFileEntity>(SuffixInfo::kBlock);
+        EntryEntityFactor::registCreator<ProtocolEntryFileEntity>(SuffixInfo::kProtocol);
+        EntryEntityFactor::registCreator<AppEntryFileEntity>(SuffixInfo::kAppEntry);
+        UrlRoute::regScheme(Global::Scheme::kEntry, "/", QIcon(), true);
+        InfoFactory::regClass<EntryFileInfo>(Global::Scheme::kEntry);
+    }
+
     virtual void SetUp() override
     {
         stub.clear();

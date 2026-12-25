@@ -52,9 +52,9 @@ protected:
 
     void TearDown() override
     {
+        stub.clear();
         delete view;
         view = nullptr;
-        stub.clear();
     }
 
 protected:
@@ -128,7 +128,7 @@ TEST_F(UT_ComputerView, SelectedUrlList_WithSelection_ReturnsSelectedUrl)
         return true;
     });
 
-    stub.set_lamda(&QItemSelectionModel::currentIndex, [&testIndex](const QItemSelectionModel *) {
+    stub.set_lamda(&QItemSelectionModel::currentIndex, [testIndex](const QItemSelectionModel *) {
         __DBG_STUB_INVOKE__
         return testIndex;
     });
