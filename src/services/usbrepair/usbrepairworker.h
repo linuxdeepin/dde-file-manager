@@ -35,6 +35,7 @@ private Q_SLOTS:
     void onFsckFinished(int exitCode, QProcess::ExitStatus exitStatus);
     void onFsckTimeout();
     void onFsckErrorOccurred(QProcess::ProcessError error);
+    void onDeviceCheckTimeout();
 
 private:
     bool checkAuthorization(const QString &callerBusName);
@@ -52,6 +53,8 @@ private:
     QSet<QString> m_activeRepairs;
     bool m_timedOut { false };   // 标记 fsck 是否超时，供 onFsckFinished 统一收尾判断
     QTimer *m_timeoutTimer { nullptr };   // 超时定时器句柄，任务结束即 stop，防止旧定时器误杀后续任务进程
+    QTimer *m_deviceCheckTimer { nullptr };   // 修复期间设备存在性巡检定时器
+    static constexpr int kDeviceCheckIntervalMs { 1000 };
 };
 
 SERVICEUSBREPAIR_END_NAMESPACE
