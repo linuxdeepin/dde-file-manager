@@ -142,13 +142,34 @@ TEST(SmartDirIndexAdvisoryTest, FileBuildingIsP3WithSpinner)
     runtime.fileName.state = QStringLiteral("Running");
 
     const SmartDirTargetPlan plan = makePlan({ SmartDirTarget::FileName, SmartDirTarget::Content });
-    const SmartDirAdvisoryResult result = SmartDirIndexAdvisory::evaluate(plan, runtime);
+    const SmartDirAdvisoryResult result = SmartDirIndexAdvisory::evaluate(
+            plan, runtime, false, false);
 
     ASSERT_TRUE(result.hint.has_value());
     EXPECT_EQ(result.hint->key, QStringLiteral("P3_FILE_RUNNING"));
     EXPECT_EQ(result.hint->level, SmartDirHintLevel::P3);
     EXPECT_TRUE(result.hint->spinner);
     EXPECT_EQ(actionIds(*result.hint), QStringList { QStringLiteral("open_settings") });
+}
+
+TEST(SmartDirIndexAdvisoryTest, IncrementalFileIndexRunningDoesNotPreemptP5)
+{
+    SmartDirIndexRuntimeSnapshot runtime = runtimeSnapshot();
+    runtime.fileName.state = QStringLiteral("Running");
+    runtime.content.state = QStringLiteral("Running");
+
+    const SmartDirTargetPlan plan = makePlan(
+            { SmartDirTarget::FileName, SmartDirTarget::Content },
+            { SmartDirTarget::FileName, SmartDirTarget::Content });
+    const SmartDirAdvisoryResult result = SmartDirIndexAdvisory::evaluate(
+            plan, runtime, false, true);
+
+    ASSERT_TRUE(result.hint.has_value());
+    EXPECT_EQ(result.hint->level, SmartDirHintLevel::P5);
+    EXPECT_EQ(result.hint->key, QStringLiteral("P5_RUNNING_C1_O0_F"));
+    EXPECT_FALSE(result.hint->text.contains(QStringLiteral("building")));
+    for (const SmartDirIndexIssue &issue : result.issues)
+        EXPECT_NE(issue.key, QStringLiteral("ISSUE_FILE_RUNNING"));
 }
 
 TEST(SmartDirIndexAdvisoryTest, WaitingPriorityAndActions)
