@@ -119,13 +119,22 @@ TEST(SmartDirCardTest, UsesBaseSurfaceAndAlignsContentWithIcon)
 {
     SmartDirCard card;
     card.resize(320, 104);
+
+    // 卡面由 paintEvent 用 palette().color(QPalette::Base) 填充。为不依赖
+    // DTK 主题/样式的具体色值，先把 Base 设为哨兵色再渲染断言：裸 offscreen
+    // 容器下 Qt 的 DrawWindowBackground 会以 Window 背景（#F8F8F8）参与合成，
+    // 与浅色主题 Base(#FFFFFF) 混色导致直接比较 Base 色假失败（#1610 实测）。
+    const QColor sentinelBase(0xAA, 0x22, 0x66);
+    QPalette pal = card.palette();
+    pal.setColor(QPalette::Base, sentinelBase);
+    card.setPalette(pal);
     card.show();
     QApplication::processEvents();
 
     QImage rendered(card.size(), QImage::Format_ARGB32);
     rendered.fill(Qt::transparent);
     card.render(&rendered);
-    EXPECT_EQ(rendered.pixelColor(160, 52), card.palette().color(QPalette::Base));
+    EXPECT_EQ(rendered.pixelColor(160, 52), sentinelBase);
 
     QLabel *icon = card.findChild<QLabel *>(QStringLiteral("smartDirCardIcon"));
     QLabel *description = card.findChild<QLabel *>(QStringLiteral("smartDirCardDescription"));

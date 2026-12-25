@@ -120,6 +120,12 @@ TEST_F(TestTrashFileEventReceiver, DoMoveToTrash_HandledByOtherPlugin)
     auto handle = receiver->doMoveToTrash(0, sources, AbstractJobHandler::JobFlag::kNoHint, nullptr);
 
     EXPECT_EQ(handle, nullptr);
+
+    // 必须 unfollow：listener 是栈上对象，用例结束后 hook 序列里残留悬空指针，
+    // 且返回 true 的监听器会把本二进制后续所有 doMoveToTrash 用例（新增的
+    // Wayland/X11 ×4，#1610 实测全部失败）在 hook 处拦截提前返回 nullptr。
+    dpfHookSequence->unfollow("dfmplugin_fileoperations", "hook_Operation_MoveToTrash",
+                              &listener, &Listener::handle);
 }
 
 TEST_F(TestTrashFileEventReceiver, DoMoveToTrash_SystemPathBlocked)
