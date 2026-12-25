@@ -16,6 +16,7 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QHash>
 #include <QSet>
@@ -140,6 +141,9 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
                                                     const QStringList &userExclusions,
                                                     const QUrl &url)
 {
+    QElapsedTimer elapsed;
+    elapsed.start();
+
     SmartDirQueryOutcome outcome;
     if (cancelFlag.load(std::memory_order_acquire)) {
         outcome.cancelled = true;
@@ -158,6 +162,11 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
         outcome.state = state;
         outcome.hits.clear();
         emitState(state);
+        fmDebug() << "SmartDir query failed:" << definition.id
+                  << "keywords:" << definition.keywords
+                  << "targets:" << definition.targets
+                  << "error:" << error
+                  << "elapsed:" << elapsed.elapsed() << "ms";
         return outcome;
     };
 
@@ -209,6 +218,31 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     const QList<SmartDirTarget> &targets = plan.effectiveTargets;
     const SmartDirEntryKind entryKind = definition.effectiveEntryKind();
 
+    const auto logCompletion = [&]() {
+        QStringList rootPaths;
+        for (const SmartDirRoot &root : definition.roots)
+            rootPaths.append(root.url.toLocalFile() + (root.recursive ? QStringLiteral("/*") : QString()));
+        fmDebug() << "SmartDir query:" << definition.id
+                  << "url:" << url.toString()
+                  << "roots:" << rootPaths
+                  << "targets:" << definition.targets
+                  << "keywords:" << definition.keywords
+                  << "types:" << definition.fileTypes
+                  << "extensions:" << extensions
+                  << "entryKind:" << static_cast<int>(entryKind)
+                  << "hiddenOnly:" << definition.hiddenOnly
+                  << "includeHidden:" << definition.includeHidden
+                  << "sizeMin:" << definition.size.min.value_or(-1)
+                  << "sizeMax:" << definition.size.max.value_or(-1)
+                  << "timeConditions:" << definition.timeConditions.size()
+                  << "excludeNames:" << definition.excludeNamePatterns
+                  << "excludePaths:" << definition.excludePaths
+                  << "userExclusions:" << userExclusions
+                  << "status:" << static_cast<int>(state.status)
+                  << "hits:" << state.resultCount
+                  << "elapsed:" << elapsed.elapsed() << "ms";
+    };
+
     QStringList pushdownExclusions;
     if (context.useDefaultBlacklist)
         pushdownExclusions.append(Global::defaultBlacklistPaths());
@@ -259,6 +293,7 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             state.status = SmartDirQueryStatus::Empty;
             outcome.state = state;
             emitState(state);
+            logCompletion();
             return outcome;
         }
         // The only way the file-name target is unavailable is that there is
@@ -272,6 +307,7 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             state.status = SmartDirQueryStatus::Empty;
             outcome.state = state;
             emitState(state);
+            logCompletion();
             return outcome;
         }
         state.degradedTargets = degradedTargets;
@@ -464,5 +500,6 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     outcome.state = state;
     outcome.hits = filteredHits;
     emitState(state);
+    logCompletion();
     return outcome;
 }

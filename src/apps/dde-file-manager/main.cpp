@@ -335,10 +335,13 @@ static void autoReleaseMemory()
 
 int main(int argc, char *argv[])
 {
-    initEnv();
-
-    // Warning: set log filter must before QApplication inited
+    // Warning: set log filter must before any logging call and before QApplication inited.
+    // Qt reads QT_LOGGING_RULES from the environment during logging initialization, and
+    // environment rules take precedence over QLoggingCategory::setFilterRules(). LoggerRules
+    // copies and unsets QT_LOGGING_RULES before installing DConfig log_rules, so it must run
+    // before initEnv() logs; otherwise the environment rules are already in effect.
     initLogFilter();
+    initEnv();
 
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
     // Fixed the locale codec to utf-8

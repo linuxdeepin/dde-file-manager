@@ -29,6 +29,18 @@ FrameLogManager *FrameLogManager::instance()
 
 void FrameLogManager::applySuggestedLogSettings()
 {
+    // DtkCore's DLogManager installs its own org.deepin.dtk.preference rules
+    // during construction (DLogManagerPrivate::initLoggingRules()) and watches
+    // later rule changes, which would overwrite the rules installed by
+    // LoggerRules (DConfig log_rules). initLoggingRules() checks
+    // DTK_DISABLED_LOGGING_RULES synchronously while DLogManager is being
+    // constructed and skips its rule setup when the flag is set, so set it
+    // around the appender registration calls and restore it afterwards so
+    // child processes are unaffected.
+    const bool hadDisableRuleFlag = qEnvironmentVariableIsSet("DTK_DISABLED_LOGGING_RULES");
+    const QByteArray oldDisableRuleFlag = qgetenv("DTK_DISABLED_LOGGING_RULES");
+    qputenv("DTK_DISABLED_LOGGING_RULES", "1");
+
 // DtkCore 5.6.8版本，支持journal方式日志存储，
 #if (DTK_VERSION >= DTK_VERSION_CHECK(5, 6, 8, 0))
     DLogManager::registerJournalAppender();   // 开启journal日志存储
@@ -39,6 +51,11 @@ void FrameLogManager::applySuggestedLogSettings()
 #else
     DLogManager::registerConsoleAppender();
 #endif
+
+    if (hadDisableRuleFlag)
+        qputenv("DTK_DISABLED_LOGGING_RULES", oldDisableRuleFlag);
+    else
+        qunsetenv("DTK_DISABLED_LOGGING_RULES");
 }
 
 Dtk::Core::Logger *FrameLogManager::globalDtkLogger()
