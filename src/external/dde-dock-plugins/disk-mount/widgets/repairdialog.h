@@ -48,6 +48,12 @@ private:
     // 缓动函数：easeOutQuad，增长越来越慢
     double easeOutQuad(double t) { return t * (2 - t); }
 
+    static constexpr int kDialogWidth = 360;             // 对话框固定宽度
+    static constexpr int kDefaultHeight = 250;           // 默认高度
+    static constexpr int kConfirmHeight = 300;           // 确认页高度（容纳英文长文案）
+    static constexpr int kFailedHeight = 330;            // 失败页高度（容纳长文案）
+    static constexpr int kContentWidth = 300;            // 内容区可用宽度
+
     QString m_deviceName;
     QString m_deviceSize;
     QString m_fsType;

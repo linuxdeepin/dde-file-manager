@@ -12,6 +12,7 @@
 #include <QTimer>
 #include <QDateTime>
 #include <QAbstractButton>
+#include <QLabel>
 
 #include <DDialog>
 #include <DWaterProgress>
@@ -75,10 +76,11 @@ TEST_F(RepairDialogTest, SetState_AllFourStates_BuildsCorrespondingUi)
     dialog = new RepairDialog();
     dialog->setDeviceInfo("UT-Disk", "16 GB", "VFAT");
 
-    // Act / Assert：确认页 —— 两个按钮（取消 / 开始修复）
+    // Act / Assert：确认页 —— 两个按钮（取消 / 开始修复），更高以容纳英文文案
     dialog->setState(RepairDialog::kConfirm);
     EXPECT_EQ(dialog->getState(), RepairDialog::kConfirm);
     EXPECT_EQ(dialog->buttonCount(), 2);
+    EXPECT_EQ(dialog->height(), 300);
 
     // 修复中 —— 无按钮 + 进度控件 + 模拟进度定时器启动
     dialog->setState(RepairDialog::kRepairing);
@@ -99,6 +101,37 @@ TEST_F(RepairDialogTest, SetState_AllFourStates_BuildsCorrespondingUi)
     dialog->setState(RepairDialog::kFailed);
     EXPECT_EQ(dialog->getState(), RepairDialog::kFailed);
     EXPECT_EQ(dialog->buttonCount(), 1);
+}
+
+// 失败页：错误详情只显示首行（超宽省略），完整内容放在 tooltip；窗口更高以容纳长文案
+TEST_F(RepairDialogTest, SetState_Failed_ErrorElidedWithFullTooltip)
+{
+    // Arrange
+    dialog = new RepairDialog();
+    const QString errorText = "Filesystem repair failed (exit code: 1)\n"
+                              "fsck.fat 4.2 (2021-01-31)\n"
+                              "Checking we can access the last sector of the filesystem\n"
+                              "Boot sector contents:\n"
+                              "Bad file name or directory entry.";
+
+    // Act
+    dialog->setErrorCode(errorText);
+    dialog->setState(RepairDialog::kFailed);
+
+    // Assert
+    EXPECT_EQ(dialog->width(), 360);
+    EXPECT_GT(dialog->height(), 250);
+
+    QLabel *errorLabel = nullptr;
+    for (QLabel *label : dialog->findChildren<QLabel *>()) {
+        if (label->toolTip() == errorText) {
+            errorLabel = label;
+            break;
+        }
+    }
+    ASSERT_NE(errorLabel, nullptr);
+    EXPECT_TRUE(errorLabel->text().startsWith("Error Code: Filesystem repair failed"));
+    EXPECT_FALSE(errorLabel->text().contains('\n'));
 }
 
 // setProgress：无效状态早退；有效范围更新进度
