@@ -2918,7 +2918,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/framemanager.cpp" line="216"/>
         <source>Shortcut &quot;%1&quot; to show collections</source>
-        <translation>Kortkommandot &quot;%1&quot; för att visa samlingar</translation>
+        <translation>Snabbtangent &quot;%1&quot; för att visa samlingar</translation>
     </message>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/framemanager.cpp" line="218"/>
@@ -2985,7 +2985,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/options/organizationgroup.cpp" line="218"/>
         <source>Hide/Show Collection Shortcuts</source>
-        <translation>Kortkommandon för att dölja/visa samlingar</translation>
+        <translation>Snabbtangenter för att dölja/visa samlingar</translation>
     </message>
 </context>
 <context>
@@ -4232,7 +4232,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="47"/>
         <source>Keyboard shortcuts</source>
-        <translation>Kortkommandon</translation>
+        <translation>Snabbtangenter</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="48"/>
