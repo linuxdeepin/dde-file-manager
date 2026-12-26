@@ -15,6 +15,8 @@
 #include <QAbstractItemModel>
 #include <QAbstractItemView>
 #include <QUrl>
+#include <QSet>
+#include <QTimer>
 
 #include <unistd.h>
 
@@ -190,6 +192,8 @@ private:
     void changeGroupingState(GroupingState newState);
     void refreshHighlightKeywords(const QUrl &url);
     void closeCursorTimer();
+    void flushUpdatedRows();
+    void dropPendingUpdatedRows();
     void startCursorTimer();
 
     QUrl dirRootUrl;
@@ -207,6 +211,11 @@ private:
     QVariant filterData;
     QString currentKey;
     QTimer waitTimer;
+
+    // updates of single rows are collected and reported with one dataChanged(),
+    // see onFileUpdated()
+    QTimer updateFlushTimer;
+    QSet<int> pendingUpdatedRows;
 
     QList<QSharedPointer<QObject>> discardedObjects {};
     QDir::Filters currentFilters { QDir::NoFilter };
