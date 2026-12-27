@@ -418,10 +418,12 @@ bool FileUtils::isTrashFile(const QUrl &url)
     if (url.path().startsWith(StandardPaths::location(StandardPaths::kTrashLocalFilesPath)))
         return true;
 
-    const QString &rule = QString("/.Trash-%1/(files|info)/").arg(getuid());
-    QRegularExpression reg(rule);
-    QRegularExpressionMatch matcher = reg.match(url.toString());
-    return matcher.hasMatch();
+    // Compiling the expression costs far more than matching it, and this is
+    // called for every remote file whenever its attributes are cached, so
+    // build it once. The uid can't change, and a const QRegularExpression
+    // can be matched from several threads at once.
+    static const QRegularExpression reg(QString("/.Trash-%1/(files|info)/").arg(getuid()));
+    return reg.match(url.toString()).hasMatch();
 }
 
 bool FileUtils::isTrashRootFile(const QUrl &url)
