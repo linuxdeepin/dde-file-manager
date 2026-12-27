@@ -285,6 +285,12 @@ void FileSortWorker::cancel()
 int FileSortWorker::getChildShowIndex(const QUrl &url)
 {
     if (!isCurrentGroupingEnabled) {
+        // Every shown url has an entry in childrenDataMap, and both QHash and
+        // QList::indexOf() compare with QUrl::operator==, so a url without an
+        // entry is not in this view. The O(1) lookup avoids a linear scan of
+        // visibleChildren, e.g. for thumbnails produced for another view's files.
+        if (!childData(url))
+            return -1;
         return getChildShowIndexInternal(url);
     } else {
         return groupedModelData.findFileStartPos(url).value_or(-1);
