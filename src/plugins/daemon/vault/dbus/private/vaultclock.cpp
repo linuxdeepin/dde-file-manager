@@ -9,14 +9,11 @@
 VaultClock::VaultClock(QObject *parent)
     : QObject(parent)
 {
-    connect(&selfTimer, &QTimer::timeout, this, &VaultClock::tick);
-    selfTimer.setInterval(1000);
-    selfTimer.start();
+    selfElapsed.start();
 }
 
 VaultClock::~VaultClock()
 {
-    selfTimer.stop();
 }
 
 void VaultClock::setRefreshTime(quint64 time)
@@ -31,7 +28,7 @@ quint64 VaultClock::getLastestTime() const
 
 quint64 VaultClock::getSelfTime() const
 {
-    return selfTime;
+    return selfTime + static_cast<quint64>(selfElapsed.elapsed() / 1000);
 }
 
 bool VaultClock::isLockEventTriggered() const

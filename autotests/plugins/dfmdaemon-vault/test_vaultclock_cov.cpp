@@ -6,6 +6,7 @@
 //   VaultClock::VaultClock / ~VaultClock        -> Ctor_FreshState_AllZeroAndNoLockEvent (fixture lifecycle)
 //   setRefreshTime / getLastestTime            -> RefreshTime_SetThenGet_RoundTrips
 //   getSelfTime / addTickTime                  -> SelfTime_AddTickTime_AccumulatesSeconds
+//   getSelfTime (elapsed whole seconds)        -> SelfTime_ElapsedTime_CountsWholeSeconds
 //   tick (protected slot)                      -> Tick_InvokedByName_IncrementsSelfTime
 //   triggerLockEvent / isLockEventTriggered /
 //   clearLockEvent                             -> LockEvent_TriggerThenClear_TogglesState
@@ -19,6 +20,7 @@
 #include "dbus/private/vaultclock.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QMetaObject>
 #include <QTimer>
 
@@ -27,7 +29,13 @@ DAEMONPVAULT_USE_NAMESPACE
 class UT_VaultClockCov : public testing::Test
 {
 protected:
-    void SetUp() override {}
+    // getSelfTime() adds the seconds measured since construction. Pin them to
+    // zero so the exact-value checks below do not depend on scheduling.
+    void SetUp() override { stubElapsed(0); }
+    void stubElapsed(qint64 msecs)
+    {
+        stub.set_lamda(static_cast<qint64 (QElapsedTimer::*)() const>(&QElapsedTimer::elapsed), [msecs](QElapsedTimer *) { return msecs; });
+    }
     void TearDown() override { stub.clear(); }
 
 protected:
@@ -120,4 +128,20 @@ TEST_F(UT_VaultClockCov, VaultBasePath_UnderHomeConfigVault_MatchesHomePath)
     // Assert
     EXPECT_EQ(base, expected);
     EXPECT_TRUE(base.endsWith(QStringLiteral("Vault")));
+}
+
+TEST_F(UT_VaultClockCov, SelfTime_ElapsedTime_CountsWholeSeconds)
+{
+    // Arrange - 5.999 s have passed since the clock was created
+    VaultClock clock;
+    stubElapsed(5999);
+
+    // Act
+    quint64 elapsedOnly = clock.getSelfTime();
+    clock.addTickTime(60);   // as VaultManagerDBus::ComputerSleep() does after a suspend
+    quint64 withSleep = clock.getSelfTime();
+
+    // Assert - only whole seconds count, and added time accumulates on top
+    EXPECT_EQ(elapsedOnly, quint64(5));
+    EXPECT_EQ(withSleep, quint64(65));
 }
