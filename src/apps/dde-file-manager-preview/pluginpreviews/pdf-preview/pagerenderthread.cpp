@@ -38,7 +38,11 @@ PageRenderThread::PageRenderThread(QObject *parent)
 
 PageRenderThread::~PageRenderThread()
 {
-    quitDoc = true;
+    {
+        QMutexLocker locker(&taskWaitMutex);
+        quitDoc = true;
+        taskWait.wakeAll();
+    }
     wait();
     if (isFinished())
         quitForever = false;
@@ -106,6 +110,8 @@ void PageRenderThread::appendTask(DocPageNormalImageTask task)
 
     instance->pageNormalImageMutex.unlock();
 
+    instance->wakeUp();
+
     if (!instance->isRunning())
         instance->start();
 }
@@ -123,6 +129,8 @@ void PageRenderThread::appendTask(DocPageSliceImageTask task)
     instance->pageSliceImageTasks.append(task);
 
     instance->pageSliceImageMutex.unlock();
+
+    instance->wakeUp();
 
     if (!instance->isRunning())
         instance->start();
@@ -142,6 +150,8 @@ void PageRenderThread::appendTask(DocPageThumbnailTask task)
 
     instance->pageThumbnailMutex.unlock();
 
+    instance->wakeUp();
+
     if (!instance->isRunning())
         instance->start();
 }
@@ -159,6 +169,8 @@ void PageRenderThread::appendTask(DocOpenTask task)
     instance->openTasks.append(task);
 
     instance->openMutex.unlock();
+
+    instance->wakeUp();
 
     if (!instance->isRunning())
         instance->start();
@@ -178,6 +190,8 @@ void PageRenderThread::appendTask(DocCloseTask task)
 
     instance->closeMutex.unlock();
 
+    instance->wakeUp();
+
     if (!instance->isRunning())
         instance->start();
 }
@@ -188,10 +202,16 @@ void PageRenderThread::run()
     //! destructor runs before this thread gets scheduled, resetting it would
     //! discard the quit request and the destructor's wait() would never return.
     while (!quitDoc) {
-        if (!hasNextTask()) {
-            msleep(100);
-            continue;
+        {
+            //! hasNextTask() is checked under taskWaitMutex, which wakeUp() also
+            //! takes, so a task appended right before wait() can't be missed.
+            QMutexLocker locker(&taskWaitMutex);
+            while (!quitDoc && !hasNextTask())
+                taskWait.wait(&taskWaitMutex);
         }
+
+        if (quitDoc)
+            break;
 
         //! 先完成所有的关闭任务再进行打开
         while (execNextDocCloseTask()) {
@@ -223,6 +243,12 @@ bool PageRenderThread::hasNextTask()
 
     return !pageNormalImageTasks.isEmpty() || !pageThumbnailTasks.isEmpty()
             || !openTasks.isEmpty();
+}
+
+void PageRenderThread::wakeUp()
+{
+    QMutexLocker locker(&taskWaitMutex);
+    taskWait.wakeOne();
 }
 
 bool PageRenderThread::popNextDocPageNormalImageTask(DocPageNormalImageTask &task)

@@ -11,6 +11,7 @@
 
 #include <QThread>
 #include <QMutex>
+#include <QWaitCondition>
 #include <QStack>
 #include <QImage>
 #include <QPixmap>
@@ -109,6 +110,8 @@ private:
 private:
     bool hasNextTask();
 
+    void wakeUp();
+
     bool popNextDocPageNormalImageTask(DocPageNormalImageTask &task);
 
     bool popNextDocPageThumbnailTask(DocPageThumbnailTask &task);
@@ -165,6 +168,11 @@ private:
     static bool quitForever;
 
     static PageRenderThread *pageRenderThread;
+
+    //! run() sleeps on taskWait while there is nothing to do; appendTask() and
+    //! the destructor wake it up instead of the thread polling.
+    QMutex taskWaitMutex;
+    QWaitCondition taskWait;
 };
 }
 #endif   // PAGERENDERTHREAD_H
