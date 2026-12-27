@@ -15,6 +15,8 @@
 #include <QImage>
 #include <QPixmap>
 
+#include <atomic>
+
 namespace plugin_filepreview {
 class DocSheet;
 class BrowserPage;
@@ -157,7 +159,8 @@ private:
     QMutex closeMutex;
     QList<DocCloseTask> closeTasks;
 
-    bool quitDoc { false };
+    //! Written by the destructor (GUI thread), read by run() and the task executors.
+    std::atomic<bool> quitDoc { false };
 
     static bool quitForever;
 

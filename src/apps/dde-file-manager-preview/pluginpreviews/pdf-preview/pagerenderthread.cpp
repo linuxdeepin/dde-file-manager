@@ -184,8 +184,9 @@ void PageRenderThread::appendTask(DocCloseTask task)
 
 void PageRenderThread::run()
 {
-    quitDoc = false;
-
+    //! Don't reset quitDoc here: it is only set by the destructor, and if the
+    //! destructor runs before this thread gets scheduled, resetting it would
+    //! discard the quit request and the destructor's wait() would never return.
     while (!quitDoc) {
         if (!hasNextTask()) {
             msleep(100);
