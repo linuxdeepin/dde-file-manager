@@ -19,6 +19,9 @@
 #include <QIcon>
 #include <mutex>
 #include <climits>
+#include <atomic>
+#include <QThread>
+#include <unistd.h>
 #include <QDBusConnection>
 #include <QDBusPendingCall>
 
@@ -415,6 +418,41 @@ TEST(FileUtilsTest, IsTrashFileNonTrash)
 {
     QUrl url = QUrl::fromLocalFile(QDir::tempPath() + "/regular_file.txt");
     EXPECT_FALSE(FileUtils::isTrashFile(url));
+}
+
+TEST(FileUtilsTest, IsTrashFileVolumeTrashDirs)
+{
+    const QString trashDir = QString("/media/disk/.Trash-%1").arg(getuid());
+    EXPECT_TRUE(FileUtils::isTrashFile(QUrl::fromLocalFile(trashDir + "/files/a.txt")));
+    EXPECT_TRUE(FileUtils::isTrashFile(QUrl::fromLocalFile(trashDir + "/info/a.txt.trashinfo")));
+    EXPECT_FALSE(FileUtils::isTrashFile(QUrl::fromLocalFile(trashDir + "/expunged/a.txt")));
+    // another user's trash directory
+    EXPECT_FALSE(FileUtils::isTrashFile(QUrl::fromLocalFile(QString("/media/disk/.Trash-%1/files/a.txt").arg(getuid() + 1))));
+}
+
+TEST(FileUtilsTest, IsTrashFileConcurrentCallsAgree)
+{
+    // The expression is shared between threads: results must not depend on
+    // which thread runs first or how many run at once.
+    const QUrl trashUrl = QUrl::fromLocalFile(QString("/media/disk/.Trash-%1/files/a.txt").arg(getuid()));
+    const QUrl plainUrl = QUrl::fromLocalFile("/media/disk/a.txt");
+    std::atomic<int> mismatches { 0 };
+    QList<QThread *> threads;
+    for (int t = 0; t < 8; ++t) {
+        threads << QThread::create([&] {
+            for (int i = 0; i < 2000; ++i) {
+                if (!FileUtils::isTrashFile(trashUrl) || FileUtils::isTrashFile(plainUrl))
+                    ++mismatches;
+            }
+        });
+    }
+    for (QThread *thread : threads)
+        thread->start();
+    for (QThread *thread : threads) {
+        thread->wait();
+        delete thread;
+    }
+    EXPECT_EQ(0, mismatches.load());
 }
 
 TEST(FileUtilsTest, IsTrashRootFileNonTrashRoot)
