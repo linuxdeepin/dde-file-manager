@@ -55,14 +55,21 @@ inline void waitRenderIdle(int extraMs = 300)
     plugin_filepreview::PageRenderThread *thread = plugin_filepreview::PageRenderThread::instance();
     if (thread) {
         processEventsUntil([&thread]() {
+            bool injected = false;
             {
                 QMutexLocker closeLocker(&thread->closeMutex);
                 if (!thread->closeTasks.isEmpty()) {
                     QMutexLocker normalLocker(&thread->pageNormalImageMutex);
-                    if (thread->pageNormalImageTasks.isEmpty())
+                    if (thread->pageNormalImageTasks.isEmpty()) {
                         thread->pageNormalImageTasks.append(plugin_filepreview::DocPageNormalImageTask());
+                        injected = true;
+                    }
                 }
             }
+            // The task was added behind appendTask()'s back, so wake the idle
+            // render thread ourselves (after releasing the task locks).
+            if (injected)
+                thread->wakeUp();
             QMutexLocker normalLocker(&thread->pageNormalImageMutex);
             QMutexLocker thumbLocker(&thread->pageThumbnailMutex);
             QMutexLocker openLocker(&thread->openMutex);
