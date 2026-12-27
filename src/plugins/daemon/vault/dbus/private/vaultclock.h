@@ -6,7 +6,7 @@
 #define VAULTCLOCK_H
 
 #include <QObject>
-#include <QTimer>
+#include <QElapsedTimer>
 
 /**
  * @brief The VaultClock class
@@ -69,8 +69,11 @@ protected Q_SLOTS:
 private:
     quint64 lastestTime { 0 };   // latest time
 
-    QTimer selfTimer;
-    quint64 selfTime { 0 };
+    // Seconds since construction come from a monotonic clock read on demand,
+    // instead of a 1 s timer that woke the daemon forever. Like that timer,
+    // it does not advance during suspend; addTickTime() adds that time.
+    QElapsedTimer selfElapsed;
+    quint64 selfTime { 0 };   // seconds added by addTickTime() and tick()
 
     bool isLockEventTriggerd { false };
 };

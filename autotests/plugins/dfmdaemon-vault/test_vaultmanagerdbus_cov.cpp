@@ -34,6 +34,7 @@
 #include "dbus/vaultmanagerdbus.h"
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QTimerEvent>
 
 DAEMONPVAULT_USE_NAMESPACE
@@ -49,7 +50,12 @@ public:
 class UT_VaultManagerDBusCov : public testing::Test
 {
 protected:
-    void SetUp() override {}
+    // VaultClock::getSelfTime() adds the seconds measured since construction.
+    // Pin them to zero so the exact GetSelfTime() checks do not depend on scheduling.
+    void SetUp() override
+    {
+        stub.set_lamda(static_cast<qint64 (QElapsedTimer::*)() const>(&QElapsedTimer::elapsed), [](QElapsedTimer *) { return qint64(0); });
+    }
     void TearDown() override { stub.clear(); }
 
 protected:
