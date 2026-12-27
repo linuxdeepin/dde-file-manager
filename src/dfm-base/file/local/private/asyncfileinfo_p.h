@@ -29,7 +29,6 @@ class AsyncFileInfoPrivate
 {
 public:
     friend class AsyncFileInfo;
-    DMimeDatabase mimeDb;
     QMimeDatabase::MatchMode mimeTypeMode;
     std::atomic_bool notInit { false };
     std::atomic_bool queringAttribute { false };

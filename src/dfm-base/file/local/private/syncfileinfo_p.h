@@ -32,7 +32,6 @@ public:
     SyncFileInfo *const q;
     FileInfo::FileType fileType { FileInfo::FileType::kUnknown };   // 缓存文件的FileType
     DFileInfo::MediaType mediaType { DFileInfo::MediaType::kGeneral };
-    DMimeDatabase mimeDb;
     QMimeDatabase::MatchMode mimeTypeMode;
     QSharedPointer<DFileInfo> dfmFileInfo { nullptr };   // dfm文件的信息
     QVariantHash extraProperties;   // 扩展属性列表
