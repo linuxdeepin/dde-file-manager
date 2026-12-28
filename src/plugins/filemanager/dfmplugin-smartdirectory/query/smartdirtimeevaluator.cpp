@@ -102,29 +102,10 @@ std::optional<SmartDirResolvedTimeRange> relativeRange(const SmartDirTimeConditi
     range.includeLower = true;
     range.includeUpper = false;
 
-    // Mirrors dfm-search TimeExtractor::parseDynamicRelativeTime so a stored
-    // natural-language condition resolves to the same window as dfm-searcher.
-    switch (condition.durationUnit) {
-    case SmartDirTimeUnit::Minute:
-        range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 60);
-        break;
-    case SmartDirTimeUnit::Hour:
-        range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 3600);
-        break;
-    case SmartDirTimeUnit::Day:
-        range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 86400);
-        break;
-    case SmartDirTimeUnit::Week:
-        range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 7 * 86400);
-        break;
-    case SmartDirTimeUnit::Month:
-        range.start = localMidnight(now.addMonths(-condition.durationValue).date());
-        break;
-    case SmartDirTimeUnit::Year:
-        range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 365 * 86400);
-        break;
-    }
-
+    // Mirrors dfm-search TimeExtractor::parseDynamicRelativeTime for days so
+    // a stored natural-language condition resolves to the same window as
+    // dfm-searcher: N days before now, to now.
+    range.start = now.addSecs(-static_cast<qint64>(condition.durationValue) * 86400);
     return range;
 }
 
@@ -151,8 +132,10 @@ std::optional<SmartDirResolvedTimeRange> SmartDirTimeEvaluator::resolve(
         return range;
     }
     case SmartDirTimeSemantic::Fixed: {
-        if (!condition.start.isValid() || !condition.end.isValid()
-            || condition.start > condition.end) {
+        const bool hasStart = condition.start.isValid();
+        const bool hasEnd = condition.end.isValid();
+        if ((!hasStart && !hasEnd)
+            || (hasStart && hasEnd && condition.start > condition.end)) {
             if (error)
                 *error = QStringLiteral("invalid fixed time range");
             return std::nullopt;

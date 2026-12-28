@@ -26,7 +26,6 @@ TEST(SmartDirRuleTagBuilderTest, BuildsTagsInStableOrder)
     time.field = SmartDirTimeField::Modified;
     time.semantic = SmartDirTimeSemantic::Relative;
     time.durationValue = 30;
-    time.durationUnit = SmartDirTimeUnit::Day;
     definition.timeConditions = { time };
 
     definition.roots = {
@@ -81,7 +80,6 @@ TEST(SmartDirRuleTagBuilderTest, AccessTimeTagUsesAccessedWording)
     time.field = SmartDirTimeField::Accessed;
     time.semantic = SmartDirTimeSemantic::Relative;
     time.durationValue = 30;
-    time.durationUnit = SmartDirTimeUnit::Day;
     definition.timeConditions = { time };
 
     const QList<SmartDirRuleTag> tags = SmartDirRuleTagBuilder::build(

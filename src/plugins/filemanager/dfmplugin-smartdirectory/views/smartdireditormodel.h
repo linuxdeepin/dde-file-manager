@@ -67,7 +67,6 @@ public:
     static QList<SmartDirTimeField> timeFields();
     static QString timeFieldLabel(SmartDirTimeField field);
     static QString calendarLabel(SmartDirCalendar calendar);
-    static QString timeUnitLabel(SmartDirTimeUnit unit);
     static QString pathLabel(const QUrl &url);
     static bool isAvailableRootPath(const QString &path);
 
@@ -76,6 +75,7 @@ public:
     static SmartDirMappedIntent mapDescription(const QString &description);
     static bool conditionComplete(const SmartDirEditorCondition &condition,
                                   QString *error = nullptr);
+    static QString descriptionError(const QString &description, int maxDescriptionLength);
     static QString nameError(const SmartDirEditorState &state);
     static bool validateState(const SmartDirEditorState &state,
                               int maxDescriptionLength,

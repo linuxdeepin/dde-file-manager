@@ -36,7 +36,7 @@
             "visibility": "private"
         },
         "smartdirectory.max.description.length": {
-            "value": 4096,
+            "value": 200,
             "serial": 0,
             "flags": [],
             "name": "Max description length",

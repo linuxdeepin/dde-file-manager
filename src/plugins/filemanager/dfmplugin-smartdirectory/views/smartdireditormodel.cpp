@@ -64,11 +64,24 @@ QString timeValueSummary(const SmartDirEditorCondition &condition)
         return QStringLiteral("%1 %2 %3")
                 .arg(tr("last"))
                 .arg(condition.time.durationValue)
-                .arg(SmartDirEditorModel::timeUnitLabel(condition.time.durationUnit));
-    case SmartDirTimeSemantic::Fixed:
-        return QStringLiteral("%1 – %2")
-                .arg(condition.time.start.toLocalTime().date().toString(QStringLiteral("MM/dd")),
-                     condition.time.end.toLocalTime().date().toString(QStringLiteral("MM/dd")));
+                .arg(tr("days"));
+    case SmartDirTimeSemantic::Fixed: {
+        const bool hasStart = condition.time.start.isValid();
+        const bool hasEnd = condition.time.end.isValid();
+        const QString startText = hasStart
+                ? condition.time.start.toLocalTime().date().toString(QStringLiteral("MM/dd"))
+                : QString();
+        const QString endText = hasEnd
+                ? condition.time.end.toLocalTime().date().toString(QStringLiteral("MM/dd"))
+                : QString();
+        if (hasStart && hasEnd)
+            return QStringLiteral("%1 – %2").arg(startText, endText);
+        if (hasStart)
+            return QStringLiteral("%1 –").arg(startText);
+        if (hasEnd)
+            return QStringLiteral("– %1").arg(endText);
+        return QString();
+    }
     }
     return QString();
 }
@@ -128,29 +141,32 @@ bool mapPreset(TimePreset preset, SmartDirCalendar *calendar)
     return false;
 }
 
-bool mapUnit(TimeUnit unit, SmartDirTimeUnit *out)
+// Converts a parsed relative duration to whole days. Sub-day units are
+// ignored by design (the editor's smallest relative unit is a day).
+bool relativeDaysFromUnit(int value, TimeUnit unit, int *days)
 {
+    if (value <= 0 || !days)
+        return false;
+    qint64 totalDays = 0;
     switch (unit) {
     case TimeUnit::Minutes:
-        *out = SmartDirTimeUnit::Minute;
-        return true;
     case TimeUnit::Hours:
-        *out = SmartDirTimeUnit::Hour;
-        return true;
+        return false;
     case TimeUnit::Days:
-        *out = SmartDirTimeUnit::Day;
-        return true;
+        totalDays = value;
+        break;
     case TimeUnit::Weeks:
-        *out = SmartDirTimeUnit::Week;
-        return true;
+        totalDays = static_cast<qint64>(value) * 7;
+        break;
     case TimeUnit::Months:
-        *out = SmartDirTimeUnit::Month;
-        return true;
+        totalDays = static_cast<qint64>(value) * 30;
+        break;
     case TimeUnit::Years:
-        *out = SmartDirTimeUnit::Year;
-        return true;
+        totalDays = static_cast<qint64>(value) * 365;
+        break;
     }
-    return false;
+    *days = static_cast<int>(qBound<qint64>(1LL, totalDays, static_cast<qint64>(kMaxRelativeDays)));
+    return true;
 }
 
 SmartDirTimeField mapTimeField(TimeField field)
@@ -185,8 +201,8 @@ bool mapRollingRelativeRange(const QDateTime &start, const QDateTime &end,
 
     // Static relative phrases (e.g. 最近/刚才) arrive with concrete custom
     // bounds computed by dfm-search at parse time. Only collapse them into a
-    // rolling duration when they are anchored at the current time and divide
-    // exactly into a supported unit; offset windows stay fixed.
+    // rolling day duration when they are anchored at the current time and
+    // span a whole number of days; offset windows stay fixed.
     const qint64 driftMs = qAbs(end.msecsTo(QDateTime::currentDateTime()));
     if (driftMs > 5000)
         return false;
@@ -195,25 +211,14 @@ bool mapRollingRelativeRange(const QDateTime &start, const QDateTime &end,
     if (seconds <= 0)
         return false;
 
-    struct Step
-    {
-        qint64 seconds;
-        SmartDirTimeUnit unit;
-    };
-    for (const Step &step : { Step { 86400, SmartDirTimeUnit::Day },
-                              Step { 3600, SmartDirTimeUnit::Hour },
-                              Step { 60, SmartDirTimeUnit::Minute } }) {
-        if (seconds % step.seconds == 0) {
-            const qint64 value = seconds / step.seconds;
-            if (value > 0 && value <= std::numeric_limits<int>::max()) {
-                time->semantic = SmartDirTimeSemantic::Relative;
-                time->durationValue = static_cast<int>(value);
-                time->durationUnit = step.unit;
-                return true;
-            }
-        }
-    }
-    return false;
+    if (seconds % 86400 != 0)
+        return false;
+    const qint64 value = seconds / 86400;
+    if (value <= 0 || value > std::numeric_limits<int>::max())
+        return false;
+    time->semantic = SmartDirTimeSemantic::Relative;
+    time->durationValue = static_cast<int>(qMin<qint64>(value, kMaxRelativeDays));
+    return true;
 }
 
 bool buildMappedTimeCondition(const TimeConstraint &constraint,
@@ -242,58 +247,42 @@ bool buildMappedTimeCondition(const TimeConstraint &constraint,
             return false;
         break;
     case TimeConstraintKind::Relative: {
-        SmartDirTimeUnit unit = SmartDirTimeUnit::Day;
-        if (constraint.relativeValue() > 0
-            && mapUnit(constraint.relativeUnit(), &unit)) {
-            time.semantic = SmartDirTimeSemantic::Relative;
-            time.durationValue = constraint.relativeValue();
-            time.durationUnit = unit;
-        } else if (mapRollingRelativeRange(constraint.customStart(),
-                                           constraint.customEnd(), &time)) {
-            // rolling relative duration derived from libdfm6-search bounds
-        } else {
-            time.semantic = SmartDirTimeSemantic::Fixed;
-            time.start = constraint.customStart();
-            time.end = constraint.customEnd();
-            time.includeLower = true;
-            time.includeUpper = false;
-            if (!time.start.isValid() || !time.end.isValid() || time.start > time.end)
+        int days = 0;
+        const int value = constraint.relativeValue();
+        const TimeUnit unit = constraint.relativeUnit();
+        if (value > 0) {
+            // Minutes and hours are below the day granularity: ignore them.
+            if (!relativeDaysFromUnit(value, unit, &days))
                 return false;
+            time.semantic = SmartDirTimeSemantic::Relative;
+            time.durationValue = days;
+            break;
         }
+        if (mapRollingRelativeRange(constraint.customStart(),
+                                    constraint.customEnd(), &time)) {
+            // rolling relative duration derived from libdfm6-search bounds
+            break;
+        }
+        // Static phrases anchored at "now" whose span is not a whole number
+        // of days (e.g. 刚才 = 2 hours) are ignored as sub-day durations.
+        const QDateTime start = constraint.customStart();
+        const QDateTime end = constraint.customEnd();
+        if (start.isValid() && end.isValid()
+            && qAbs(end.msecsTo(QDateTime::currentDateTime())) <= 5000)
+            return false;
+        time.semantic = SmartDirTimeSemantic::Fixed;
+        time.start = start;
+        time.end = end;
+        time.includeLower = true;
+        time.includeUpper = false;
+        if (!time.start.isValid() || !time.end.isValid() || time.start > time.end)
+            return false;
         break;
     }
     }
 
     *condition = SmartDirEditorCondition::makeTime(time);
     return true;
-}
-
-bool isEmptyCondition(const SmartDirEditorCondition &condition)
-{
-    switch (condition.dimension) {
-    case SmartDirEditorDimension::Keyword:
-        for (const QString &keyword : condition.keywords) {
-            if (!keyword.trimmed().isEmpty())
-                return false;
-        }
-        return true;
-    case SmartDirEditorDimension::FileType:
-        if (!condition.fileTypes.isEmpty() || !condition.extensions.isEmpty())
-            return false;
-        for (auto it = condition.typeExtensionSelections.cbegin();
-             it != condition.typeExtensionSelections.cend(); ++it) {
-            if (!condition.fileTypes.contains(it.key()) && !it.value().isEmpty())
-                return false;
-        }
-        return true;
-    case SmartDirEditorDimension::Time:
-        return !condition.timeSelected;
-    case SmartDirEditorDimension::Location:
-        return condition.roots.isEmpty();
-    case SmartDirEditorDimension::Size:
-        return !condition.sizeMin.has_value() && !condition.sizeMax.has_value();
-    }
-    return false;
 }
 
 }   // namespace
@@ -335,7 +324,6 @@ SmartDirEditorCondition SmartDirEditorCondition::makeEmptyTime(SmartDirTimeField
     condition.time.semantic = SmartDirTimeSemantic::Calendar;
     condition.time.calendar = SmartDirCalendar::Today;
     condition.time.durationValue = 30;
-    condition.time.durationUnit = SmartDirTimeUnit::Day;
     return condition;
 }
 
@@ -529,25 +517,6 @@ QString SmartDirEditorModel::calendarLabel(SmartDirCalendar calendar)
     return QString();
 }
 
-QString SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit unit)
-{
-    switch (unit) {
-    case SmartDirTimeUnit::Minute:
-        return tr("minutes");
-    case SmartDirTimeUnit::Hour:
-        return tr("hours");
-    case SmartDirTimeUnit::Day:
-        return tr("days");
-    case SmartDirTimeUnit::Week:
-        return tr("weeks");
-    case SmartDirTimeUnit::Month:
-        return tr("months");
-    case SmartDirTimeUnit::Year:
-        return tr("years");
-    }
-    return QString();
-}
-
 bool SmartDirEditorModel::isAvailableRootPath(const QString &path)
 {
     const QString cleaned = QDir::cleanPath(path);
@@ -721,7 +690,7 @@ bool SmartDirEditorModel::conditionComplete(const SmartDirEditorCondition &condi
             if (!condition.fileTypes.contains(it.key()) && !it.value().isEmpty())
                 return true;
         }
-        return fail(tr("Select at least one file type or custom extension."));
+        return fail(tr("Select at least one file type."));
     case SmartDirEditorDimension::Time:
         if (!condition.timeSelected)
             return fail(tr("Select a time range."));
@@ -729,25 +698,33 @@ bool SmartDirEditorModel::conditionComplete(const SmartDirEditorCondition &condi
         case SmartDirTimeSemantic::Calendar:
             return true;
         case SmartDirTimeSemantic::Relative:
-            if (condition.time.durationValue > 0)
+            if (condition.time.durationValue >= 1 && condition.time.durationValue <= kMaxRelativeDays)
                 return true;
-            return fail(tr("Enter a relative time greater than zero."));
-        case SmartDirTimeSemantic::Fixed:
-            if (!condition.time.start.isValid() || !condition.time.end.isValid())
-                return fail(tr("Select a valid time range."));
-            if (condition.time.start > condition.time.end)
+            return fail(tr("Enter a valid number of days between 1 and %1.").arg(kMaxRelativeDays));
+        case SmartDirTimeSemantic::Fixed: {
+            const bool hasStart = condition.time.start.isValid();
+            const bool hasEnd = condition.time.end.isValid();
+            if (!hasStart && !hasEnd)
+                return fail(tr("Select at least a start or end date."));
+            if (hasStart && hasEnd && condition.time.start > condition.time.end)
                 return fail(tr("Start date must not be later than end date."));
             return true;
         }
+        }
         return fail(tr("Select a time range."));
     case SmartDirEditorDimension::Location:
+        if (condition.locationInvalid)
+            return fail(condition.locationInvalidMessage.isEmpty()
+                                ? tr("The selected directory does not exist or is not accessible. "
+                                     "Select another local directory.")
+                                : condition.locationInvalidMessage);
         if (condition.roots.isEmpty())
-            return fail(tr("Select at least one location."));
+            return fail(tr("Select a location."));
         for (const SmartDirRoot &root : condition.roots) {
             if (!SmartDirDefinition::isLocalAbsoluteUrl(root.url)
                 || !isAvailableRootPath(root.url.toLocalFile())) {
                 return fail(tr("The selected directory does not exist or is not accessible. "
-                               "Select a valid local directory."));
+                               "Select another local directory."));
             }
         }
         return true;
@@ -756,29 +733,39 @@ bool SmartDirEditorModel::conditionComplete(const SmartDirEditorCondition &condi
         case SmartDirSizeOperator::GreaterThan:
             if (condition.sizeMin.has_value() && condition.sizeMin.value() > 0)
                 return true;
-            return fail(tr("Size must be greater than 0."));
+            return fail(tr("Enter a value greater than 0."));
         case SmartDirSizeOperator::LessThan:
             if (condition.sizeMax.has_value() && condition.sizeMax.value() > 0)
                 return true;
-            return fail(tr("Size must be greater than 0."));
+            return fail(tr("Enter a value greater than 0."));
         case SmartDirSizeOperator::Between:
             if (!condition.sizeMin.has_value() || !condition.sizeMax.has_value()
                 || condition.sizeMin.value() <= 0 || condition.sizeMax.value() <= 0) {
-                return fail(tr("Size must be greater than 0."));
+                return fail(tr("Enter a value greater than 0."));
             }
             if (condition.sizeMax.value() <= condition.sizeMin.value())
-                return fail(tr("The upper limit must be greater than the lower limit."));
+                return fail(tr("Size upper limit must be greater than the lower limit."));
             return true;
         }
-        return fail(tr("Size must be greater than 0."));
+        return fail(tr("Enter a value greater than 0."));
     }
     return fail(tr("Invalid condition."));
+}
+
+QString SmartDirEditorModel::descriptionError(const QString &description,
+                                               int maxDescriptionLength)
+{
+    if (maxDescriptionLength > 0
+        && description.trimmed().size() > maxDescriptionLength) {
+        return tr("The description must not exceed %1 characters.").arg(maxDescriptionLength);
+    }
+    return QString();
 }
 
 QString SmartDirEditorModel::nameError(const SmartDirEditorState &state)
 {
     if (state.name.isEmpty())
-        return tr("Enter a 1-64 character directory name.");
+        return tr("Enter a directory name.");
     const QString trimmed = state.name.trimmed();
     if (trimmed.isEmpty())
         return tr("The name cannot contain only whitespace.");
@@ -939,24 +926,19 @@ bool SmartDirEditorModel::validateState(const SmartDirEditorState &state,
         return false;
     };
 
-    if (maxDescriptionLength > 0 && state.description.trimmed().size() > maxDescriptionLength)
-        return fail(tr("The description is too long."));
+    const QString descriptionProblem = descriptionError(state.description, maxDescriptionLength);
+    if (!descriptionProblem.isEmpty())
+        return fail(descriptionProblem);
 
     if (state.conditions.isEmpty())
-        return fail(tr("Enter a description or add at least one condition."));
+        return fail(tr("Add at least one condition before saving."));
 
     QSet<int> timeFields;
     bool hasLocationCondition = false;
     for (const SmartDirEditorCondition &condition : state.conditions) {
         QString detail;
-        if (!conditionComplete(condition, &detail)) {
-            if (isEmptyCondition(condition)) {
-                return fail(tr("Please complete the “%1” condition, "
-                               "or delete the empty row before saving.")
-                                    .arg(dimensionLabel(condition.dimension)));
-            }
+        if (!conditionComplete(condition, &detail))
             return fail(detail);
-        }
         if (condition.dimension == SmartDirEditorDimension::Time) {
             const int field = static_cast<int>(condition.time.field);
             if (timeFields.contains(field))

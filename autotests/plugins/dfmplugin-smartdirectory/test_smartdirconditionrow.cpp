@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "common/smartdirfieldalert.h"
 #include "common/smartdirtextutils.h"
 #include "views/smartdirconditionrow.h"
 #include "views/smartdireditormodel.h"
@@ -9,6 +10,8 @@
 #include "stubext.h"
 
 #include <DLineEdit>
+#include <DDoubleSpinBox>
+#include <DSpinBox>
 #include <DStyle>
 #include <QFontMetrics>
 #include <QToolTip>
@@ -162,7 +165,7 @@ TEST(SmartDirConditionRowTest, SecondaryRowsRenderBelowTheMainRow)
     SmartDirConditionRow sizeRow(fixed);
     auto *operatorCombo = sizeRow.findChild<QComboBox *>(
             QStringLiteral("smartDirSizeOperatorCombo"));
-    auto *minEdit = sizeRow.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMin"));
+    auto *minEdit = sizeRow.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
     ASSERT_NE(operatorCombo, nullptr);
     ASSERT_NE(minEdit, nullptr);
     sizeRow.resize(480, sizeRow.sizeHint().height());
@@ -215,17 +218,19 @@ TEST(SmartDirConditionRowTest, SizeEditsConvertToBytes)
     condition.sizeMax = 2048;
     SmartDirConditionRow row(condition);
 
-    auto *minEdit = row.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMin"));
-    auto *maxEdit = row.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMax"));
+    auto *minEdit = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
+    auto *maxEdit = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMax"));
     ASSERT_NE(minEdit, nullptr);
     ASSERT_NE(maxEdit, nullptr);
     EXPECT_FALSE(minEdit->isHidden());
     EXPECT_FALSE(maxEdit->isHidden());
 
-    minEdit->setText(QStringLiteral("10"));
-    minEdit->textEdited(QStringLiteral("10"));
-    maxEdit->setText(QStringLiteral("20"));
-    maxEdit->textEdited(QStringLiteral("20"));
+    minEdit->lineEdit()->setText(QStringLiteral("10"));
+    QMetaObject::invokeMethod(minEdit->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("10")));
+    maxEdit->lineEdit()->setText(QStringLiteral("20"));
+    QMetaObject::invokeMethod(maxEdit->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("20")));
 
     const SmartDirEditorCondition updated = row.condition();
     ASSERT_TRUE(updated.sizeMin.has_value());
@@ -240,25 +245,27 @@ TEST(SmartDirConditionRowTest, SizeSingleOperatorsUseInclusiveBounds)
 {
     auto greater = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::GreaterThan);
     SmartDirConditionRow greaterRow(greater);
-    auto *greaterEdit = greaterRow.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMin"));
+    auto *greaterEdit = greaterRow.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
     ASSERT_NE(greaterEdit, nullptr);
-    greaterEdit->setText(QStringLiteral("10"));
-    greaterEdit->textEdited(QStringLiteral("10"));
+    greaterEdit->lineEdit()->setText(QStringLiteral("10"));
+    QMetaObject::invokeMethod(greaterEdit->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("10")));
     const SmartDirEditorCondition greaterUpdated = greaterRow.condition();
     ASSERT_TRUE(greaterUpdated.sizeMin.has_value());
-    EXPECT_EQ(greaterUpdated.sizeMin.value(), 10LL * 1024LL);
+    EXPECT_EQ(greaterUpdated.sizeMin.value(), 10LL * 1024LL * 1024LL);
     EXPECT_TRUE(greaterUpdated.sizeMinInclusive);
     EXPECT_TRUE(greaterUpdated.sizeMaxInclusive);
 
     auto less = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::LessThan);
     SmartDirConditionRow lessRow(less);
-    auto *lessEdit = lessRow.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMin"));
+    auto *lessEdit = lessRow.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
     ASSERT_NE(lessEdit, nullptr);
-    lessEdit->setText(QStringLiteral("20"));
-    lessEdit->textEdited(QStringLiteral("20"));
+    lessEdit->lineEdit()->setText(QStringLiteral("20"));
+    QMetaObject::invokeMethod(lessEdit->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("20")));
     const SmartDirEditorCondition lessUpdated = lessRow.condition();
     ASSERT_TRUE(lessUpdated.sizeMax.has_value());
-    EXPECT_EQ(lessUpdated.sizeMax.value(), 20LL * 1024LL);
+    EXPECT_EQ(lessUpdated.sizeMax.value(), 20LL * 1024LL * 1024LL);
     EXPECT_TRUE(lessUpdated.sizeMinInclusive);
     EXPECT_TRUE(lessUpdated.sizeMaxInclusive);
 }
@@ -319,8 +326,8 @@ TEST(SmartDirConditionRowTest, LayoutUsesDesignWidthsAndStaysWithinContentWidth)
     prepareRow(sizeRow, kContentWidth);
     auto *operatorCombo = sizeRow.findChild<QComboBox *>(
             QStringLiteral("smartDirSizeOperatorCombo"));
-    auto *minEdit = sizeRow.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMin"));
-    auto *maxEdit = sizeRow.findChild<DLineEdit *>(QStringLiteral("smartDirSizeMax"));
+    auto *minEdit = sizeRow.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
+    auto *maxEdit = sizeRow.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMax"));
     auto *unitCombo = sizeRow.findChild<QComboBox *>(
             QStringLiteral("smartDirSizeUnit"));
     auto *sizeRowWidget = sizeRow.findChild<QWidget *>(QStringLiteral("smartDirSizeRow"));
@@ -866,7 +873,7 @@ TEST(SmartDirConditionRowTest, DimensionComboUsesNativeMenu)
     EXPECT_EQ(rebuiltCombo->currentText(), QStringLiteral("Time"));
 }
 
-TEST(SmartDirConditionRowTest, CalendarPopupKeepsLightPalette)
+TEST(SmartDirConditionRowTest, FixedDateUsesCalendarPopupWithPalette)
 {
     SmartDirTimeCondition time;
     time.field = SmartDirTimeField::Modified;
@@ -878,50 +885,460 @@ TEST(SmartDirConditionRowTest, CalendarPopupKeepsLightPalette)
     row.show();
     QApplication::processEvents();
 
-    auto *edit = row.findChild<QDateEdit *>(QStringLiteral("smartDirStartDateEdit"));
-    ASSERT_NE(edit, nullptr);
-    auto *calendar = edit->calendarWidget();
-    ASSERT_NE(calendar, nullptr);
-    QWidget *popup = calendar->parentWidget();
-    ASSERT_NE(popup, nullptr);
+    auto *startTrigger = row.findChild<QComboBox *>(QStringLiteral("smartDirStartDateEdit"));
+    ASSERT_NE(startTrigger, nullptr);
+    EXPECT_EQ(startTrigger->currentText(), QStringLiteral("2026-12-15"));
 
+    const QPoint local(10, 10);
+    QMouseEvent release(QEvent::MouseButtonRelease, local, startTrigger->mapToGlobal(local),
+                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(startTrigger, &release);
+    QApplication::processEvents();
+    QApplication::processEvents();
+
+    auto *popup = row.findChild<QFrame *>(QStringLiteral("smartDirCalendarPopup"));
+    ASSERT_NE(popup, nullptr);
+    auto *calendar = popup->findChild<QCalendarWidget *>(QStringLiteral("smartDirCalendarWidget"));
+    ASSERT_NE(calendar, nullptr);
     EXPECT_EQ(calendar->palette().color(QPalette::Active, QPalette::Window),
-              edit->palette().color(QPalette::Active, QPalette::Window));
-    EXPECT_EQ(calendar->palette().color(QPalette::Active, QPalette::Base),
-              edit->palette().color(QPalette::Active, QPalette::Base));
-    EXPECT_EQ(popup->palette().color(QPalette::Active, QPalette::Window),
-              edit->palette().color(QPalette::Active, QPalette::Window));
+              popup->palette().color(QPalette::Active, QPalette::Window));
     EXPECT_NE(calendar->palette().color(QPalette::Active, QPalette::Window), QColor(Qt::black));
 
-    QPalette dark;
-    dark.setColor(QPalette::Window, Qt::black);
-    dark.setColor(QPalette::Base, Qt::black);
-    dark.setColor(QPalette::Text, Qt::white);
-    popup->setPalette(dark);
-    calendar->setPalette(dark);
-    popup->show();
+    // Picking a date writes it into the fixed start bound.
+    QAction *clearButton = nullptr;
+    Q_UNUSED(clearButton)
+    auto *todayButton = popup->findChild<QPushButton *>(QStringLiteral("smartDirCalendarToday"));
+    ASSERT_NE(todayButton, nullptr);
+    todayButton->click();
     QApplication::processEvents();
-    EXPECT_EQ(calendar->palette().color(QPalette::Active, QPalette::Window),
-              edit->palette().color(QPalette::Active, QPalette::Window));
-    EXPECT_EQ(popup->palette().color(QPalette::Active, QPalette::Window),
-              edit->palette().color(QPalette::Active, QPalette::Window));
-    popup->hide();
+    EXPECT_TRUE(row.condition().time.start.isValid());
+    EXPECT_EQ(row.condition().time.start.toLocalTime().date(), QDate::currentDate());
 }
 
-TEST(SmartDirConditionRowTest, NetworkLocationSelectionIsIgnored)
+TEST(SmartDirConditionRowTest, NetworkLocationSelectionReportsInvalidState)
 {
     SmartDirConditionRow row(SmartDirEditorCondition::makeLocation());
 
     row.toggleLocationRoot(QUrl::fromLocalFile(
             QStringLiteral("/run/user/1000/gvfs/smb-share:server=server,share=share")));
     EXPECT_TRUE(row.condition().roots.isEmpty());
+    EXPECT_TRUE(row.condition().locationInvalid);
+    EXPECT_EQ(row.condition().locationInvalidMessage,
+              QStringLiteral("Network paths are not supported. Select a local directory."));
 
     row.toggleLocationRoot(QUrl::fromLocalFile(QStringLiteral("/media/user/smbmounts/share")));
     EXPECT_TRUE(row.condition().roots.isEmpty());
+    EXPECT_TRUE(row.condition().locationInvalid);
 
-    const QString localPath = QDir::tempPath() + QStringLiteral("/smartdir-local");
+    const QString localPath = QDir::tempPath();
     row.toggleLocationRoot(QUrl::fromLocalFile(localPath));
     ASSERT_EQ(row.condition().roots.size(), 1);
+    EXPECT_FALSE(row.condition().locationInvalid);
     EXPECT_EQ(QDir::cleanPath(row.condition().roots.first().url.toLocalFile()),
               QDir::cleanPath(localPath));
+}
+
+
+TEST(SmartDirConditionRowTest, CustomRelativeTimeUsesDaysSpinBoxWithAlert)
+{
+    SmartDirTimeCondition time;
+    time.field = SmartDirTimeField::Modified;
+    time.semantic = SmartDirTimeSemantic::Relative;
+    time.durationValue = 45;
+    SmartDirConditionRow row(SmartDirEditorCondition::makeTime(time));
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    QApplication::processEvents();
+
+    // Custom relative row: "Last [spin] days" with no unit combo.
+    auto *spin = row.findChild<DSpinBox *>(QStringLiteral("smartDirTimeDaysSpin"));
+    ASSERT_NE(spin, nullptr);
+    EXPECT_EQ(row.findChild<QComboBox *>(QStringLiteral("smartDirTimeDaysUnit")), nullptr);
+    EXPECT_EQ(spin->lineEdit()->text(), QStringLiteral("45"));
+
+    row.setFieldIssueHandler([&row](const QString &, QWidget *target,
+                                    const QString &message, bool) {
+        if (!target)
+            return;
+        if (auto *line = qobject_cast<DLineEdit *>(target))
+            line->setAlert(!message.isEmpty());
+        else if (auto *box = qobject_cast<DSpinBox *>(target))
+            box->setAlert(!message.isEmpty());
+        else
+            target->setProperty("smartDirFieldAlert", !message.isEmpty());
+    });
+
+    // Out-of-range text reports the days error through the field alert.
+    spin->lineEdit()->setText(QStringLiteral("9999"));
+    QMetaObject::invokeMethod(spin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("9999")));
+    row.checkTimeAfterDaysBlur();
+    QApplication::processEvents();
+    EXPECT_TRUE(spin->isAlert());
+    EXPECT_EQ(spin->lineEdit()->text(), QStringLiteral("9999"));
+
+    // Valid text clears the alert and yields the day value.
+    spin->lineEdit()->setText(QStringLiteral("12"));
+    QMetaObject::invokeMethod(spin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("12")));
+    row.checkTimeAfterDaysBlur();
+    QApplication::processEvents();
+    EXPECT_FALSE(spin->isAlert());
+    EXPECT_EQ(row.condition().time.durationValue, 12);
+}
+
+
+namespace {
+void wireSizeAlertHandler(SmartDirConditionRow &row)
+{
+    row.setFieldIssueHandler([&row](const QString &, QWidget *target,
+                                    const QString &message, bool) {
+        if (!target)
+            return;
+        if (auto *line = qobject_cast<DLineEdit *>(target))
+            line->setAlert(!message.isEmpty());
+        else if (auto *box = qobject_cast<DSpinBox *>(target))
+            box->setAlert(!message.isEmpty());
+        else if (auto *dbox = qobject_cast<DDoubleSpinBox *>(target))
+            dbox->setAlert(!message.isEmpty());
+        else
+            target->setProperty("smartDirFieldAlert", !message.isEmpty());
+    });
+}
+}   // namespace
+
+static bool spinAlert(QDoubleSpinBox *spin)
+{
+    auto *dspin = qobject_cast<DDoubleSpinBox *>(spin);
+    return dspin ? dspin->isAlert() : spin->property("smartDirFieldAlert").toBool();
+}
+
+TEST(SmartDirConditionRowTest, SizeSpinBoxReportsOutOfRangeAndInversion)
+{
+    auto condition = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    SmartDirConditionRow row(condition);
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    wireSizeAlertHandler(row);
+    QApplication::processEvents();
+
+    auto *minSpin = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
+    auto *maxSpin = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMax"));
+    ASSERT_NE(minSpin, nullptr);
+    ASSERT_NE(maxSpin, nullptr);
+
+    // Huge MB value exceeds the qint64 byte limit: overflow alert, raw text
+    // preserved, no stored size value from the broken parse.
+    minSpin->lineEdit()->setText(QStringLiteral("9999999999999999"));
+    QMetaObject::invokeMethod(minSpin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("9999999999999999")));
+    row.checkSizeOnBlur(false);
+    QApplication::processEvents();
+    EXPECT_TRUE(spinAlert(minSpin));
+    EXPECT_EQ(minSpin->lineEdit()->text(), QStringLiteral("9999999999999999"));
+    EXPECT_FALSE(row.condition().sizeMin.has_value());
+
+    // Within range (GB unit) works and clears the alert.
+    auto *unit = row.findChild<QComboBox *>(QStringLiteral("smartDirSizeUnit"));
+    ASSERT_NE(unit, nullptr);
+    unit->setCurrentIndex(unit->findText(QStringLiteral("GB")));
+    QApplication::processEvents();
+    minSpin->lineEdit()->setText(QStringLiteral("10"));
+    QMetaObject::invokeMethod(minSpin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("10")));
+    maxSpin->lineEdit()->setText(QStringLiteral("20"));
+    QMetaObject::invokeMethod(maxSpin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("20")));
+    row.checkSizeOnBlur(false);
+    QApplication::processEvents();
+    EXPECT_FALSE(spinAlert(minSpin));
+    EXPECT_FALSE(spinAlert(maxSpin));
+    EXPECT_EQ(row.condition().sizeMin.value(), 10LL * 1024LL * 1024LL * 1024LL);
+    EXPECT_EQ(row.condition().sizeMax.value(), 20LL * 1024LL * 1024LL * 1024LL);
+
+    // Upper limit <= lower limit raises the inversion alert on the upper field.
+    maxSpin->lineEdit()->setText(QStringLiteral("5"));
+    QMetaObject::invokeMethod(maxSpin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("5")));
+    row.checkSizeOnBlur(true);
+    QApplication::processEvents();
+    EXPECT_TRUE(spinAlert(maxSpin));
+    EXPECT_EQ(row.findChild<QLabel *>(QStringLiteral("smartDirSizeMax")), nullptr);
+
+    // Empty blur reports the >0 message.
+    minSpin->lineEdit()->setText(QString());
+    row.checkSizeOnBlur(false);
+    QApplication::processEvents();
+    EXPECT_TRUE(spinAlert(minSpin));
+}
+
+TEST(SmartDirConditionRowTest, SizeUpperAlertClearsWhenSwitchingOperator)
+{
+    auto condition = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    SmartDirConditionRow row(condition);
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    wireSizeAlertHandler(row);
+    QApplication::processEvents();
+
+    auto *operatorCombo = row.findChild<QComboBox *>(
+            QStringLiteral("smartDirSizeOperatorCombo"));
+    auto *minSpin = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
+    auto *maxSpin = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMax"));
+    ASSERT_NE(operatorCombo, nullptr);
+    ASSERT_NE(minSpin, nullptr);
+    ASSERT_NE(maxSpin, nullptr);
+
+    // Between: lower 100, upper 50 -> inversion alert on the upper field.
+    minSpin->lineEdit()->setText(QStringLiteral("100"));
+    QMetaObject::invokeMethod(minSpin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("100")));
+    maxSpin->lineEdit()->setText(QStringLiteral("50"));
+    QMetaObject::invokeMethod(maxSpin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("50")));
+    row.checkSizeOnBlur(true);
+    QApplication::processEvents();
+    EXPECT_TRUE(spinAlert(maxSpin));
+
+    // Switching to Greater than hides the upper field; its stale alert must
+    // disappear too, otherwise the bubble lingers while editing the lower box.
+    const int greaterIndex = operatorCombo->findData(
+            static_cast<int>(SmartDirSizeOperator::GreaterThan));
+    ASSERT_GE(greaterIndex, 0);
+    operatorCombo->setCurrentIndex(greaterIndex);
+    QMetaObject::invokeMethod(operatorCombo, "activated", Qt::DirectConnection,
+                              Q_ARG(int, greaterIndex));
+    QApplication::processEvents();
+    QApplication::processEvents();
+    EXPECT_FALSE(maxSpin->isVisible());
+    EXPECT_FALSE(spinAlert(maxSpin));
+    EXPECT_FALSE(spinAlert(minSpin));
+
+    // And it does not come back when switching to Less than either.
+    const int lessIndex = operatorCombo->findData(
+            static_cast<int>(SmartDirSizeOperator::LessThan));
+    ASSERT_GE(lessIndex, 0);
+    operatorCombo->setCurrentIndex(lessIndex);
+    QMetaObject::invokeMethod(operatorCombo, "activated", Qt::DirectConnection,
+                              Q_ARG(int, lessIndex));
+    QApplication::processEvents();
+    QApplication::processEvents();
+    EXPECT_FALSE(spinAlert(minSpin));
+}
+
+
+
+TEST(SmartDirConditionRowTest, SizeAlertsClearOnOperatorAndUnitContextChanges)
+{
+    // Greater than: huge value triggers out-of-range alert. Switching to
+    // Between changes the comparison context, so the stale alert must clear
+    // (fresh validation waits for typing/blur/submit).
+    auto condition = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::GreaterThan);
+    SmartDirConditionRow row(condition);
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    wireSizeAlertHandler(row);
+    QApplication::processEvents();
+
+    auto *operatorCombo = row.findChild<QComboBox *>(
+            QStringLiteral("smartDirSizeOperatorCombo"));
+    auto *unitCombo = row.findChild<QComboBox *>(QStringLiteral("smartDirSizeUnit"));
+    auto *minSpin = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
+    auto *maxSpin = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMax"));
+    ASSERT_NE(operatorCombo, nullptr);
+    ASSERT_NE(unitCombo, nullptr);
+    ASSERT_NE(minSpin, nullptr);
+    ASSERT_NE(maxSpin, nullptr);
+
+    minSpin->lineEdit()->setText(QStringLiteral("9999999999999999"));
+    QMetaObject::invokeMethod(minSpin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("9999999999999999")));
+    row.checkSizeOnBlur(false);
+    QApplication::processEvents();
+    EXPECT_TRUE(spinAlert(minSpin));
+
+    const int betweenIndex = operatorCombo->findData(
+            static_cast<int>(SmartDirSizeOperator::Between));
+    ASSERT_GE(betweenIndex, 0);
+    operatorCombo->setCurrentIndex(betweenIndex);
+    QMetaObject::invokeMethod(operatorCombo, "activated", Qt::DirectConnection,
+                              Q_ARG(int, betweenIndex));
+    QApplication::processEvents();
+    QApplication::processEvents();
+    EXPECT_FALSE(spinAlert(minSpin));
+    EXPECT_FALSE(spinAlert(maxSpin));
+
+    // Overflow alert reappears on blur in Between, then switching the unit
+    // (KB -> GB) changes the scale context and clears both alerts.
+    row.checkSizeOnBlur(false);
+    QApplication::processEvents();
+    EXPECT_TRUE(spinAlert(minSpin));
+    const int gbIndex = unitCombo->findText(QStringLiteral("GB"));
+    ASSERT_GE(gbIndex, 0);
+    unitCombo->setCurrentIndex(gbIndex);
+    QApplication::processEvents();
+    EXPECT_FALSE(spinAlert(minSpin));
+    EXPECT_FALSE(spinAlert(maxSpin));
+}
+
+TEST(SmartDirConditionRowTest, SizeTypingClearsAlertsWhenBoxBecomesEmpty)
+{
+    auto condition = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    SmartDirConditionRow row(condition);
+    row.resize(560, row.sizeHint().height());
+    row.show();
+    wireSizeAlertHandler(row);
+    QApplication::processEvents();
+
+    auto *minSpin = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
+    auto *maxSpin = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMax"));
+    ASSERT_NE(minSpin, nullptr);
+    ASSERT_NE(maxSpin, nullptr);
+
+    // Lower 100 / upper 50 -> upper inversion alert.
+    minSpin->lineEdit()->setText(QStringLiteral("100"));
+    QMetaObject::invokeMethod(minSpin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("100")));
+    maxSpin->lineEdit()->setText(QStringLiteral("50"));
+    QMetaObject::invokeMethod(maxSpin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("50")));
+    row.checkSizeOnBlur(true);
+    QApplication::processEvents();
+    EXPECT_TRUE(spinAlert(maxSpin));
+
+    // Clearing the lower box removes the inversion alert on the upper box.
+    minSpin->lineEdit()->setText(QString());
+    QMetaObject::invokeMethod(minSpin->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QString()));
+    QApplication::processEvents();
+    EXPECT_FALSE(spinAlert(minSpin));
+    EXPECT_FALSE(spinAlert(maxSpin));
+}
+
+TEST(SmartDirConditionRowTest, KeywordAndExtensionAlertsClearWhenInputEmptied)
+{
+    auto keywordRowCondition = SmartDirEditorCondition::makeKeyword();
+    SmartDirConditionRow keywordRow(keywordRowCondition);
+    keywordRow.show();
+    keywordRow.setFieldIssueHandler([&keywordRow](const QString &, QWidget *target,
+                                                  const QString &message, bool) {
+        if (auto *line = qobject_cast<DLineEdit *>(target))
+            line->setAlert(!message.isEmpty());
+    });
+    auto *keywordInput = keywordRow.findChild<DLineEdit *>(
+            QStringLiteral("smartDirKeywordInput"));
+    ASSERT_NE(keywordInput, nullptr);
+    keywordRow.checkKeywordOnBlur();
+    QApplication::processEvents();
+    EXPECT_TRUE(keywordInput->isAlert());
+    keywordInput->setText(QString());
+    keywordInput->textEdited(QString());
+    QApplication::processEvents();
+    EXPECT_FALSE(keywordInput->isAlert());
+
+    auto typeCondition = SmartDirEditorCondition::makeFileType();
+    typeCondition.customExtensionsEnabled = true;
+    SmartDirConditionRow typeRow(typeCondition);
+    typeRow.resize(560, typeRow.sizeHint().height());
+    typeRow.show();
+    typeRow.setFieldIssueHandler([&typeRow](const QString &, QWidget *target,
+                                            const QString &message, bool) {
+        if (auto *line = qobject_cast<DLineEdit *>(target))
+            line->setAlert(!message.isEmpty());
+        else if (target)
+            target->setProperty("smartDirFieldAlert", !message.isEmpty());
+    });
+    auto *extensionInput = typeRow.findChild<DLineEdit *>(
+            QStringLiteral("smartDirExtensionInput"));
+    ASSERT_NE(extensionInput, nullptr);
+    extensionInput->setText(QStringLiteral("bad/ext"));
+    extensionInput->textEdited(QStringLiteral("bad/ext"));
+    QApplication::processEvents();
+    EXPECT_TRUE(extensionInput->isAlert());
+    extensionInput->setText(QString());
+    extensionInput->textEdited(QString());
+    QApplication::processEvents();
+    EXPECT_FALSE(extensionInput->isAlert());
+}
+
+TEST(SmartDirConditionRowTest, SizeSpinBoxKeepsValueFreeEditingWithEmbeddedArrows)
+{
+    auto condition = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::GreaterThan);
+    SmartDirConditionRow row(condition);
+    auto *minSpin = row.findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
+    ASSERT_NE(minSpin, nullptr);
+    // Both spin boxes use the embedded DTK style so the native up/down arrows
+    // sit inside the field and can be stepped programmatically.
+    EXPECT_EQ(minSpin->property("_d_dtk_spinBox"), true);
+    minSpin->setValue(10.0);
+    QApplication::processEvents();
+    EXPECT_EQ(minSpin->text(), QStringLiteral("10"));
+    EXPECT_TRUE(minSpin->findChild<DLineEdit *>() != nullptr);
+}
+
+
+TEST(SmartDirConditionRowTest, SpinBoxAlertBubbleHidesWhenCleared)
+{
+    // The alert bubble of a DTK spin box lives under its inner DLineEdit, so
+    // clearing the alert must still find and hide that floating bubble.
+    DSpinBox spin;
+    spin.setRange(1, 3650);
+    spin.setValue(30);
+    spin.show();
+    QApplication::processEvents();
+
+    SmartDirFieldAlert::setAlert(&spin, true);
+    SmartDirFieldAlert::showBubble(&spin, QStringLiteral("Enter a valid number of days."));
+    QApplication::processEvents();
+    EXPECT_TRUE(spin.isAlert());
+    bool bubbleVisible = false;
+    for (QWidget *widget : spin.findChildren<QWidget *>()) {
+        if (widget->isVisible()
+            && QString::fromLatin1(widget->metaObject()->className())
+                    .contains(QStringLiteral("DFloatingWidget")))
+            bubbleVisible = true;
+    }
+    EXPECT_TRUE(bubbleVisible);
+
+    SmartDirFieldAlert::setAlert(&spin, false);
+    SmartDirFieldAlert::hideBubble(&spin);
+    QApplication::processEvents();
+    EXPECT_FALSE(spin.isAlert());
+    bool stillVisible = false;
+    for (QWidget *widget : spin.findChildren<QWidget *>()) {
+        if (widget->isVisible()
+            && QString::fromLatin1(widget->metaObject()->className())
+                    .contains(QStringLiteral("DFloatingWidget")))
+            stillVisible = true;
+    }
+    EXPECT_FALSE(stillVisible);
+
+    DDoubleSpinBox doubleSpin;
+    doubleSpin.setDecimals(3);
+    doubleSpin.setRange(0, 1e15);
+    doubleSpin.setValue(10);
+    doubleSpin.show();
+    QApplication::processEvents();
+    SmartDirFieldAlert::setAlert(&doubleSpin, true);
+    SmartDirFieldAlert::showBubble(&doubleSpin, QStringLiteral("Enter a value greater than 0."));
+    QApplication::processEvents();
+    bool doubleBubbleVisible = false;
+    for (QWidget *widget : doubleSpin.findChildren<QWidget *>()) {
+        if (widget->isVisible()
+            && QString::fromLatin1(widget->metaObject()->className())
+                    .contains(QStringLiteral("DFloatingWidget")))
+            doubleBubbleVisible = true;
+    }
+    EXPECT_TRUE(doubleBubbleVisible);
+    SmartDirFieldAlert::setAlert(&doubleSpin, false);
+    SmartDirFieldAlert::hideBubble(&doubleSpin);
+    QApplication::processEvents();
+    bool doubleStillVisible = false;
+    for (QWidget *widget : doubleSpin.findChildren<QWidget *>()) {
+        if (widget->isVisible()
+            && QString::fromLatin1(widget->metaObject()->className())
+                    .contains(QStringLiteral("DFloatingWidget")))
+            doubleStillVisible = true;
+    }
+    EXPECT_FALSE(doubleStillVisible);
 }

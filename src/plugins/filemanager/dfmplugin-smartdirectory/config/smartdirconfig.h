@@ -26,7 +26,7 @@ struct SmartDirConfigValues
     int maxUserDefinitions { 200 };
     int maxExclusionsPerDefinition { 10000 };
     qint64 maxTotalRuleBytes { 5 * 1024 * 1024 };
-    int maxDescriptionLength { 4096 };
+    int maxDescriptionLength { 200 };
     int previewDebounceMs { 300 };
 };
 

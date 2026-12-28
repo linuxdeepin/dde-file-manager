@@ -305,42 +305,6 @@ bool calendarFromString(const QString &text, SmartDirCalendar *out)
     return true;
 }
 
-QString timeUnitToString(SmartDirTimeUnit unit)
-{
-    switch (unit) {
-    case SmartDirTimeUnit::Minute:
-        return QStringLiteral("minute");
-    case SmartDirTimeUnit::Hour:
-        return QStringLiteral("hour");
-    case SmartDirTimeUnit::Day:
-        return QStringLiteral("day");
-    case SmartDirTimeUnit::Week:
-        return QStringLiteral("week");
-    case SmartDirTimeUnit::Month:
-        return QStringLiteral("month");
-    case SmartDirTimeUnit::Year:
-        return QStringLiteral("year");
-    }
-    return QString();
-}
-
-bool timeUnitFromString(const QString &text, SmartDirTimeUnit *out)
-{
-    static const QHash<QString, SmartDirTimeUnit> map {
-        { QStringLiteral("minute"), SmartDirTimeUnit::Minute },
-        { QStringLiteral("hour"), SmartDirTimeUnit::Hour },
-        { QStringLiteral("day"), SmartDirTimeUnit::Day },
-        { QStringLiteral("week"), SmartDirTimeUnit::Week },
-        { QStringLiteral("month"), SmartDirTimeUnit::Month },
-        { QStringLiteral("year"), SmartDirTimeUnit::Year }
-    };
-    const auto it = map.constFind(text);
-    if (it == map.constEnd())
-        return false;
-    *out = it.value();
-    return true;
-}
-
 QString rootSpecToString(SmartDirRootSpec spec)
 {
     switch (spec) {
@@ -579,22 +543,13 @@ SmartDirError parseTimeCondition(const QJsonObject &object, SmartDirTimeConditio
             return SmartDirError::InvalidField;
         }
 
-        static const QSet<QString> durationKeys {
-            QStringLiteral("value"), QStringLiteral("unit")
-        };
+        static const QSet<QString> durationKeys { QStringLiteral("value") };
         if (!checkObjectKeys(durationValue.toObject(), durationKeys, &error, detail))
             return error;
 
         const QJsonObject duration = durationValue.toObject();
         if (!readInt(duration.value(QStringLiteral("value")), &parsed.durationValue)) {
             *detail = QStringLiteral("timeConditions[].duration.value must be an integer");
-            return SmartDirError::InvalidField;
-        }
-
-        QString unitText;
-        if (!readString(duration.value(QStringLiteral("unit")), &unitText)
-            || !timeUnitFromString(unitText, &parsed.durationUnit)) {
-            *detail = QStringLiteral("timeConditions[].duration.unit is invalid");
             return SmartDirError::InvalidField;
         }
         break;
@@ -607,11 +562,19 @@ SmartDirError parseTimeCondition(const QJsonObject &object, SmartDirTimeConditio
             }
         }
 
-        if (!readDateTime(object.value(QStringLiteral("start")), &parsed.start)) {
+        const bool hasStart = object.contains(QStringLiteral("start"))
+                && !object.value(QStringLiteral("start")).isNull();
+        const bool hasEnd = object.contains(QStringLiteral("end"))
+                && !object.value(QStringLiteral("end")).isNull();
+        if (!hasStart && !hasEnd) {
+            *detail = QStringLiteral("timeConditions[].start or end is required");
+            return SmartDirError::InvalidField;
+        }
+        if (hasStart && !readDateTime(object.value(QStringLiteral("start")), &parsed.start)) {
             *detail = QStringLiteral("timeConditions[].start is invalid");
             return SmartDirError::InvalidField;
         }
-        if (!readDateTime(object.value(QStringLiteral("end")), &parsed.end)) {
+        if (hasEnd && !readDateTime(object.value(QStringLiteral("end")), &parsed.end)) {
             *detail = QStringLiteral("timeConditions[].end is invalid");
             return SmartDirError::InvalidField;
         }
@@ -881,7 +844,7 @@ SmartDirError SmartDirDefinition::validate(bool forPreset, int maxDescriptionLen
     if (extensions.size() > kMaxSmartDirExtensions)
         return fail(SmartDirError::LimitReached, QStringLiteral("extensions"));
 
-    static const QRegularExpression extensionPattern(QStringLiteral("^[A-Za-z0-9+_-]+$"));
+    static const QRegularExpression extensionPattern(QStringLiteral("^[a-z0-9]+$"));
     for (const QString &extension : extensions) {
         if (!extensionPattern.match(extension).hasMatch())
             return fail(SmartDirError::InvalidField, QStringLiteral("extensions[]"));
@@ -915,12 +878,15 @@ SmartDirError SmartDirDefinition::validate(bool forPreset, int maxDescriptionLen
         case SmartDirTimeSemantic::Calendar:
             break;
         case SmartDirTimeSemantic::Relative:
-            if (condition.durationValue <= 0)
+            if (condition.durationValue < 1 || condition.durationValue > kMaxRelativeDays)
                 return fail(SmartDirError::InvalidField, QStringLiteral("timeConditions[].duration"));
             break;
         case SmartDirTimeSemantic::Fixed:
-            if (!condition.start.isValid() || !condition.end.isValid()
-                || condition.start > condition.end) {
+            if (!condition.start.isValid() && !condition.end.isValid()) {
+                return fail(SmartDirError::InvalidField, QStringLiteral("timeConditions[].range"));
+            }
+            if (condition.start.isValid() && condition.end.isValid()
+                && condition.start > condition.end) {
                 return fail(SmartDirError::InvalidField, QStringLiteral("timeConditions[].range"));
             }
             break;
@@ -1231,13 +1197,18 @@ QJsonObject SmartDirDefinition::toJson() const
         case SmartDirTimeSemantic::Relative: {
             QJsonObject duration;
             duration.insert(QStringLiteral("value"), condition.durationValue);
-            duration.insert(QStringLiteral("unit"), timeUnitToString(condition.durationUnit));
             conditionObject.insert(QStringLiteral("duration"), duration);
             break;
         }
         case SmartDirTimeSemantic::Fixed:
-            conditionObject.insert(QStringLiteral("start"), dateTimeToString(condition.start));
-            conditionObject.insert(QStringLiteral("end"), dateTimeToString(condition.end));
+            conditionObject.insert(QStringLiteral("start"),
+                                   condition.start.isValid()
+                                           ? QJsonValue(dateTimeToString(condition.start))
+                                           : QJsonValue(QJsonValue::Null));
+            conditionObject.insert(QStringLiteral("end"),
+                                   condition.end.isValid()
+                                           ? QJsonValue(dateTimeToString(condition.end))
+                                           : QJsonValue(QJsonValue::Null));
             conditionObject.insert(QStringLiteral("includeLower"), condition.includeLower);
             conditionObject.insert(QStringLiteral("includeUpper"), condition.includeUpper);
             break;

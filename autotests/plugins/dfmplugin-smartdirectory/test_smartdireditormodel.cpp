@@ -73,7 +73,6 @@ TEST(SmartDirEditorModelTest, ConditionCompletenessCoversEveryDimension)
     SmartDirTimeCondition relative;
     relative.semantic = SmartDirTimeSemantic::Relative;
     relative.durationValue = 30;
-    relative.durationUnit = SmartDirTimeUnit::Day;
     EXPECT_TRUE(SmartDirEditorModel::conditionComplete(
             SmartDirEditorCondition::makeTime(relative)));
     SmartDirTimeCondition badFixed;
@@ -172,7 +171,6 @@ TEST(SmartDirEditorModelTest, BuildDefinitionUsesHomeRootAndAllFields)
     relative.field = SmartDirTimeField::Modified;
     relative.semantic = SmartDirTimeSemantic::Relative;
     relative.durationValue = 30;
-    relative.durationUnit = SmartDirTimeUnit::Day;
     state.conditions.append(SmartDirEditorCondition::makeTime(relative));
     state.conditions.append(SmartDirEditorCondition::makeLocation(
             { SmartDirRoot { QUrl::fromLocalFile(root.path()), false } }));
@@ -356,7 +354,6 @@ TEST(SmartDirIntentMappingTest, SemanticDescriptionProducesThreeGroups)
     EXPECT_EQ(mapped.conditions.at(2).time.field, SmartDirTimeField::BirthOrModify);
     EXPECT_EQ(mapped.conditions.at(2).time.semantic, SmartDirTimeSemantic::Relative);
     EXPECT_EQ(mapped.conditions.at(2).time.durationValue, 30);
-    EXPECT_EQ(mapped.conditions.at(2).time.durationUnit, SmartDirTimeUnit::Day);
     EXPECT_EQ(mapped.targets,
               (QStringList { QStringLiteral("fileName"), QStringLiteral("content") }));
 }
@@ -421,7 +418,6 @@ TEST(SmartDirIntentMappingTest, RecentBrowsingPhraseUsesModifiedTimeSilently)
     EXPECT_EQ(time->time.field, SmartDirTimeField::Modified);
     EXPECT_EQ(time->time.semantic, SmartDirTimeSemantic::Relative);
     EXPECT_EQ(time->time.durationValue, 3);
-    EXPECT_EQ(time->time.durationUnit, SmartDirTimeUnit::Day);
     const SmartDirEditorCondition *type =
             findMappedCondition(mapped, SmartDirEditorDimension::FileType);
     ASSERT_NE(type, nullptr);
@@ -503,7 +499,7 @@ TEST(SmartDirIntentMappingTest, PresetTimeDefaultsToBirthOrModify)
     EXPECT_EQ(time->time.calendar, SmartDirCalendar::Yesterday);
 }
 
-TEST(SmartDirIntentMappingTest, MonthPhraseUsesRollingMonthAndBirthOrModify)
+TEST(SmartDirIntentMappingTest, MonthPhraseConvertsToThirtyDays)
 {
     const SmartDirMappedIntent mapped =
             SmartDirEditorModel::mapDescription(QStringLiteral("最近一个月的表格"));
@@ -513,8 +509,7 @@ TEST(SmartDirIntentMappingTest, MonthPhraseUsesRollingMonthAndBirthOrModify)
     ASSERT_NE(time, nullptr);
     EXPECT_EQ(time->time.field, SmartDirTimeField::BirthOrModify);
     EXPECT_EQ(time->time.semantic, SmartDirTimeSemantic::Relative);
-    EXPECT_EQ(time->time.durationValue, 1);
-    EXPECT_EQ(time->time.durationUnit, SmartDirTimeUnit::Month);
+    EXPECT_EQ(time->time.durationValue, 30);
 
     const SmartDirEditorCondition *type =
             findMappedCondition(mapped, SmartDirEditorDimension::FileType);
@@ -625,14 +620,14 @@ TEST(SmartDirEditorModelTest, InvalidRootsBlockSave)
     EXPECT_FALSE(SmartDirEditorModel::conditionComplete(state.conditions.last()));
 }
 
-TEST(SmartDirEditorModelTest, BlankConditionUsesGenericCompletionMessage)
+TEST(SmartDirEditorModelTest, BlankConditionReportsFieldMessage)
 {
     SmartDirEditorState state = validKeywordState();
     state.conditions.append(SmartDirEditorCondition::makeKeyword());
     QString error;
     EXPECT_FALSE(SmartDirEditorModel::validateState(state, 4096, &error));
-    EXPECT_TRUE(error.contains(QStringLiteral("Please complete")));
-    EXPECT_TRUE(error.contains(QStringLiteral("Keyword")));
+    EXPECT_FALSE(error.contains(QStringLiteral("Please complete")));
+    EXPECT_TRUE(error.contains(QStringLiteral("keyword")));
 }
 
 TEST(SmartDirEditorModelTest, RemoteNetworkLocationIsRejected)
@@ -714,3 +709,23 @@ TEST(SmartDirEditorModelTest, BuildDefinitionAppliesImplicitTargetsButPreservesE
     EXPECT_EQ(explicitTargets.targets,
               (QStringList { QStringLiteral("content"), QStringLiteral("ocr") }));
 }
+
+
+TEST(SmartDirIntentMappingTest, WeekAndYearPhrasesConvertToDays)
+{
+    const SmartDirMappedIntent weekMapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("最近两周的图片"));
+    const SmartDirEditorCondition *week =
+            findMappedCondition(weekMapped, SmartDirEditorDimension::Time);
+    ASSERT_NE(week, nullptr);
+    EXPECT_EQ(week->time.semantic, SmartDirTimeSemantic::Relative);
+    EXPECT_EQ(week->time.durationValue, 14);
+}
+
+TEST(SmartDirIntentMappingTest, SubDayRelativePhrasesAreIgnored)
+{
+    const SmartDirMappedIntent mapped =
+            SmartDirEditorModel::mapDescription(QStringLiteral("最近2小时的文档"));
+    EXPECT_EQ(findMappedCondition(mapped, SmartDirEditorDimension::Time), nullptr);
+}
+

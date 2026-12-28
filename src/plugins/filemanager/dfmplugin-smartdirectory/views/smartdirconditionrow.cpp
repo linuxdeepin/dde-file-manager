@@ -4,6 +4,8 @@
 
 #include "smartdirconditionrow.h"
 
+#include "smartdircontrols.h"
+
 #include "common/smartdirtextutils.h"
 #include "query/smartdirtypeextensions.h"
 #include "views/smartdireditormodel.h"
@@ -13,13 +15,13 @@
 #include <DComboBox>
 #include <DLabel>
 #include <DLineEdit>
+#include <DDoubleSpinBox>
 #include <DSpinBox>
 #include <DToolButton>
 
 #include <QAction>
 #include <QDate>
 #include <QCalendarWidget>
-#include <QDateEdit>
 #include <QDir>
 #include <QDoubleValidator>
 #include <QEnterEvent>
@@ -35,6 +37,8 @@
 #include <QMouseEvent>
 #include <memory>
 #include <QPainter>
+#include <QPushButton>
+#include <QFrame>
 #include <QResizeEvent>
 #include <QRegularExpression>
 #include <QSet>
@@ -55,13 +59,9 @@ DWIDGET_USE_NAMESPACE
 
 namespace {
 
-constexpr int kRoleKind { Qt::UserRole + 1 };
-constexpr int kRoleValue { Qt::UserRole + 2 };
-constexpr int kKindPlaceholder { -1 };
-
 QStringList splitTokens(const QString &text)
 {
-    static const QRegularExpression splitter(QStringLiteral("[\\s,;]+"));
+    static const QRegularExpression splitter(QStringLiteral("[\\s,;，、]+"));
     QStringList result;
     for (const QString &part : text.split(splitter, Qt::SkipEmptyParts)) {
         const QString cleaned = part.trimmed();
@@ -77,7 +77,7 @@ QString cleanExtension(const QString &token)
     while (cleaned.startsWith(QLatin1Char('.')))
         cleaned.remove(0, 1);
     cleaned = cleaned.toLower();
-    static const QRegularExpression valid(QStringLiteral("^[a-z0-9+_-]+$"));
+    static const QRegularExpression valid(QStringLiteral("^[a-z0-9]+$"));
     if (cleaned.isEmpty() || !valid.match(cleaned).hasMatch())
         return QString();
     return cleaned;
@@ -117,91 +117,6 @@ void setComboItemEnabled(QComboBox *combo, int index, bool enabled)
             item->setFlags(flags);
         }
     }
-}
-
-QPalette explicitCalendarPalette(const QPalette &source)
-{
-    QPalette result(source);
-    for (int group = 0; group < QPalette::NColorGroups; ++group) {
-        const QPalette::ColorGroup colorGroup = static_cast<QPalette::ColorGroup>(group);
-        for (int role = 0; role < QPalette::NColorRoles; ++role) {
-            const QPalette::ColorRole colorRole = static_cast<QPalette::ColorRole>(role);
-            result.setColor(colorGroup, colorRole, source.color(colorGroup, colorRole));
-        }
-    }
-    return result;
-}
-
-void applyCalendarPalette(QDateEdit *edit)
-{
-    if (!edit)
-        return;
-    QCalendarWidget *calendar = edit->calendarWidget();
-    if (!calendar)
-        return;
-    const QPalette palette = explicitCalendarPalette(edit->palette());
-    QWidget *popup = calendar->parentWidget();
-    calendar->setPalette(palette);
-    calendar->setAutoFillBackground(true);
-    for (QWidget *child : calendar->findChildren<QWidget *>())
-        child->setPalette(palette);
-    if (popup && popup != calendar) {
-        popup->setPalette(palette);
-        popup->setAutoFillBackground(true);
-        for (QWidget *child : popup->findChildren<QWidget *>())
-            child->setPalette(palette);
-    }
-}
-
-class CalendarPaletteFilter final : public QObject
-{
-public:
-    explicit CalendarPaletteFilter(QDateEdit *edit, QObject *parent = nullptr)
-        : QObject(parent)
-        , edit(edit)
-    {
-    }
-
-protected:
-    bool eventFilter(QObject *watched, QEvent *event) override
-    {
-        Q_UNUSED(watched)
-        if (!edit || applying)
-            return QObject::eventFilter(watched, event);
-
-        const QEvent::Type type = event->type();
-        if (type == QEvent::Show || type == QEvent::StyleChange
-            || type == QEvent::PaletteChange || type == QEvent::Polish) {
-            applying = true;
-            applyCalendarPalette(edit);
-            applying = false;
-            QPointer<QDateEdit> guard(edit);
-            QTimer::singleShot(0, edit.data(), [guard]() {
-                if (guard)
-                    applyCalendarPalette(guard.data());
-            });
-        }
-        return QObject::eventFilter(watched, event);
-    }
-
-private:
-    QPointer<QDateEdit> edit;
-    bool applying { false };
-};
-
-void prepareCalendarPalette(QDateEdit *edit)
-{
-    if (!edit)
-        return;
-    QCalendarWidget *calendar = edit->calendarWidget();
-    if (!calendar)
-        return;
-    applyCalendarPalette(edit);
-    auto *filter = new CalendarPaletteFilter(edit, edit);
-    edit->installEventFilter(filter);
-    calendar->installEventFilter(filter);
-    if (QWidget *popup = calendar->parentWidget())
-        popup->installEventFilter(filter);
 }
 
 QIcon themedIcon(std::initializer_list<const char *> names)
@@ -290,427 +205,8 @@ QString formatNumberForUnit(qint64 bytes, double multiplier)
 
 namespace dfmplugin_smartdirectory {
 
-class TokenDLineEdit : public DLineEdit
-{
-    Q_OBJECT
-
-public:
-    explicit TokenDLineEdit(QWidget *parent = nullptr)
-        : DLineEdit(parent)
-    {
-        lineEdit()->installEventFilter(this);
-    }
-
-Q_SIGNALS:
-    void commitRequested();
-    void backspaceOnEmpty();
-
-protected:
-    bool eventFilter(QObject *watched, QEvent *event) override
-    {
-        if (watched == lineEdit()) {
-            if (event->type() == QEvent::KeyPress) {
-                auto *keyEvent = static_cast<QKeyEvent *>(event);
-                if (keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter) {
-                    Q_EMIT commitRequested();
-                    return true;
-                }
-                if (keyEvent->text() == QLatin1String(",")) {
-                    Q_EMIT commitRequested();
-                    return true;
-                }
-                if (keyEvent->key() == Qt::Key_Backspace && lineEdit()->text().isEmpty()) {
-                    Q_EMIT backspaceOnEmpty();
-                    return true;
-                }
-            } else if (event->type() == QEvent::FocusOut && !text().trimmed().isEmpty()) {
-                QTimer::singleShot(0, this, [this]() {
-                    if (!text().trimmed().isEmpty())
-                        Q_EMIT commitRequested();
-                });
-            }
-        }
-        return DLineEdit::eventFilter(watched, event);
-    }
-};
-
-class ChipWidget : public QWidget
-{
-    Q_OBJECT
-
-public:
-    explicit ChipWidget(const QString &text, QWidget *parent = nullptr)
-        : QWidget(parent)
-    {
-        setToolTip(SmartDirTextUtils::boundedToolTip(text));
-        setAttribute(Qt::WA_Hover, true);
-        setAutoFillBackground(false);
-        auto *layout = new QHBoxLayout(this);
-        layout->setContentsMargins(6, 0, 2, 0);
-        layout->setSpacing(0);
-
-        auto *label = new DLabel(text, this);
-        label->setTextFormat(Qt::PlainText);
-
-        closeButton = new QToolButton(this);
-        closeButton->setText(QStringLiteral("×"));
-        closeButton->setAutoRaise(true);
-        closeButton->setFixedSize(16, 16);
-        closeButton->setCursor(Qt::PointingHandCursor);
-        closeButton->setToolTip(tr("Remove"));
-        closeEffect = new QGraphicsOpacityEffect(closeButton);
-        closeEffect->setOpacity(0.0);
-        closeButton->setGraphicsEffect(closeEffect);
-        connect(closeButton, &QToolButton::clicked, this, [this]() {
-            Q_EMIT removeRequested();
-        });
-
-        layout->addWidget(label);
-        layout->addWidget(closeButton);
-        setFixedHeight(22);
-        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    }
-
-    QSize sizeHint() const override
-    {
-        const QSize hint = layout()->sizeHint();
-        return QSize(hint.width(), 22);
-    }
-
-Q_SIGNALS:
-    void removeRequested();
-
-protected:
-    void enterEvent(QEnterEvent *event) override
-    {
-        if (closeEffect)
-            closeEffect->setOpacity(1.0);
-        QWidget::enterEvent(event);
-    }
-
-    void leaveEvent(QEvent *event) override
-    {
-        if (closeEffect)
-            closeEffect->setOpacity(0.0);
-        QWidget::leaveEvent(event);
-    }
-
-    void paintEvent(QPaintEvent *event) override
-    {
-        Q_UNUSED(event)
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        QColor color = palette().color(QPalette::Text);
-        color.setAlpha(10);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(color);
-        painter.drawRoundedRect(rect().adjusted(0, 0, -1, -1), 6, 6);
-    }
-
-private:
-    QToolButton *closeButton { nullptr };
-    QGraphicsOpacityEffect *closeEffect { nullptr };
-};
-
-class ChipBar : public QWidget
-{
-    Q_OBJECT
-
-public:
-    explicit ChipBar(QWidget *parent = nullptr)
-        : QWidget(parent)
-    {
-        setAutoFillBackground(false);
-        layout = new QHBoxLayout(this);
-        layout->setContentsMargins(0, 0, 0, 0);
-        layout->setSpacing(4);
-        ellipsis = new DLabel(QStringLiteral("…"), this);
-        ellipsis->hide();
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setFixedHeight(22);
-        hide();
-    }
-
-    void setItems(const QStringList &newItems)
-    {
-        items = newItems;
-        for (ChipWidget *chip : chips) {
-            layout->removeWidget(chip);
-            chip->deleteLater();
-        }
-        chips.clear();
-        while (QLayoutItem *item = layout->takeAt(0))
-            delete item;
-        ellipsis->hide();
-
-        if (items.isEmpty()) {
-            hide();
-            return;
-        }
-
-        show();
-        for (int index = 0; index < items.size(); ++index) {
-            const QString item = items.at(index);
-            auto *chip = new ChipWidget(item, this);
-            connect(chip, &ChipWidget::removeRequested, this, [this, item]() {
-                Q_EMIT removeRequested(item);
-            });
-            chips.append(chip);
-            layout->insertWidget(index, chip);
-        }
-        layout->addWidget(ellipsis);
-        layout->addStretch(1);
-        ellipsis->setToolTip(SmartDirTextUtils::boundedToolTip(
-                items.join(QStringLiteral(", "))));
-        relayout();
-        QTimer::singleShot(0, this, [this]() { relayout(); });
-    }
-
-    QSize sizeHint() const override
-    {
-        return QSize(100, 22);
-    }
-
-Q_SIGNALS:
-    void removeRequested(const QString &item);
-
-protected:
-    void resizeEvent(QResizeEvent *event) override
-    {
-        QWidget::resizeEvent(event);
-        relayout();
-    }
-
-private:
-    void relayout()
-    {
-        if (items.isEmpty() || chips.isEmpty())
-            return;
-
-        const int available = width() > 0 ? width() : 360;
-        int total = 0;
-        for (ChipWidget *chip : chips)
-            total += chip->sizeHint().width() + layout->spacing();
-        if (!chips.isEmpty())
-            total -= layout->spacing();
-
-        if (total <= available) {
-            for (ChipWidget *chip : chips)
-                chip->show();
-            ellipsis->hide();
-            return;
-        }
-
-        const int ellipsisWidth = ellipsis->sizeHint().width() + layout->spacing();
-        int used = 0;
-        int visible = 0;
-        for (ChipWidget *chip : chips) {
-            const int chipWidth = chip->sizeHint().width();
-            if (visible > 0 && used + chipWidth + layout->spacing() + ellipsisWidth > available)
-                break;
-            if (visible == 0 && chipWidth + ellipsisWidth > available)
-                break;
-            chip->show();
-            used += chipWidth + layout->spacing();
-            ++visible;
-        }
-        for (int index = visible; index < chips.size(); ++index)
-            chips.at(index)->hide();
-        ellipsis->show();
-    }
-
-    QHBoxLayout *layout { nullptr };
-    QLabel *ellipsis { nullptr };
-    QList<ChipWidget *> chips;
-    QStringList items;
-};
-
-class MenuCombo : public DComboBox
-{
-    Q_OBJECT
-
-public:
-    explicit MenuCombo(QWidget *parent = nullptr)
-        : DComboBox(parent)
-    {
-    }
-
-    void showPopup() override
-    {
-        Q_EMIT popupRequested();
-    }
-
-Q_SIGNALS:
-    void popupRequested();
-
-protected:
-    bool event(QEvent *event) override
-    {
-        if (event->type() == QEvent::ToolTip) {
-            auto *helpEvent = static_cast<QHelpEvent *>(event);
-            const QString displayText = currentText();
-            if (!isDisplayTextElided(displayText)) {
-                return DComboBox::event(event);
-            }
-            QToolTip::showText(helpEvent->globalPos(),
-                               SmartDirTextUtils::boundedToolTip(displayText), this);
-            return true;
-        }
-        return DComboBox::event(event);
-    }
-
-    void mousePressEvent(QMouseEvent *event) override
-    {
-        if (event->button() == Qt::LeftButton) {
-            setFocus(Qt::MouseFocusReason);
-            event->accept();
-            return;
-        }
-        DComboBox::mousePressEvent(event);
-    }
-
-    void paintEvent(QPaintEvent *event) override
-    {
-        Q_UNUSED(event)
-        QStylePainter painter(this);
-        QStyleOptionComboBox option;
-        initStyleOption(&option);
-
-        const QString text = option.currentText;
-        // The combo style reserves a wide icon/padding gutter even when no
-        // icon is present. Paint the native control chrome first, then draw
-        // the label in a tighter rect so design-width combos keep short
-        // labels complete while long values still elide cleanly.
-        option.currentText.clear();
-        painter.drawComplexControl(QStyle::CC_ComboBox, option);
-        if (text.isEmpty())
-            return;
-
-        const QRect editRect = style()->subControlRect(
-                QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, this);
-        QRect textRect = editRect.adjusted(10, 0, -4, 0);
-        if (textRect.width() <= 0)
-            return;
-        if (fontMetrics().horizontalAdvance(text) > textRect.width()) {
-            const QRect tightRect = editRect.adjusted(8, 0, 0, 0);
-            if (tightRect.width() > textRect.width()
-                && fontMetrics().horizontalAdvance(text) <= tightRect.width()) {
-                textRect = tightRect;
-            }
-        }
-        const QString shown = fontMetrics().elidedText(
-                text, Qt::ElideRight, textRect.width());
-        // Follow the palette group from the style option rather than
-        // hasFocus(): DTK keeps the same label color when focus moves
-        // between sibling widgets and only switches on window activation
-        // or the disabled state.
-        const QPalette::ColorGroup group = isEnabled()
-                ? option.palette.currentColorGroup()
-                : QPalette::Disabled;
-        painter.setPen(option.palette.color(group, QPalette::ButtonText));
-        painter.setFont(font());
-        painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter, shown);
-    }
-
-    void mouseReleaseEvent(QMouseEvent *event) override
-    {
-        if (event->button() == Qt::LeftButton) {
-            Q_EMIT popupRequested();
-            event->accept();
-            return;
-        }
-        DComboBox::mouseReleaseEvent(event);
-    }
-
-    void keyPressEvent(QKeyEvent *event) override
-    {
-        if (event->key() == Qt::Key_Space || event->key() == Qt::Key_Down
-            || event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
-            Q_EMIT popupRequested();
-            event->accept();
-            return;
-        }
-        DComboBox::keyPressEvent(event);
-    }
-
-private:
-    bool isDisplayTextElided(const QString &text) const
-    {
-        if (text.isEmpty())
-            return false;
-        QStyleOptionComboBox option;
-        initStyleOption(&option);
-        option.currentText.clear();
-        const QRect editRect = style()->subControlRect(
-                QStyle::CC_ComboBox, &option, QStyle::SC_ComboBoxEditField, this);
-        const QRect textRect = editRect.adjusted(10, 0, -4, 0);
-        if (textRect.width() <= 0)
-            return true;
-        const int textWidth = fontMetrics().horizontalAdvance(text);
-        if (textWidth <= textRect.width())
-            return false;
-        const QRect tightRect = editRect.adjusted(8, 0, 0, 0);
-        return textWidth > tightRect.width();
-    }
-};
-
-class ComboTrigger : public MenuCombo
-{
-    Q_OBJECT
-
-public:
-    explicit ComboTrigger(QWidget *parent = nullptr)
-        : MenuCombo(parent)
-    {
-        addItem(QString());
-        setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    }
-
-    void setDisplayText(const QString &text)
-    {
-        if (count() == 0)
-            addItem(text);
-        else
-            setItemText(0, text);
-        setCurrentIndex(0);
-        setAccessibleName(text);
-    }
-};
-
-// Narrow scope selector rendered in the design's button style: centered label,
-// no arrow gutter, while keeping combo popup/keyboard behavior from MenuCombo.
-class ButtonCombo : public MenuCombo
-{
-public:
-    using MenuCombo::MenuCombo;
-
-protected:
-    void paintEvent(QPaintEvent *event) override
-    {
-        Q_UNUSED(event)
-        QPainter painter(this);
-        QStyleOptionButton option;
-        option.initFrom(this);
-        option.rect = rect();
-        option.text.clear();
-        style()->drawControl(QStyle::CE_PushButton, &option, &painter, this);
-
-        const QString text = currentText();
-        if (text.isEmpty())
-            return;
-        const QPalette::ColorGroup group = isEnabled()
-                ? palette().currentColorGroup()
-                : QPalette::Disabled;
-        painter.setPen(palette().color(group, QPalette::ButtonText));
-        painter.setFont(font());
-        painter.drawText(rect().adjusted(4, 0, -4, 0), Qt::AlignCenter,
-                         fontMetrics().elidedText(text, Qt::ElideRight, width() - 8));
-    }
-};
-
 SmartDirConditionRow::SmartDirConditionRow(const SmartDirEditorCondition &condition, QWidget *parent)
-    : QWidget(parent)
-    , data(condition)
+    : QWidget(parent), data(condition)
 {
     setObjectName(QStringLiteral("SmartDirConditionRow"));
     rootLayout = new QVBoxLayout(this);
@@ -723,8 +219,7 @@ SmartDirConditionRow::SmartDirConditionRow(const SmartDirEditorCondition &condit
     if (data.dimension == SmartDirEditorDimension::Time
         && data.timeSelected
         && data.time.semantic == SmartDirTimeSemantic::Relative) {
-        timeRelativeCustom = !(data.time.durationUnit == SmartDirTimeUnit::Day
-                               && relativePresetDays(data.time.durationValue));
+        timeRelativeCustom = !relativePresetDays(data.time.durationValue);
     }
 
     rebuildUi();
@@ -747,6 +242,11 @@ void SmartDirConditionRow::setUsedByOthers(const QSet<SmartDirEditorDimension> &
 void SmartDirConditionRow::setUnusedTimeFieldProvider(std::function<SmartDirTimeField()> provider)
 {
     unusedTimeFieldProvider = std::move(provider);
+}
+
+void SmartDirConditionRow::setFieldIssueHandler(FieldIssueHandler handler)
+{
+    fieldIssueHandler = std::move(handler);
 }
 
 void SmartDirConditionRow::closeActivePopup()
@@ -934,10 +434,9 @@ void SmartDirConditionRow::rebuildUi()
     timeFixedRow = nullptr;
     timeRelativeRow = nullptr;
     sizeRow = nullptr;
-    startDateEdit = nullptr;
-    endDateEdit = nullptr;
+    startDateTrigger = nullptr;
+    endDateTrigger = nullptr;
     relativeValueSpin = nullptr;
-    relativeUnitCombo = nullptr;
     locationTrigger = nullptr;
     locationScopeCombo = nullptr;
     sizeOperatorCombo = nullptr;
@@ -1068,21 +567,11 @@ void SmartDirConditionRow::onDimensionActivated(int index)
         break;
     }
 
+    clearTrackedFieldErrors();
     timeRelativeCustom = false;
     rebuildUi();
     Q_EMIT structureChanged();
     Q_EMIT conditionChanged();
-}
-
-void SmartDirConditionRow::commitPendingInputs()
-{
-    if (data.dimension == SmartDirEditorDimension::Keyword
-        && keywordInput && !keywordInput->text().trimmed().isEmpty()) {
-        commitKeywordInput();
-    } else if (data.dimension == SmartDirEditorDimension::FileType
-               && extensionInput && !extensionInput->text().trimmed().isEmpty()) {
-        commitExtensionInput();
-    }
 }
 
 void SmartDirConditionRow::buildKeywordBody(QHBoxLayout *topLine)
@@ -1099,7 +588,10 @@ void SmartDirConditionRow::buildKeywordBody(QHBoxLayout *topLine)
             &SmartDirConditionRow::commitKeywordInput);
     connect(tokenInput, &TokenDLineEdit::backspaceOnEmpty, this,
             &SmartDirConditionRow::removeLastKeyword);
+    connect(tokenInput, &TokenDLineEdit::blurRequested, this,
+            &SmartDirConditionRow::checkKeywordOnBlur);
     connect(keywordInput, &DLineEdit::textEdited, this, [this](const QString &) {
+        checkKeywordAfterTyping();
         Q_EMIT conditionChanged();
     });
 
@@ -1111,10 +603,16 @@ void SmartDirConditionRow::buildKeywordBody(QHBoxLayout *topLine)
             return;
         data.keywords.removeAt(index);
         updateKeywordChips();
+        checkKeywordAfterTyping();
         Q_EMIT conditionChanged();
     });
     bodyLayout->addWidget(keywordChips, 0, Qt::AlignLeft);
     updateKeywordChips();
+}
+
+QString SmartDirConditionRow::pendingKeywordText() const
+{
+    return keywordInput ? keywordInput->text().trimmed() : QString();
 }
 
 void SmartDirConditionRow::commitKeywordInput()
@@ -1135,6 +633,7 @@ void SmartDirConditionRow::commitKeywordInput()
         }
     }
     keywordInput->clear();
+    updateFieldError(QStringLiteral("kw"), keywordInput, QString(), true);
     if (changed) {
         updateKeywordChips();
         Q_EMIT conditionChanged();
@@ -1190,7 +689,10 @@ void SmartDirConditionRow::buildFileTypeBody(QHBoxLayout *topLine)
     extLayout->addWidget(extensionInput, 1);
     connect(extensionTokenInput, &TokenDLineEdit::commitRequested, this,
             &SmartDirConditionRow::commitExtensionInput);
+    connect(extensionTokenInput, &TokenDLineEdit::blurRequested, this,
+            [this]() { checkExtensionOnBlur(); });
     connect(extensionInput, &DLineEdit::textEdited, this, [this](const QString &) {
+        checkExtensionAfterTyping();
         Q_EMIT conditionChanged();
     });
 
@@ -1225,9 +727,9 @@ void SmartDirConditionRow::updateFileTypeTrigger()
             ++partialTypeCount;
     }
     const int count = data.fileTypes.size() + partialTypeCount + data.extensions.size();
-    const QString text = count == 0 ? tr("Select file types")
+    const QString text = count == 0 ? tr("Select file type")
                                     : tr("Selected %1 types").arg(count);
-    fileTypeTrigger->setDisplayText(text);
+    fileTypeTrigger->setDisplayText(text, count == 0);
 
     QStringList tooltip;
     for (const QString &type : data.fileTypes)
@@ -1250,6 +752,18 @@ bool SmartDirConditionRow::isFileTypeSelected(const QString &type) const
 {
     return data.fileTypes.contains(type)
             || !data.typeExtensionSelections.value(type).isEmpty();
+}
+
+bool SmartDirConditionRow::hasAnyTypeSelection() const
+{
+    if (!data.fileTypes.isEmpty() || !data.extensions.isEmpty())
+        return true;
+    for (auto it = data.typeExtensionSelections.cbegin();
+         it != data.typeExtensionSelections.cend(); ++it) {
+        if (!it.value().isEmpty())
+            return true;
+    }
+    return false;
 }
 
 void SmartDirConditionRow::setWholeFileType(const QString &type, bool selected)
@@ -1341,6 +855,7 @@ void SmartDirConditionRow::openTypePopup(ComboTrigger *trigger)
             state->refresh();
         updateFileTypeTrigger();
         adjustHeight();
+        checkTypeAfterSelection();
         Q_EMIT conditionChanged();
     };
 
@@ -1426,6 +941,8 @@ void SmartDirConditionRow::openTypePopup(ComboTrigger *trigger)
             data.extensions.clear();
             if (extensionInput)
                 extensionInput->clear();
+            updateFieldError(QStringLiteral("ext"), extensionInput, QString(), false);
+            updateFieldError(QStringLiteral("type"), fileTypeTrigger, QString(), false);
         }
         updateExtensionChips();
         if (state->commit)
@@ -1437,6 +954,31 @@ void SmartDirConditionRow::openTypePopup(ComboTrigger *trigger)
     showDeferredMenu(menu, trigger);
 }
 
+bool SmartDirConditionRow::extensionInputHasIllegalChars(const QString &text) const
+{
+    if (text.trimmed().isEmpty())
+        return false;
+    // A dot is only allowed as the extension prefix; every other character
+    // must be a letter or digit (separators split tokens, not part of them).
+    static const QRegularExpression illegal(QStringLiteral("[^A-Za-z0-9\\s,;，、.]"));
+    if (illegal.match(text).hasMatch())
+        return true;
+    static const QRegularExpression validToken(QStringLiteral("^[A-Za-z0-9]+$"));
+    for (const QString &token : splitTokens(text)) {
+        QString cleaned = token.trimmed();
+        while (cleaned.startsWith(QLatin1Char('.')))
+            cleaned.remove(0, 1);
+        if (cleaned.isEmpty() || !validToken.match(cleaned).hasMatch())
+            return true;
+    }
+    return false;
+}
+
+QString SmartDirConditionRow::pendingExtensionText() const
+{
+    return extensionInput ? extensionInput->text().trimmed() : QString();
+}
+
 void SmartDirConditionRow::commitExtensionInput()
 {
     if (!extensionInput)
@@ -1445,6 +987,11 @@ void SmartDirConditionRow::commitExtensionInput()
     const QString text = extensionInput->text();
     if (text.trimmed().isEmpty()) {
         extensionInput->clear();
+        return;
+    }
+    if (extensionInputHasIllegalChars(text)) {
+        updateFieldError(QStringLiteral("ext"), extensionInput,
+                         tr("Enter a valid extension (letters and digits only)."), true);
         return;
     }
 
@@ -1459,6 +1006,8 @@ void SmartDirConditionRow::commitExtensionInput()
         }
     }
     extensionInput->clear();
+    updateFieldError(QStringLiteral("ext"), extensionInput, QString(), true);
+    updateFieldError(QStringLiteral("type"), fileTypeTrigger, QString(), true);
     if (changed) {
         updateExtensionChips();
         updateFileTypeTrigger();
@@ -1515,32 +1064,32 @@ void SmartDirConditionRow::buildTimeBody(QHBoxLayout *topLine)
     auto *fixedLayout = new QHBoxLayout(timeFixedRow);
     fixedLayout->setContentsMargins(0, 0, 0, 0);
     fixedLayout->setSpacing(0);
-    startDateEdit = new QDateEdit(timeFixedRow);
-    startDateEdit->setObjectName(QStringLiteral("smartDirStartDateEdit"));
-    startDateEdit->setMinimumWidth(120);
-    startDateEdit->setFixedHeight(30);
-    startDateEdit->setCalendarPopup(true);
-    startDateEdit->setDisplayFormat(QStringLiteral("yyyy-MM-dd"));
-    prepareCalendarPalette(startDateEdit);
+
+    startDateTrigger = new ComboTrigger(timeFixedRow);
+    startDateTrigger->setObjectName(QStringLiteral("smartDirStartDateEdit"));
+    startDateTrigger->setMinimumWidth(120);
+    startDateTrigger->setFixedHeight(30);
+    startDateTrigger->setToolTip(tr("Start date"));
+    fixedLayout->addWidget(startDateTrigger, 1);
+
     auto *fixedDash = new DLabel(QStringLiteral("–"), timeFixedRow);
     fixedDash->setForegroundRole(QPalette::PlaceholderText);
     fixedDash->setFixedSize(24, 30);
     fixedDash->setAlignment(Qt::AlignCenter);
-    endDateEdit = new QDateEdit(timeFixedRow);
-    endDateEdit->setObjectName(QStringLiteral("smartDirEndDateEdit"));
-    endDateEdit->setMinimumWidth(120);
-    endDateEdit->setFixedHeight(30);
-    endDateEdit->setCalendarPopup(true);
-    endDateEdit->setDisplayFormat(QStringLiteral("yyyy-MM-dd"));
-    prepareCalendarPalette(endDateEdit);
-    fixedLayout->addWidget(startDateEdit, 1);
     fixedLayout->addWidget(fixedDash);
-    fixedLayout->addWidget(endDateEdit, 1);
+
+    endDateTrigger = new ComboTrigger(timeFixedRow);
+    endDateTrigger->setObjectName(QStringLiteral("smartDirEndDateEdit"));
+    endDateTrigger->setMinimumWidth(120);
+    endDateTrigger->setFixedHeight(30);
+    endDateTrigger->setToolTip(tr("End date"));
+    fixedLayout->addWidget(endDateTrigger, 1);
+
     bodyLayout->addWidget(timeFixedRow, 0, Qt::AlignLeft);
-    connect(startDateEdit, &QDateEdit::dateChanged, this,
-            [this](const QDate &) { updateFixedDateTime(); });
-    connect(endDateEdit, &QDateEdit::dateChanged, this,
-            [this](const QDate &) { updateFixedDateTime(); });
+    connect(startDateTrigger, &ComboTrigger::popupRequested, this,
+            [this]() { openDatePopup(startDateTrigger, true); });
+    connect(endDateTrigger, &ComboTrigger::popupRequested, this,
+            [this]() { openDatePopup(endDateTrigger, false); });
 
     timeRelativeRow = new QWidget(bodyWidget);
     timeRelativeRow->setAutoFillBackground(false);
@@ -1549,33 +1098,34 @@ void SmartDirConditionRow::buildTimeBody(QHBoxLayout *topLine)
     relativeLayout->setSpacing(6);
     auto *lastLabel = new DLabel(tr("Last"), timeRelativeRow);
     relativeLayout->addWidget(lastLabel);
-    relativeValueSpin = new DSpinBox(timeRelativeRow);
-    relativeValueSpin->setFixedHeight(30);
-    relativeValueSpin->setRange(1, 3650);
-    relativeLayout->addWidget(relativeValueSpin);
-    relativeUnitCombo = new MenuCombo(timeRelativeRow);
-    relativeUnitCombo->setFixedHeight(30);
-    connect(static_cast<MenuCombo *>(relativeUnitCombo), &MenuCombo::popupRequested, this,
-            [this]() { openItemMenu(relativeUnitCombo); });
-    relativeUnitCombo->addItem(SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit::Minute),
-                               static_cast<int>(SmartDirTimeUnit::Minute));
-    relativeUnitCombo->addItem(SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit::Hour),
-                               static_cast<int>(SmartDirTimeUnit::Hour));
-    relativeUnitCombo->addItem(SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit::Day),
-                               static_cast<int>(SmartDirTimeUnit::Day));
-    relativeUnitCombo->addItem(SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit::Week),
-                               static_cast<int>(SmartDirTimeUnit::Week));
-    relativeUnitCombo->addItem(SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit::Month),
-                               static_cast<int>(SmartDirTimeUnit::Month));
-    relativeUnitCombo->addItem(SmartDirEditorModel::timeUnitLabel(SmartDirTimeUnit::Year),
-                               static_cast<int>(SmartDirTimeUnit::Year));
-    relativeLayout->addWidget(relativeUnitCombo);
-    relativeLayout->addStretch(1);
+    auto *daySpin = new DaySpinBox(timeRelativeRow);
+    daySpin->setObjectName(QStringLiteral("smartDirTimeDaysSpin"));
+    relativeValueSpin = daySpin;
+    daySpin->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    relativeLayout->addWidget(daySpin, 1);
+    auto *daySuffix = new DLabel(tr("days"), timeRelativeRow);
+    relativeLayout->addWidget(daySuffix);
     bodyLayout->addWidget(timeRelativeRow, 0, Qt::AlignLeft);
-    connect(relativeValueSpin, QOverload<int>::of(&QSpinBox::valueChanged), this,
-            [this](int) { updateRelativeFromUi(); });
-    connect(relativeUnitCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
-            [this](int) { updateRelativeFromUi(); });
+    connect(daySpin, &DaySpinBox::editingFinished, this,
+            [this]() { checkTimeAfterDaysBlur(); });
+    connect(daySpin, &DaySpinBox::textEdited, this, [this](const QString &) {
+        checkTimeAfterDaysTyping();
+        updateRelativeFromUi();
+    });
+    connect(daySpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int) {
+        auto *spin = qobject_cast<DaySpinBox *>(relativeValueSpin);
+        if (!spin || spin->updating || updatingUi)
+            return;
+        // Step arrows update the number programmatically; re-read the raw text
+        // once the spin box has synced its edit field.
+        QPointer<DaySpinBox> guard(spin);
+        QTimer::singleShot(0, this, [this, guard]() {
+            if (!guard || updatingUi)
+                return;
+            checkTimeAfterDaysTyping();
+            updateRelativeFromUi();
+        });
+    });
 
     updatingUi = true;
     updateTimeWidgetsFromData();
@@ -1634,8 +1184,7 @@ void SmartDirConditionRow::populateTimeValueCombo()
     for (int days : { 7, 14, 30, 60, 90, 180 }) {
         const int index = addItem(tr("Last %1 days").arg(days), 2, days);
         if (data.timeSelected && data.time.semantic == SmartDirTimeSemantic::Relative
-            && !timeRelativeCustom && data.time.durationUnit == SmartDirTimeUnit::Day
-            && data.time.durationValue == days) {
+            && !timeRelativeCustom && data.time.durationValue == days) {
             selected = index;
         }
     }
@@ -1689,40 +1238,19 @@ void SmartDirConditionRow::onTimeValueActivated(int index)
     case 2:
         data.time.semantic = SmartDirTimeSemantic::Relative;
         data.time.durationValue = value;
-        data.time.durationUnit = SmartDirTimeUnit::Day;
         timeRelativeCustom = false;
         break;
     case 3:
         data.time.semantic = SmartDirTimeSemantic::Relative;
         if (data.time.durationValue <= 0)
             data.time.durationValue = 30;
-        switch (data.time.durationUnit) {
-        case SmartDirTimeUnit::Minute:
-        case SmartDirTimeUnit::Hour:
-        case SmartDirTimeUnit::Day:
-        case SmartDirTimeUnit::Week:
-        case SmartDirTimeUnit::Month:
-        case SmartDirTimeUnit::Year:
-            break;
-        }
-        if (data.time.durationUnit != SmartDirTimeUnit::Day
-            && data.time.durationUnit != SmartDirTimeUnit::Week
-            && data.time.durationUnit != SmartDirTimeUnit::Month
-            && data.time.durationUnit != SmartDirTimeUnit::Year
-            && data.time.durationUnit != SmartDirTimeUnit::Hour
-            && data.time.durationUnit != SmartDirTimeUnit::Minute) {
-            data.time.durationUnit = SmartDirTimeUnit::Day;
-        }
         timeRelativeCustom = true;
         break;
     case 4: {
         data.time.semantic = SmartDirTimeSemantic::Fixed;
+        data.time.includeLower = true;
+        data.time.includeUpper = true;
         timeRelativeCustom = false;
-        if (!data.time.start.isValid() || !data.time.end.isValid()) {
-            const QDate today = QDate::currentDate();
-            data.time.start = QDateTime(today, QTime(0, 0, 0));
-            data.time.end = QDateTime(today, QTime(23, 59, 59, 999));
-        }
         break;
     }
     default:
@@ -1736,27 +1264,17 @@ void SmartDirConditionRow::onTimeValueActivated(int index)
         timeFieldCombo->setCurrentIndex(
                 timeFieldCombo->findData(static_cast<int>(data.time.field)));
     }
-    if (startDateEdit && endDateEdit) {
-        const QDate today = QDate::currentDate();
-        startDateEdit->setDate(data.time.start.isValid()
-                                       ? data.time.start.toLocalTime().date()
-                                       : today);
-        endDateEdit->setDate(data.time.end.isValid()
-                                     ? data.time.end.toLocalTime().date()
-                                     : today);
-    }
-    if (relativeValueSpin) {
-        relativeValueSpin->setValue(data.time.durationValue > 0
-                                            ? data.time.durationValue
-                                            : 30);
-    }
-    if (relativeUnitCombo) {
-        const int unitIndex = relativeUnitCombo->findData(
-                static_cast<int>(data.time.durationUnit));
-        relativeUnitCombo->setCurrentIndex(unitIndex >= 0 ? unitIndex : 0);
+    updateDateTriggers();
+    if (auto *daySpin = qobject_cast<DaySpinBox *>(relativeValueSpin)) {
+        const int days = data.time.durationValue > 0 ? data.time.durationValue : 30;
+        daySpin->updating = true;
+        daySpin->setRawText(QString::number(days));
+        daySpin->setValue(days);
+        daySpin->updating = false;
     }
     updatingUi = false;
     updateTimeSubRows();
+    checkTimeAfterSelection();
     Q_EMIT conditionChanged();
 }
 
@@ -1773,28 +1291,79 @@ void SmartDirConditionRow::updateTimeWidgetsFromData()
         timeFieldCombo->setCurrentIndex(
                 timeFieldCombo->findData(static_cast<int>(data.time.field)));
     }
-    if (startDateEdit && endDateEdit) {
-        const QDate today = QDate::currentDate();
-        const QDate startDate = data.time.start.isValid()
-                ? data.time.start.toLocalTime().date()
-                : today;
-        const QDate endDate = data.time.end.isValid()
-                ? data.time.end.toLocalTime().date()
-                : today;
-        startDateEdit->setDate(startDate);
-        endDateEdit->setDate(endDate);
-    }
-    if (relativeValueSpin) {
-        relativeValueSpin->setValue(data.time.durationValue > 0
-                                            ? data.time.durationValue
-                                            : 30);
-    }
-    if (relativeUnitCombo) {
-        const int unitIndex = relativeUnitCombo->findData(
-                static_cast<int>(data.time.durationUnit));
-        relativeUnitCombo->setCurrentIndex(unitIndex >= 0 ? unitIndex : 0);
+    updateDateTriggers();
+    if (auto *daySpin = qobject_cast<DaySpinBox *>(relativeValueSpin)) {
+        const int days = data.time.durationValue > 0 ? data.time.durationValue : 30;
+        daySpin->updating = true;
+        daySpin->setRawText(QString::number(days));
+        daySpin->setValue(days);
+        daySpin->updating = false;
     }
     updatingUi = wasUpdating;
+}
+
+void SmartDirConditionRow::updateDateTriggers()
+{
+    if (!startDateTrigger || !endDateTrigger)
+        return;
+    const QDate startDate = data.time.start.isValid()
+            ? data.time.start.toLocalTime().date()
+            : QDate();
+    const QDate endDate = data.time.end.isValid()
+            ? data.time.end.toLocalTime().date()
+            : QDate();
+    const auto formatText = [](const QDate &date) {
+        return date.isValid() ? date.toString(QStringLiteral("yyyy-MM-dd")) : QString();
+    };
+    startDateTrigger->setDisplayText(startDate.isValid()
+                                             ? formatText(startDate)
+                                             : tr("Start date"),
+                                     !startDate.isValid());
+    endDateTrigger->setDisplayText(endDate.isValid()
+                                           ? formatText(endDate)
+                                           : tr("End date"),
+                                   !endDate.isValid());
+}
+
+void SmartDirConditionRow::setFixedBound(bool startBound, const QDate &date)
+{
+    data.timeSelected = true;
+    data.time.semantic = SmartDirTimeSemantic::Fixed;
+    if (startBound) {
+        data.time.start = date.isValid()
+                ? QDateTime(date, QTime(0, 0, 0))
+                : QDateTime();
+    } else {
+        data.time.end = date.isValid()
+                ? QDateTime(date, QTime(23, 59, 59, 999))
+                : QDateTime();
+    }
+    updateDateTriggers();
+    checkTimeAfterDatePick();
+    Q_EMIT conditionChanged();
+}
+
+void SmartDirConditionRow::openDatePopup(ComboTrigger *trigger, bool startBound)
+{
+    if (!trigger)
+        return;
+    closeActivePopup();
+    const QDateTime &current = startBound ? data.time.start : data.time.end;
+    const QDate initial = current.isValid()
+            ? current.toLocalTime().date()
+            : QDate::currentDate();
+    auto *popup = new CalendarPopup(trigger, initial, this);
+    activePopup = popup;
+    connect(popup, &CalendarPopup::dateChosen, this,
+            [this, startBound](const QDate &date) { setFixedBound(startBound, date); });
+    connect(popup, &QObject::destroyed, this, [this, popup]() {
+        if (activePopup == popup)
+            activePopup.clear();
+    });
+    QTimer::singleShot(0, popup, [popup]() {
+        if (popup)
+            popup->show();
+    });
 }
 
 void SmartDirConditionRow::updateTimeSubRows()
@@ -1811,28 +1380,21 @@ void SmartDirConditionRow::updateTimeSubRows()
     adjustHeight();
 }
 
-void SmartDirConditionRow::updateFixedDateTime()
-{
-    if (updatingUi || !startDateEdit || !endDateEdit)
-        return;
-    const QDate startDate = startDateEdit->date();
-    const QDate endDate = endDateEdit->date();
-    data.timeSelected = true;
-    data.time.semantic = SmartDirTimeSemantic::Fixed;
-    data.time.start = QDateTime(startDate, QTime(0, 0, 0));
-    data.time.end = QDateTime(endDate, QTime(23, 59, 59, 999));
-    Q_EMIT conditionChanged();
-}
-
 void SmartDirConditionRow::updateRelativeFromUi()
 {
-    if (updatingUi || !relativeValueSpin || !relativeUnitCombo)
+    if (updatingUi || !relativeValueSpin)
+        return;
+    auto *daySpin = qobject_cast<DaySpinBox *>(relativeValueSpin);
+    if (!daySpin || daySpin->updating)
         return;
     data.timeSelected = true;
     data.time.semantic = SmartDirTimeSemantic::Relative;
-    data.time.durationValue = relativeValueSpin->value();
-    data.time.durationUnit = static_cast<SmartDirTimeUnit>(
-            relativeUnitCombo->currentData().toInt());
+    const QString raw = daySpin->rawText();
+    bool ok = false;
+    const int value = raw.toInt(&ok);
+    data.time.durationValue = (!raw.isEmpty() && ok && value >= 1 && value <= kMaxRelativeDays)
+            ? value
+            : 0;
     Q_EMIT conditionChanged();
 }
 
@@ -1896,34 +1458,97 @@ bool SmartDirConditionRow::locationContains(const QUrl &url) const
     return false;
 }
 
-void SmartDirConditionRow::toggleLocationRoot(const QUrl &url)
+bool SmartDirConditionRow::applyLocationSelection(const QUrl &url)
 {
-    const QString rawPath = url.toLocalFile();
-    if (rawPath.isEmpty())
-        return;
+    if (!url.isValid())
+        return false;
+    const bool networkOrRemote = DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(url);
+    const QString rawPath = url.isLocalFile() ? url.toLocalFile() : url.toString();
+    if (networkOrRemote) {
+        data.locationInvalid = true;
+        data.locationInvalidUrl = url;
+        data.locationInvalidMessage = tr("Network paths are not supported. Select a local directory.");
+        updateLocationTrigger();
+        checkLocationAfterChange();
+        Q_EMIT conditionChanged();
+        return true;
+    }
+    if (!url.isLocalFile()) {
+        data.locationInvalid = true;
+        data.locationInvalidUrl = url;
+        data.locationInvalidMessage = tr("The selected directory does not exist or is not accessible. "
+                                         "Select another local directory.");
+        updateLocationTrigger();
+        checkLocationAfterChange();
+        Q_EMIT conditionChanged();
+        return true;
+    }
     const QString path = QDir::cleanPath(rawPath);
+    if (path.isEmpty())
+        return false;
+    if (!SmartDirEditorModel::isAvailableRootPath(path)) {
+        data.locationInvalid = true;
+        data.locationInvalidUrl = QUrl::fromLocalFile(path);
+        data.locationInvalidMessage = tr("The selected directory does not exist or is not accessible. "
+                                         "Select another local directory.");
+        updateLocationTrigger();
+        checkLocationAfterChange();
+        Q_EMIT conditionChanged();
+        return true;
+    }
+
+    const QUrl localUrl = QUrl::fromLocalFile(path);
     for (int index = 0; index < data.roots.size(); ++index) {
         if (QDir::cleanPath(data.roots.at(index).url.toLocalFile()) == path) {
             data.roots.removeAt(index);
+            data.locationInvalid = false;
+            data.locationInvalidUrl = QUrl();
+            data.locationInvalidMessage.clear();
             updateLocationTrigger();
+            checkLocationAfterChange();
             Q_EMIT conditionChanged();
-            return;
+            return true;
         }
     }
-    const QUrl localUrl = QUrl::fromLocalFile(path);
-    if (DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(localUrl))
-        return;
     data.roots.append(SmartDirRoot { localUrl, locationRecursive });
+    data.locationInvalid = false;
+    data.locationInvalidUrl = QUrl();
+    data.locationInvalidMessage.clear();
     updateLocationTrigger();
+    checkLocationAfterChange();
     Q_EMIT conditionChanged();
+    return true;
+}
+
+void SmartDirConditionRow::toggleLocationRoot(const QUrl &url)
+{
+    applyLocationSelection(url);
+}
+
+QString SmartDirConditionRow::invalidLocationLabel() const
+{
+    if (!data.locationInvalid || !data.locationInvalidUrl.isValid())
+        return QString();
+    if (data.locationInvalidUrl.isLocalFile())
+        return SmartDirEditorModel::pathLabel(data.locationInvalidUrl);
+    return data.locationInvalidUrl.toString();
 }
 
 void SmartDirConditionRow::updateLocationTrigger()
 {
     if (!locationTrigger)
         return;
+    const QString invalidText = invalidLocationLabel();
+    if (!invalidText.isEmpty()) {
+        locationTrigger->setDisplayText(invalidText);
+        locationTrigger->setToolTip(SmartDirTextUtils::boundedToolTip(
+                data.locationInvalidUrl.isLocalFile()
+                        ? data.locationInvalidUrl.toLocalFile()
+                        : data.locationInvalidUrl.toString()));
+        return;
+    }
     if (data.roots.isEmpty()) {
-        locationTrigger->setDisplayText(tr("Select location"));
+        locationTrigger->setDisplayText(tr("Select location"), true);
         locationTrigger->setToolTip(QString());
         return;
     }
@@ -1981,14 +1606,10 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
     };
 
     addCandidate(homePath, themedIcon({ "user-home-symbolic", "user-home", "go-home" }));
-    addCandidate(desktopPath, themedIcon({ "user-desktop-symbolic", "user-desktop",
-                                           "computer-symbolic" }));
-    addCandidate(downloadsPath, themedIcon({ "folder-downloads-symbolic",
-                                             "folder-downloads" }));
-    addCandidate(documentsPath, themedIcon({ "folder-documents-symbolic",
-                                             "folder-documents" }));
-    addCandidate(picturesPath, themedIcon({ "folder-pictures-symbolic",
-                                            "folder-pictures" }));
+    addCandidate(desktopPath, themedIcon({ "user-desktop-symbolic", "user-desktop", "computer-symbolic" }));
+    addCandidate(downloadsPath, themedIcon({ "folder-downloads-symbolic", "folder-downloads" }));
+    addCandidate(documentsPath, themedIcon({ "folder-documents-symbolic", "folder-documents" }));
+    addCandidate(picturesPath, themedIcon({ "folder-pictures-symbolic", "folder-pictures" }));
     addCandidate(musicPath, themedIcon({ "folder-music-symbolic", "folder-music" }));
     addCandidate(moviesPath, themedIcon({ "folder-videos-symbolic", "folder-videos" }));
 
@@ -2049,13 +1670,7 @@ void SmartDirConditionRow::openLocationPopup(ComboTrigger *trigger)
         if (directory.isEmpty())
             return;
         const QUrl url = QUrl::fromLocalFile(QDir::cleanPath(directory));
-        if (DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(url))
-            return;
-        if (!locationContains(url)) {
-            data.roots.append(SmartDirRoot { url, locationRecursive });
-            updateLocationTrigger();
-            Q_EMIT conditionChanged();
-        }
+        applyLocationSelection(url);
     });
 
     connect(menu, &QMenu::aboutToHide, menu, [menu]() { menu->deleteLater(); });
@@ -2083,6 +1698,7 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
                 sizeOperatorCombo->itemData(index).toInt());
         updateSizeOperatorVisibility();
         updateSizeFromUi();
+        checkSizeAfterOperatorChange();
         Q_EMIT conditionChanged();
     });
 
@@ -2093,17 +1709,33 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
     sizeLayout->setContentsMargins(0, 0, 0, 0);
     sizeLayout->setSpacing(0);
 
-    sizeMinEdit = new DLineEdit(sizeRow);
+    auto *minSpin = new SizeSpinBox(sizeRow);
+    sizeMinEdit = minSpin;
     sizeMinEdit->setObjectName(QStringLiteral("smartDirSizeMin"));
     sizeMinEdit->setMinimumWidth(90);
-    sizeMinEdit->setFixedHeight(30);
-    sizeMinEdit->setClearButtonEnabled(true);
-    sizeMinEdit->setPlaceholderText(tr("Value"));
-    sizeMinEdit->lineEdit()->setValidator(new QDoubleValidator(0.0, 1e12, 3, sizeMinEdit));
+    minSpin->setPlaceholderText(tr("Value"));
     sizeLayout->addWidget(sizeMinEdit);
-    connect(sizeMinEdit, &DLineEdit::textEdited, this, [this](const QString &) {
+    connect(minSpin, &SizeSpinBox::textEdited, this, [this](const QString &) {
         updateSizeFromUi();
+        checkSizeAfterTyping(false);
         Q_EMIT conditionChanged();
+    });
+    connect(minSpin, &SizeSpinBox::editingFinished, this, [this]() {
+        updateSizeFromUi();
+        checkSizeOnBlur(false);
+    });
+    connect(minSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this](double) {
+        auto *spin = qobject_cast<SizeSpinBox *>(sizeMinEdit);
+        if (!spin || spin->updating || updatingUi)
+            return;
+        QPointer<SizeSpinBox> guard(spin);
+        QTimer::singleShot(0, this, [this, guard]() {
+            if (!guard || updatingUi)
+                return;
+            updateSizeFromUi();
+            checkSizeAfterTyping(false);
+            Q_EMIT conditionChanged();
+        });
     });
 
     auto *sizeDash = new DLabel(QStringLiteral("–"), sizeRow);
@@ -2113,17 +1745,33 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
     sizeDashLabel->setAlignment(Qt::AlignCenter);
     sizeLayout->addWidget(sizeDashLabel);
 
-    sizeMaxEdit = new DLineEdit(sizeRow);
+    auto *maxSpin = new SizeSpinBox(sizeRow);
+    sizeMaxEdit = maxSpin;
     sizeMaxEdit->setObjectName(QStringLiteral("smartDirSizeMax"));
     sizeMaxEdit->setMinimumWidth(90);
-    sizeMaxEdit->setFixedHeight(30);
-    sizeMaxEdit->setClearButtonEnabled(true);
-    sizeMaxEdit->setPlaceholderText(tr("Upper limit"));
-    sizeMaxEdit->lineEdit()->setValidator(new QDoubleValidator(0.0, 1e12, 3, sizeMaxEdit));
+    maxSpin->setPlaceholderText(tr("Upper limit"));
     sizeLayout->addWidget(sizeMaxEdit);
-    connect(sizeMaxEdit, &DLineEdit::textEdited, this, [this](const QString &) {
+    connect(maxSpin, &SizeSpinBox::textEdited, this, [this](const QString &) {
         updateSizeFromUi();
+        checkSizeAfterTyping(true);
         Q_EMIT conditionChanged();
+    });
+    connect(maxSpin, &SizeSpinBox::editingFinished, this, [this]() {
+        updateSizeFromUi();
+        checkSizeOnBlur(true);
+    });
+    connect(maxSpin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this](double) {
+        auto *spin = qobject_cast<SizeSpinBox *>(sizeMaxEdit);
+        if (!spin || spin->updating || updatingUi)
+            return;
+        QPointer<SizeSpinBox> guard(spin);
+        QTimer::singleShot(0, this, [this, guard]() {
+            if (!guard || updatingUi)
+                return;
+            updateSizeFromUi();
+            checkSizeAfterTyping(true);
+            Q_EMIT conditionChanged();
+        });
     });
 
     sizeLayout->addSpacing(6);
@@ -2142,6 +1790,7 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
                 if (updatingUi)
                     return;
                 updateSizeFromUi();
+                checkSizeAfterUnitChange();
                 Q_EMIT conditionChanged();
             });
 
@@ -2158,8 +1807,8 @@ void SmartDirConditionRow::updateSizeOperatorVisibility()
         sizeDashLabel->setVisible(between);
     if (sizeMaxEdit)
         sizeMaxEdit->setVisible(between);
-    if (sizeMinEdit) {
-        sizeMinEdit->setPlaceholderText(
+    if (auto *minSpin = qobject_cast<SizeSpinBox *>(sizeMinEdit)) {
+        minSpin->setPlaceholderText(
                 data.sizeOperator == SmartDirSizeOperator::LessThan
                         ? tr("Upper limit")
                         : tr("Value"));
@@ -2182,27 +1831,37 @@ void SmartDirConditionRow::updateSizeWidgetsFromData()
     if (data.sizeMin.has_value())
         reference = qMax(reference, data.sizeMin.value());
 
-    int unitIndex = 0;
-    if (reference >= 1024LL * 1024LL * 1024LL)
-        unitIndex = 2;
-    else if (reference >= 1024LL * 1024LL)
-        unitIndex = 1;
+    // Fresh empty rows default to MB; rows with stored bytes keep the unit
+    // derived from the value magnitude so 1 KB stays "1 KB", not "0.001 MB".
+    int unitIndex = 1;
+    if (reference > 0) {
+        if (reference >= 1024LL * 1024LL * 1024LL)
+            unitIndex = 2;
+        else if (reference >= 1024LL * 1024LL)
+            unitIndex = 1;
+        else
+            unitIndex = 0;
+    }
+    data.sizeUnitIndex = unitIndex;
     sizeUnitCombo->setCurrentIndex(unitIndex);
 
     const QList<double> multipliers { 1024.0, 1024.0 * 1024.0, 1024.0 * 1024.0 * 1024.0 };
     const double multiplier = multipliers.value(unitIndex, 1024.0);
+    const auto applyText = [](QDoubleSpinBox *edit, const QString &text) {
+        auto *spin = qobject_cast<SizeSpinBox *>(edit);
+        if (!spin)
+            return;
+        spin->updating = true;
+        spin->setValue(text.isEmpty() ? 0.0 : text.toDouble());
+        spin->setRawText(text);
+        spin->updating = false;
+    };
     if (data.sizeOperator == SmartDirSizeOperator::LessThan) {
-        sizeMinEdit->setText(data.sizeMax.has_value()
-                                     ? formatNumberForUnit(data.sizeMax.value(), multiplier)
-                                     : QString());
-        sizeMaxEdit->clear();
+        applyText(sizeMinEdit, data.sizeMax.has_value() ? formatNumberForUnit(data.sizeMax.value(), multiplier) : QString());
+        applyText(sizeMaxEdit, QString());
     } else {
-        sizeMinEdit->setText(data.sizeMin.has_value()
-                                     ? formatNumberForUnit(data.sizeMin.value(), multiplier)
-                                     : QString());
-        sizeMaxEdit->setText(data.sizeMax.has_value()
-                                     ? formatNumberForUnit(data.sizeMax.value(), multiplier)
-                                     : QString());
+        applyText(sizeMinEdit, data.sizeMin.has_value() ? formatNumberForUnit(data.sizeMin.value(), multiplier) : QString());
+        applyText(sizeMaxEdit, data.sizeMax.has_value() ? formatNumberForUnit(data.sizeMax.value(), multiplier) : QString());
     }
     updatingUi = false;
 }
@@ -2212,39 +1871,475 @@ void SmartDirConditionRow::updateSizeFromUi()
     if (updatingUi || !sizeMinEdit || !sizeMaxEdit || !sizeUnitCombo)
         return;
 
-    const QList<double> multipliers { 1024.0, 1024.0 * 1024.0, 1024.0 * 1024.0 * 1024.0 };
-    const double multiplier = multipliers.value(sizeUnitCombo->currentIndex(), 1024.0);
-    const auto parseValue = [multiplier](const QString &text) -> std::optional<qint64> {
-        bool ok = false;
-        const double value = text.trimmed().toDouble(&ok);
-        if (!ok || value <= 0.0)
+    data.sizeUnitIndex = sizeUnitCombo->currentIndex();
+    const int unitIndex = sizeUnitCombo->currentIndex();
+    const auto parseValue = [unitIndex](const QString &text) -> std::optional<qint64> {
+        const SizeParseResult result = parseSizeText(text, unitIndex);
+        if (result.status != SizeParseStatus::Valid)
             return std::nullopt;
-        const qint64 bytes = qRound64(value * multiplier);
-        return bytes > 0 ? std::optional<qint64>(bytes) : std::nullopt;
+        return result.bytes;
+    };
+    const auto rawOf = [](QDoubleSpinBox *edit) {
+        auto *spin = qobject_cast<SizeSpinBox *>(edit);
+        return spin ? spin->rawText() : QString();
     };
 
     switch (data.sizeOperator) {
     case SmartDirSizeOperator::GreaterThan:
-        data.sizeMin = parseValue(sizeMinEdit->text());
+        data.sizeMin = parseValue(rawOf(sizeMinEdit));
         data.sizeMax.reset();
         data.sizeMinInclusive = true;
         data.sizeMaxInclusive = true;
         break;
     case SmartDirSizeOperator::LessThan:
         data.sizeMin.reset();
-        data.sizeMax = parseValue(sizeMinEdit->text());
+        data.sizeMax = parseValue(rawOf(sizeMinEdit));
         data.sizeMinInclusive = true;
         data.sizeMaxInclusive = true;
         break;
     case SmartDirSizeOperator::Between:
-        data.sizeMin = parseValue(sizeMinEdit->text());
-        data.sizeMax = parseValue(sizeMaxEdit->text());
+        data.sizeMin = parseValue(rawOf(sizeMinEdit));
+        data.sizeMax = parseValue(rawOf(sizeMaxEdit));
         data.sizeMinInclusive = true;
         data.sizeMaxInclusive = true;
         break;
     }
 }
 
-}   // namespace dfmplugin_smartdirectory
+void SmartDirConditionRow::clearTrackedFieldErrors()
+{
+    const QStringList keys = trackedErrors.keys();
+    trackedErrors.clear();
+    for (const QString &key : keys) {
+        if (fieldIssueHandler)
+            fieldIssueHandler(key, fieldTargetFor(key), QString(), false);
+    }
+}
 
-#include "smartdirconditionrow.moc"
+void SmartDirConditionRow::updateFieldError(const QString &key, QWidget *target,
+                                            const QString &message, bool allowBubble)
+{
+    if (message.isEmpty()) {
+        if (trackedErrors.remove(key) > 0 && fieldIssueHandler)
+            fieldIssueHandler(key, target, QString(), false);
+        return;
+    }
+    trackedErrors.insert(key, message);
+    if (fieldIssueHandler)
+        fieldIssueHandler(key, target, message, allowBubble);
+}
+
+QWidget *SmartDirConditionRow::fieldTargetFor(const QString &key) const
+{
+    if (key == QLatin1String("kw"))
+        return keywordInput;
+    if (key == QLatin1String("type"))
+        return fileTypeTrigger;
+    if (key == QLatin1String("ext"))
+        return extensionInput;
+    if (key == QLatin1String("timeRange"))
+        return timeValueCombo;
+    if (key == QLatin1String("timeStart"))
+        return startDateTrigger;
+    if (key == QLatin1String("timeEnd"))
+        return endDateTrigger;
+    if (key == QLatin1String("timeDays"))
+        return relativeValueSpin;
+    if (key == QLatin1String("loc"))
+        return locationTrigger;
+    if (key == QLatin1String("sizeMin"))
+        return static_cast<QWidget *>(sizeMinEdit);
+    if (key == QLatin1String("sizeMax"))
+        return static_cast<QWidget *>(sizeMaxEdit);
+    return nullptr;
+}
+
+QString SmartDirConditionRow::computeKeywordMessage() const
+{
+    if (!data.keywords.isEmpty()) {
+        if (!pendingKeywordText().isEmpty())
+            return tr("Press Enter to confirm the keyword.");
+        return QString();
+    }
+    if (!pendingKeywordText().isEmpty())
+        return tr("Press Enter to confirm the keyword.");
+    return tr("Enter at least one keyword.");
+}
+
+QString SmartDirConditionRow::computeExtensionMessage() const
+{
+    if (!data.customExtensionsEnabled)
+        return QString();
+    const QString pending = pendingExtensionText();
+    if (extensionInput && extensionInputHasIllegalChars(extensionInput->text()))
+        return tr("Enter a valid extension (letters and digits only).");
+    if (!pending.isEmpty())
+        return tr("Press Enter to confirm the custom extension.");
+    if (data.extensions.isEmpty())
+        return tr("Enter custom extensions.");
+    return QString();
+}
+
+QString SmartDirConditionRow::computeTypeMessage() const
+{
+    if (hasAnyTypeSelection())
+        return QString();
+    if (data.customExtensionsEnabled)
+        return QString();
+    return tr("Select at least one file type.");
+}
+
+QString SmartDirConditionRow::computeLocationMessage() const
+{
+    if (data.locationInvalid)
+        return data.locationInvalidMessage.isEmpty()
+                ? tr("The selected directory does not exist or is not accessible. "
+                     "Select another local directory.")
+                : data.locationInvalidMessage;
+    if (data.roots.isEmpty())
+        return tr("Select a location.");
+    for (const SmartDirRoot &root : data.roots) {
+        if (!SmartDirDefinition::isLocalAbsoluteUrl(root.url)
+            || !SmartDirEditorModel::isAvailableRootPath(root.url.toLocalFile())) {
+            return tr("The selected directory does not exist or is not accessible. "
+                      "Select another local directory.");
+        }
+    }
+    return QString();
+}
+
+// ---- interactive checks ----
+
+void SmartDirConditionRow::checkKeywordAfterTyping()
+{
+    // Typing only clears an existing error; blur/submit introduce new ones.
+    // Clearing the input back to empty also drops a stale "press Enter" or
+    // "at least one keyword" alert until the next blur/submit.
+    updateFieldError(QStringLiteral("kw"), keywordInput, QString(), false);
+}
+
+void SmartDirConditionRow::checkKeywordOnBlur()
+{
+    updateFieldError(QStringLiteral("kw"), keywordInput, computeKeywordMessage(), true);
+}
+
+void SmartDirConditionRow::checkExtensionAfterTyping()
+{
+    if (!data.customExtensionsEnabled) {
+        updateFieldError(QStringLiteral("ext"), extensionInput, QString(), false);
+        return;
+    }
+    const QString text = extensionInput ? extensionInput->text() : QString();
+    if (extensionInputHasIllegalChars(text)) {
+        updateFieldError(QStringLiteral("ext"), extensionInput,
+                         tr("Enter a valid extension (letters and digits only)."), true);
+        return;
+    }
+    // Legal text (including empty) clears the previous alert; "please enter"
+    // and "press Enter" reminders are raised on blur/submit only.
+    updateFieldError(QStringLiteral("ext"), extensionInput, QString(), false);
+}
+
+void SmartDirConditionRow::checkExtensionOnBlur()
+{
+    if (!data.customExtensionsEnabled) {
+        updateFieldError(QStringLiteral("ext"), extensionInput, QString(), false);
+        return;
+    }
+    updateFieldError(QStringLiteral("ext"), extensionInput, computeExtensionMessage(), true);
+}
+
+void SmartDirConditionRow::checkTypeAfterSelection()
+{
+    // Enabling custom extensions also satisfies the type row (the extension
+    // box owns its own alert), so clear the type alert when its condition now
+    // passes rather than only when a category is checked.
+    if (computeTypeMessage().isEmpty())
+        updateFieldError(QStringLiteral("type"), fileTypeTrigger, QString(), false);
+    if (!data.customExtensionsEnabled) {
+        updateFieldError(QStringLiteral("ext"), extensionInput, QString(), false);
+        return;
+    }
+    // Picking types must not introduce a fresh "custom extension is empty"
+    // alert; only re-check an extension error that is already on screen.
+    if (trackedErrors.contains(QStringLiteral("ext"))) {
+        const QString message = computeExtensionMessage();
+        if (message.isEmpty() || message != tr("Enter a valid extension (letters and digits only)."))
+            updateFieldError(QStringLiteral("ext"), extensionInput, message, false);
+    }
+}
+
+QString SmartDirConditionRow::computeDaysMessage() const
+{
+    auto *daySpin = qobject_cast<DaySpinBox *>(relativeValueSpin);
+    if (!daySpin)
+        return QString();
+    if (daySpin->rawValid())
+        return QString();
+    return tr("Enter a valid number of days between 1 and %1.").arg(kMaxRelativeDays);
+}
+
+void SmartDirConditionRow::checkTimeAfterDaysTyping()
+{
+    auto *daySpin = qobject_cast<DaySpinBox *>(relativeValueSpin);
+    if (!daySpin)
+        return;
+    // Typing clears an existing alert as soon as the text becomes valid or is
+    // emptied; a non-empty invalid value raises the alert immediately, and an
+    // empty field only reports on blur/submit.
+    if (daySpin->rawText().isEmpty() || daySpin->rawValid()) {
+        updateFieldError(QStringLiteral("timeDays"), daySpin, QString(), false);
+        return;
+    }
+    if (data.time.semantic == SmartDirTimeSemantic::Relative && timeRelativeCustom)
+        updateFieldError(QStringLiteral("timeDays"), daySpin, computeDaysMessage(), true);
+}
+
+void SmartDirConditionRow::checkTimeAfterDaysBlur()
+{
+    auto *daySpin = qobject_cast<DaySpinBox *>(relativeValueSpin);
+    if (!daySpin)
+        return;
+    if (!timeRelativeCustom || data.time.semantic != SmartDirTimeSemantic::Relative)
+        return;
+    updateFieldError(QStringLiteral("timeDays"), daySpin, computeDaysMessage(), true);
+}
+
+void SmartDirConditionRow::checkTimeAfterSelection()
+{
+    if (data.timeSelected)
+        updateFieldError(QStringLiteral("timeRange"), timeValueCombo, QString(), true);
+    const bool customRelative = data.time.semantic == SmartDirTimeSemantic::Relative
+            && timeRelativeCustom;
+    if (customRelative) {
+        // Re-selecting the custom relative row re-checks the committed value;
+        // the spin box keeps at least the last valid number of days.
+        auto *daySpin = qobject_cast<DaySpinBox *>(relativeValueSpin);
+        if (daySpin && trackedErrors.contains(QStringLiteral("timeDays")))
+            updateFieldError(QStringLiteral("timeDays"), daySpin, computeDaysMessage(), false);
+    } else if (relativeValueSpin) {
+        updateFieldError(QStringLiteral("timeDays"), relativeValueSpin, QString(), false);
+    }
+    if (data.timeSelected && data.time.semantic == SmartDirTimeSemantic::Fixed) {
+        // Choosing the fixed mode starts with both bounds empty; the empty
+        // pair is reported on submit only, inversion is reported once picked.
+        const bool hasStart = data.time.start.isValid();
+        const bool hasEnd = data.time.end.isValid();
+        const bool inverted = hasStart && hasEnd && data.time.start > data.time.end;
+        updateFieldError(QStringLiteral("timeStart"), startDateTrigger, QString(), false);
+        updateFieldError(QStringLiteral("timeEnd"), endDateTrigger,
+                         inverted ? tr("Start date must not be later than end date.") : QString(),
+                         inverted);
+    } else {
+        updateFieldError(QStringLiteral("timeStart"), startDateTrigger, QString(), false);
+        updateFieldError(QStringLiteral("timeEnd"), endDateTrigger, QString(), false);
+    }
+}
+
+void SmartDirConditionRow::checkTimeAfterDatePick()
+{
+    if (!data.timeSelected || data.time.semantic != SmartDirTimeSemantic::Fixed)
+        return;
+    const bool hasStart = data.time.start.isValid();
+    const bool hasEnd = data.time.end.isValid();
+    const bool inverted = hasStart && hasEnd && data.time.start > data.time.end;
+    updateFieldError(QStringLiteral("timeRange"), timeValueCombo, QString(), false);
+    updateFieldError(QStringLiteral("timeStart"), startDateTrigger, QString(), false);
+    if (inverted) {
+        updateFieldError(QStringLiteral("timeEnd"), endDateTrigger,
+                         tr("Start date must not be later than end date."), true);
+    } else {
+        updateFieldError(QStringLiteral("timeEnd"), endDateTrigger, QString(), false);
+    }
+}
+
+void SmartDirConditionRow::checkLocationAfterChange()
+{
+    const QString message = computeLocationMessage();
+    updateFieldError(QStringLiteral("loc"), locationTrigger, message, !message.isEmpty());
+}
+
+QString SmartDirConditionRow::computeSizeMessage(bool upperField) const
+{
+    if (upperField && data.sizeOperator != SmartDirSizeOperator::Between)
+        return QString();
+    auto *spin = qobject_cast<SizeSpinBox *>(
+            upperField ? sizeMaxEdit : sizeMinEdit);
+    if (!spin)
+        return QString();
+    const QString raw = spin->rawText();
+
+    // Empty is reported on blur/submit instead of while typing.
+    if (raw.isEmpty())
+        return QString();
+    const int unitIndex = sizeUnitCombo ? sizeUnitCombo->currentIndex() : 1;
+    const SizeParseResult result = parseSizeText(raw, unitIndex);
+    switch (result.status) {
+    case SizeParseStatus::Empty:
+        return QString();
+    case SizeParseStatus::Zero:
+        return tr("Enter a value greater than 0.");
+    case SizeParseStatus::Overflow:
+        return tr("Size value is out of range.");
+    case SizeParseStatus::Valid:
+        break;
+    }
+
+    if (data.sizeOperator == SmartDirSizeOperator::Between && upperField) {
+        auto *minSpin = qobject_cast<SizeSpinBox *>(sizeMinEdit);
+        const QString minRaw = minSpin ? minSpin->rawText() : QString();
+        const SizeParseResult minResult = parseSizeText(minRaw, unitIndex);
+        if (minResult.status == SizeParseStatus::Valid && result.bytes <= minResult.bytes)
+            return tr("Size upper limit must be greater than the lower limit.");
+    }
+    return QString();
+}
+
+void SmartDirConditionRow::checkSizeAfterTyping(bool upperField)
+{
+    if (upperField && data.sizeOperator != SmartDirSizeOperator::Between)
+        return;
+    auto *spin = qobject_cast<SizeSpinBox *>(
+            upperField ? sizeMaxEdit : sizeMinEdit);
+    if (!spin)
+        return;
+    const QString key = upperField ? QStringLiteral("sizeMax") : QStringLiteral("sizeMin");
+    const QString raw = spin->rawText();
+    // Empty waits for blur/submit to *introduce* the "greater than 0" alert,
+    // but clearing an existing alert as the text empties keeps it consistent.
+    const QString message = raw.isEmpty() ? QString() : computeSizeMessage(upperField);
+    updateFieldError(key, spin, message, !message.isEmpty());
+    if (!upperField && data.sizeOperator == SmartDirSizeOperator::Between) {
+        auto *maxSpin = qobject_cast<SizeSpinBox *>(sizeMaxEdit);
+        if (maxSpin) {
+            // Re-evaluate the dependent upper field even when the lower box is
+            // empty (its inversion alert no longer applies then).
+            const QString maxMessage = maxSpin->rawText().isEmpty()
+                    ? QString()
+                    : computeSizeMessage(true);
+            updateFieldError(QStringLiteral("sizeMax"), maxSpin, maxMessage,
+                             !maxMessage.isEmpty());
+        }
+    }
+}
+
+void SmartDirConditionRow::checkSizeOnBlur(bool upperField)
+{
+    if (upperField && data.sizeOperator != SmartDirSizeOperator::Between)
+        return;
+    auto *spin = qobject_cast<SizeSpinBox *>(
+            upperField ? sizeMaxEdit : sizeMinEdit);
+    if (!spin)
+        return;
+    const QString key = upperField ? QStringLiteral("sizeMax") : QStringLiteral("sizeMin");
+    const QString raw = spin->rawText();
+    const QString message = raw.isEmpty()
+            ? tr("Enter a value greater than 0.")
+            : computeSizeMessage(upperField);
+    updateFieldError(key, spin, message, true);
+    if (!upperField && data.sizeOperator == SmartDirSizeOperator::Between) {
+        auto *maxSpin = qobject_cast<SizeSpinBox *>(sizeMaxEdit);
+        if (maxSpin) {
+            const QString maxMessage = maxSpin->rawText().isEmpty()
+                    ? QString()
+                    : computeSizeMessage(true);
+            updateFieldError(QStringLiteral("sizeMax"), maxSpin, maxMessage,
+                             !maxMessage.isEmpty());
+        }
+    }
+}
+
+void SmartDirConditionRow::checkSizeAfterOperatorChange()
+{
+    // Switching the operator changes which values are compared (single bound
+    // vs range) and hides/shows the upper field, so alerts from the previous
+    // context must not linger. Fresh validation waits for typing, blur or
+    // submit.
+    updateFieldError(QStringLiteral("sizeMin"), sizeMinEdit, QString(), false);
+    updateFieldError(QStringLiteral("sizeMax"), sizeMaxEdit, QString(), false);
+}
+
+void SmartDirConditionRow::checkSizeAfterUnitChange()
+{
+    // Changing the unit reinterprets the same raw number under a different
+    // scale, so alerts from the previous unit must clear. Fresh validation
+    // waits for typing, blur or submit.
+    updateFieldError(QStringLiteral("sizeMin"), sizeMinEdit, QString(), false);
+    updateFieldError(QStringLiteral("sizeMax"), sizeMaxEdit, QString(), false);
+}
+
+QList<SmartDirFieldIssue> SmartDirConditionRow::applySubmitChecks()
+{
+    // Reset alerts for the keys previously tracked by this row.
+    const QStringList previousKeys = trackedErrors.keys();
+    trackedErrors.clear();
+    for (const QString &key : previousKeys) {
+        if (fieldIssueHandler)
+            fieldIssueHandler(key, fieldTargetFor(key), QString(), false);
+    }
+
+    QList<SmartDirFieldIssue> issues;
+    const auto record = [this, &issues](const QString &key, const QString &message) {
+        if (message.isEmpty())
+            return;
+        QWidget *target = fieldTargetFor(key);
+        trackedErrors.insert(key, message);
+        SmartDirFieldIssue issue;
+        issue.key = key;
+        issue.message = message;
+        issue.target = target;
+        issues.append(issue);
+        if (fieldIssueHandler)
+            fieldIssueHandler(key, target, message, false);
+    };
+
+    switch (data.dimension) {
+    case SmartDirEditorDimension::Keyword:
+        record(QStringLiteral("kw"), computeKeywordMessage());
+        break;
+    case SmartDirEditorDimension::FileType:
+        record(QStringLiteral("type"), computeTypeMessage());
+        record(QStringLiteral("ext"), computeExtensionMessage());
+        break;
+    case SmartDirEditorDimension::Time: {
+        if (!data.timeSelected) {
+            record(QStringLiteral("timeRange"), tr("Select a time range."));
+            break;
+        }
+        if (data.time.semantic == SmartDirTimeSemantic::Fixed) {
+            const bool hasStart = data.time.start.isValid();
+            const bool hasEnd = data.time.end.isValid();
+            if (!hasStart && !hasEnd) {
+                record(QStringLiteral("timeStart"), tr("Select at least a start or end date."));
+            } else if (hasStart && hasEnd && data.time.start > data.time.end) {
+                record(QStringLiteral("timeEnd"), tr("Start date must not be later than end date."));
+            }
+        } else if (data.time.semantic == SmartDirTimeSemantic::Relative && timeRelativeCustom) {
+            record(QStringLiteral("timeDays"), computeDaysMessage());
+        }
+        break;
+    }
+    case SmartDirEditorDimension::Location:
+        record(QStringLiteral("loc"), computeLocationMessage());
+        break;
+    case SmartDirEditorDimension::Size: {
+        const bool between = data.sizeOperator == SmartDirSizeOperator::Between;
+        if (between) {
+            const QString minMsg = computeSizeMessage(false);
+            record(QStringLiteral("sizeMin"),
+                   minMsg.isEmpty() ? tr("Enter a value greater than 0.") : minMsg);
+            const QString maxMsg = computeSizeMessage(true);
+            record(QStringLiteral("sizeMax"),
+                   maxMsg.isEmpty() ? tr("Enter a value greater than 0.") : maxMsg);
+        } else {
+            const QString minMsg = computeSizeMessage(false);
+            record(QStringLiteral("sizeMin"),
+                   minMsg.isEmpty() ? tr("Enter a value greater than 0.") : minMsg);
+        }
+        break;
+    }
+    }
+    return issues;
+}
+
+}   // namespace dfmplugin_smartdirectory
