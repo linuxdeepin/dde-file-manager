@@ -309,7 +309,7 @@ Ange användarnamn och lösenord för %1</translation>
         <location filename="../src/dfm-base/base/device/deviceutils.cpp" line="378"/>
         <location filename="../src/dfm-base/base/device/deviceutils.cpp" line="448"/>
         <source>%1 Encrypted</source>
-        <translation>%1 krypterad</translation>
+        <translation>Krypterad: %1</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/base/device/deviceutils.cpp" line="456"/>
@@ -2839,7 +2839,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/view/collectiontitlebar.cpp" line="171"/>
         <source>Delete</source>
-        <translation>Radera</translation>
+        <translation>Ta bort</translation>
     </message>
 </context>
 <context>
@@ -3541,7 +3541,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="678"/>
         <source>Delete</source>
         <comment>button</comment>
-        <translation>Radera</translation>
+        <translation>Ta bort</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="166"/>
