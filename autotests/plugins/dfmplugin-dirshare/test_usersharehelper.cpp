@@ -100,13 +100,17 @@ TEST_F(UT_UserShareHelper, Share)
 
     EXPECT_FALSE(UserShareHelperInstance->share({}));
 
+    // Once the service is running share() looks for the `net` binary and, when it
+    // is missing, pops a modal error dialog that never returns on a headless CI
+    // (the container has no samba). Stub both before the first call that gets there.
+    QString execPath;
+    stub.set_lamda(&QStandardPaths::findExecutable, [&] { __DBG_STUB_INVOKE__ return execPath; });
+    stub.set_lamda(&DialogManager::showErrorDialog, [] { __DBG_STUB_INVOKE__ });
+
     startSmbResult = true;
     EXPECT_FALSE(UserShareHelperInstance->share({}));
     EXPECT_TRUE(serviceRunning);
 
-    QString execPath;
-    stub.set_lamda(&QStandardPaths::findExecutable, [&] { __DBG_STUB_INVOKE__ return execPath; });
-    stub.set_lamda(&DialogManager::showErrorDialog, [] { __DBG_STUB_INVOKE__ });
     EXPECT_FALSE(UserShareHelperInstance->share({}));
 
     execPath = "this is where net command located";

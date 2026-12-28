@@ -267,7 +267,7 @@ TEST_F(TestTaskCommanderPrivate, OnResultsUpdated_EmitsMatchedSignal)
     // Trigger resultsUpdated
     emit commander->d->searchWorker->resultsUpdated(taskId);
 
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.at(0).at(0).toString(), taskId);
 }
 

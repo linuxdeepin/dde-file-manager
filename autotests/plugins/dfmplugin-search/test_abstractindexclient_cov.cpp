@@ -59,6 +59,17 @@ namespace {
 
 constexpr const char *kCovService[] = { "com.deepin.covtest.FakeService" };
 
+// The *_WithInterface_* and *_RealBackend_* cases react to genuine asynchronous
+// D-Bus replies: an error from the unregistered fake service, or answers of the
+// mock service registered on the session bus. Without a session bus daemon (as
+// in the CI container) no reply ever arrives, so those cases are skipped there.
+#define SKIP_WITHOUT_SESSION_BUS()                                                                        \
+    do {                                                                                                  \
+        if (!QDBusConnection::sessionBus().isConnected()) {                                               \
+            GTEST_SKIP() << "No D-Bus session bus, asynchronous reply paths cannot be exercised";         \
+        }                                                                                                 \
+    } while (false)
+
 // Real (session-bus) mock backend used to drive the *success* branches of the
 // watcher lambdas and handle*Reply methods with genuine DBus replies.
 class ReplyServerAdaptor : public QDBusAbstractAdaptor
@@ -199,6 +210,7 @@ TEST_F(UT_AbstractIndexClientCov, EnsureInterface_MissingFactory_ReturnsFalse)
 TEST_F(UT_AbstractIndexClientCov, CheckServiceStatus_WithInterface_EmitsErrorAfterFailedCall)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeInterfaceValid();
     QSignalSpy spy(client, &AbstractIndexClient::serviceStatusResult);
 
@@ -207,7 +219,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckServiceStatus_WithInterface_EmitsErrorAft
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.takeFirst().at(0).value<AbstractIndexClient::ServiceStatus>(),
               AbstractIndexClient::ServiceStatus::Error);
 }
@@ -215,6 +227,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckServiceStatus_WithInterface_EmitsErrorAft
 TEST_F(UT_AbstractIndexClientCov, CheckIndexExists_WithInterface_EmitsFailure)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeInterfaceValid();
     QSignalSpy spy(client, &AbstractIndexClient::indexExistsResult);
 
@@ -223,7 +236,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckIndexExists_WithInterface_EmitsFailure)
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_FALSE(args.at(0).toBool());   // exists
     EXPECT_FALSE(args.at(1).toBool());   // success
@@ -232,6 +245,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckIndexExists_WithInterface_EmitsFailure)
 TEST_F(UT_AbstractIndexClientCov, StartTask_Create_WithInterface_EmitsTaskFailedAfterError)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeInterfaceValid();
     QSignalSpy spy(client, &AbstractIndexClient::taskFailed);
 
@@ -240,7 +254,7 @@ TEST_F(UT_AbstractIndexClientCov, StartTask_Create_WithInterface_EmitsTaskFailed
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_EQ(args.at(0).value<AbstractIndexClient::TaskType>(), AbstractIndexClient::TaskType::Create);
     EXPECT_EQ(args.at(1).toString(), QString("/tmp|/home"));
@@ -249,6 +263,7 @@ TEST_F(UT_AbstractIndexClientCov, StartTask_Create_WithInterface_EmitsTaskFailed
 TEST_F(UT_AbstractIndexClientCov, CheckHasRunningTask_WithInterface_EmitsFailure)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeInterfaceValid();
     QSignalSpy spy(client, &AbstractIndexClient::hasRunningTaskResult);
 
@@ -257,7 +272,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckHasRunningTask_WithInterface_EmitsFailure
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_FALSE(args.at(0).toBool());
     EXPECT_FALSE(args.at(1).toBool());
@@ -266,6 +281,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckHasRunningTask_WithInterface_EmitsFailure
 TEST_F(UT_AbstractIndexClientCov, CheckHasRunningRootTask_WithInterface_EmitsFailure)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeInterfaceValid();
     QSignalSpy spy(client, &AbstractIndexClient::hasRunningRootTaskResult);
 
@@ -274,7 +290,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckHasRunningRootTask_WithInterface_EmitsFai
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_FALSE(args.at(0).toBool());
     EXPECT_FALSE(args.at(1).toBool());
@@ -283,6 +299,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckHasRunningRootTask_WithInterface_EmitsFai
 TEST_F(UT_AbstractIndexClientCov, GetLastUpdateTime_WithInterface_EmitsFailure)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeInterfaceValid();
     QSignalSpy spy(client, &AbstractIndexClient::lastUpdateTimeResult);
 
@@ -291,7 +308,7 @@ TEST_F(UT_AbstractIndexClientCov, GetLastUpdateTime_WithInterface_EmitsFailure)
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_TRUE(args.at(0).toString().isEmpty());
     EXPECT_FALSE(args.at(1).toBool());
@@ -300,6 +317,7 @@ TEST_F(UT_AbstractIndexClientCov, GetLastUpdateTime_WithInterface_EmitsFailure)
 TEST_F(UT_AbstractIndexClientCov, GetIndexStatus_WithInterface_EmitsFailure)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeInterfaceValid();
     QSignalSpy spy(client, &AbstractIndexClient::indexStatusResult);
 
@@ -308,7 +326,7 @@ TEST_F(UT_AbstractIndexClientCov, GetIndexStatus_WithInterface_EmitsFailure)
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_TRUE(args.at(0).toString().isEmpty());
     EXPECT_FALSE(args.at(2).toBool());
@@ -335,6 +353,7 @@ TEST_F(UT_AbstractIndexClientCov, ForceUpdateIndex_WithInterface_NoFailureSignal
 TEST_F(UT_AbstractIndexClientCov, CheckServiceStatus_RealBackend_EmitsAvailable)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeRealServiceClient();
     QSignalSpy spy(client, &AbstractIndexClient::serviceStatusResult);
 
@@ -343,7 +362,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckServiceStatus_RealBackend_EmitsAvailable)
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.takeFirst().at(0).value<AbstractIndexClient::ServiceStatus>(),
               AbstractIndexClient::ServiceStatus::Available);
 }
@@ -351,6 +370,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckServiceStatus_RealBackend_EmitsAvailable)
 TEST_F(UT_AbstractIndexClientCov, CheckIndexExists_RealBackend_EmitsExistsAndSuccess)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeRealServiceClient();
     QSignalSpy spy(client, &AbstractIndexClient::indexExistsResult);
 
@@ -359,7 +379,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckIndexExists_RealBackend_EmitsExistsAndSuc
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_TRUE(args.at(0).toBool());
     EXPECT_TRUE(args.at(1).toBool());
@@ -368,6 +388,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckIndexExists_RealBackend_EmitsExistsAndSuc
 TEST_F(UT_AbstractIndexClientCov, CheckHasRunningTask_RealBackend_EmitsValues)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeRealServiceClient();
     QSignalSpy spy(client, &AbstractIndexClient::hasRunningTaskResult);
 
@@ -376,7 +397,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckHasRunningTask_RealBackend_EmitsValues)
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_TRUE(args.at(0).toBool());
     EXPECT_TRUE(args.at(1).toBool());
@@ -385,6 +406,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckHasRunningTask_RealBackend_EmitsValues)
 TEST_F(UT_AbstractIndexClientCov, GetLastUpdateTime_RealBackend_EmitsTime)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeRealServiceClient();
     QSignalSpy spy(client, &AbstractIndexClient::lastUpdateTimeResult);
 
@@ -393,7 +415,7 @@ TEST_F(UT_AbstractIndexClientCov, GetLastUpdateTime_RealBackend_EmitsTime)
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_EQ(args.at(0).toString(), QString("2026-01-02 03:04:05"));
     EXPECT_TRUE(args.at(1).toBool());
@@ -402,6 +424,7 @@ TEST_F(UT_AbstractIndexClientCov, GetLastUpdateTime_RealBackend_EmitsTime)
 TEST_F(UT_AbstractIndexClientCov, GetIndexStatus_RealBackend_EmitsStatus)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeRealServiceClient();
     QSignalSpy spy(client, &AbstractIndexClient::indexStatusResult);
 
@@ -410,7 +433,7 @@ TEST_F(UT_AbstractIndexClientCov, GetIndexStatus_RealBackend_EmitsStatus)
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_EQ(args.at(0).toString(), QString("Idle"));
     EXPECT_EQ(args.at(1).toString(), QString("Full"));
@@ -420,6 +443,7 @@ TEST_F(UT_AbstractIndexClientCov, GetIndexStatus_RealBackend_EmitsStatus)
 TEST_F(UT_AbstractIndexClientCov, StartTask_RealBackend_EmitsTaskStarted)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeRealServiceClient();
     QSignalSpy startedSpy(client, &AbstractIndexClient::taskStarted);
     QSignalSpy failedSpy(client, &AbstractIndexClient::taskFailed);
@@ -430,7 +454,7 @@ TEST_F(UT_AbstractIndexClientCov, StartTask_RealBackend_EmitsTaskStarted)
 
     // Assert
     EXPECT_EQ(failedSpy.count(), 0);
-    EXPECT_EQ(startedSpy.count(), 1);
+    ASSERT_EQ(startedSpy.count(), 1);
     const auto args = startedSpy.takeFirst();
     EXPECT_EQ(args.at(0).value<AbstractIndexClient::TaskType>(), AbstractIndexClient::TaskType::Create);
     EXPECT_EQ(args.at(1).toString(), QString("/tmp"));
@@ -439,6 +463,7 @@ TEST_F(UT_AbstractIndexClientCov, StartTask_RealBackend_EmitsTaskStarted)
 TEST_F(UT_AbstractIndexClientCov, CheckHasRunningRootTask_RealBackend_EmitsValues)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeRealServiceClient();
     QSignalSpy spy(client, &AbstractIndexClient::hasRunningRootTaskResult);
 
@@ -447,7 +472,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckHasRunningRootTask_RealBackend_EmitsValue
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_TRUE(args.at(0).toBool());
     EXPECT_TRUE(args.at(1).toBool());
@@ -458,6 +483,7 @@ TEST_F(UT_AbstractIndexClientCov, CheckHasRunningRootTask_RealBackend_EmitsValue
 TEST_F(UT_AbstractIndexClientCov, ServiceWatcher_UnregisterEmitsUnavailableAndDropsInterface)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeRealServiceClient();
     makeInterfaceValid();
     ASSERT_TRUE(client->ensureInterface());
@@ -468,7 +494,7 @@ TEST_F(UT_AbstractIndexClientCov, ServiceWatcher_UnregisterEmitsUnavailableAndDr
     pumpEvents();
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_FALSE(spy.takeFirst().at(0).toBool());
     EXPECT_EQ(client->interface.get(), nullptr);   // stale proxy dropped
 }
@@ -476,6 +502,7 @@ TEST_F(UT_AbstractIndexClientCov, ServiceWatcher_UnregisterEmitsUnavailableAndDr
 TEST_F(UT_AbstractIndexClientCov, ServiceWatcher_RegisterEmitsAvailable)
 {
     // Arrange
+    SKIP_WITHOUT_SESSION_BUS();
     makeRealServiceClient();
     QSignalSpy spy(client, &AbstractIndexClient::serviceAvailabilityChanged);
 
@@ -524,12 +551,12 @@ TEST_F(UT_AbstractIndexClientCov, OnDBusTaskFinished_SupportedType_EmitsFinished
     client->onDBusTaskFinished(QStringLiteral("bogus"), QStringLiteral("/tmp"), true);   // ignored
 
     // Assert
-    EXPECT_EQ(okSpy.count(), 1);
+    ASSERT_EQ(okSpy.count(), 1);
     const auto okArgs = okSpy.takeFirst();
     EXPECT_EQ(okArgs.at(0).value<AbstractIndexClient::TaskType>(), AbstractIndexClient::TaskType::Update);
     EXPECT_TRUE(okArgs.at(2).toBool());
 
-    EXPECT_EQ(failSpy.count(), 1);
+    ASSERT_EQ(failSpy.count(), 1);
     const auto failArgs = failSpy.takeFirst();
     EXPECT_EQ(failArgs.at(1).toString(), QString("/var"));
 }
@@ -543,7 +570,7 @@ TEST_F(UT_AbstractIndexClientCov, OnDBusTaskProgressChanged_EmitsProgress)
     client->onDBusTaskProgressChanged(QStringLiteral("move-file-list"), QStringLiteral("/tmp"), 3, 9);
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_EQ(args.at(0).value<AbstractIndexClient::TaskType>(), AbstractIndexClient::TaskType::MoveFileList);
     EXPECT_EQ(args.at(2).toLongLong(), 3);
@@ -559,7 +586,7 @@ TEST_F(UT_AbstractIndexClientCov, OnDBusIndexStatusChanged_EmitsIndexStatusChang
     client->onDBusIndexStatusChanged(QStringLiteral("Running"), QStringLiteral("Full"));
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     const auto args = spy.takeFirst();
     EXPECT_EQ(args.at(0).toString(), QString("Running"));
     EXPECT_EQ(args.at(1).toString(), QString("Full"));

@@ -173,6 +173,14 @@ TEST_F(UT_AutoActivateWindow, InitConnect_BadScreenNumber_ReturnFalse)
 // [Basic]_[NormalFlow]_[NoCrash]
 TEST_F(UT_AutoActivateWindow, Basic_NormalFlow_NoCrash)
 {
+    // Just test the basic flow without complex system calls.
+    // Pin the X11 branch and make watchOnX11 a no-op (same as
+    // StartStop_X11BranchWithNoop_NoCrash): a headless CI has no X server, and
+    // the real AutoActivateWindowPrivate::initConnect() asserts on the missing screen.
+    stub.set_lamda(&DFMBASE_NAMESPACE::WindowUtils::isWayLand, []() -> bool { __DBG_STUB_INVOKE__ return false; });
+    stub.set_lamda(ADDR(ddplugin_wallpapersetting::AutoActivateWindowPrivate, watchOnX11),
+                   [](ddplugin_wallpapersetting::AutoActivateWindowPrivate *, bool) { __DBG_STUB_INVOKE__ return; });
+
     QWidget host;
     host.setAttribute(Qt::WA_DontShowOnScreen, true);
     host.show();
@@ -180,7 +188,6 @@ TEST_F(UT_AutoActivateWindow, Basic_NormalFlow_NoCrash)
     AutoActivateWindow watcher(&host);
     watcher.setWatched(&host);
     
-    // Just test the basic flow without complex system calls
     EXPECT_TRUE(watcher.start());
     EXPECT_NO_THROW(watcher.stop());
 }
@@ -264,6 +271,11 @@ TEST_F(UT_AutoActivateWindow, InitConnect_AlreadyConnected_ReturnTrue)
 // [Basic]_[SimpleUsage]_[NoCrash]
 TEST_F(UT_AutoActivateWindow, Basic_SimpleUsage_NoCrash)
 {
+    // Keep off the real xcb connection, which asserts on a headless CI (see Basic_NormalFlow_NoCrash).
+    stub.set_lamda(&DFMBASE_NAMESPACE::WindowUtils::isWayLand, []() -> bool { __DBG_STUB_INVOKE__ return false; });
+    stub.set_lamda(ADDR(ddplugin_wallpapersetting::AutoActivateWindowPrivate, watchOnX11),
+                   [](ddplugin_wallpapersetting::AutoActivateWindowPrivate *, bool) { __DBG_STUB_INVOKE__ return; });
+
     QWidget host;
     host.setAttribute(Qt::WA_DontShowOnScreen, true);
     host.show();

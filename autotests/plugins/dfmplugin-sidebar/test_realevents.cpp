@@ -20,7 +20,12 @@ protected:
     void SetUp() override
     {
         dfmtest_hooks::registerAllHookEvents();
-        stub.set_lamda(ADDR(QThread, start), [](QThread *, QThread::Priority) { __DBG_STUB_INVOKE__ });
+        // Deliberately no stub for QThread::start: initialize() creates the DTK
+        // DConfig objects, i.e. the first D-Bus use of the process on a CI node,
+        // and QtDBus starts its connection-manager thread on first use, blocking
+        // until that thread runs. With start() stubbed out the wait never ends.
+        // (On a desktop an input-method plugin usually connects to the bus while
+        // QApplication starts up, which hides the deadlock.)
         plugin = new SideBar();
     }
     void TearDown() override { stub.clear(); delete plugin; }
