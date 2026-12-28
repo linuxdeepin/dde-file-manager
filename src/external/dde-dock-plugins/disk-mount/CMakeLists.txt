@@ -14,6 +14,9 @@ FILE (GLOB_RECURSE MOUNT_PLUGIN_FILES
     "${CMAKE_SOURCE_DIR}/src/dfm-base/dbusservice/global_server_defines.h"
 )
 
+# repair_dialog_main.cpp belongs to the standalone dialog executable only
+list(REMOVE_ITEM MOUNT_PLUGIN_FILES "${CMAKE_CURRENT_SOURCE_DIR}/repair_dialog_main.cpp")
+
 find_package(Qt6 COMPONENTS Widgets DBus Concurrent Core REQUIRED)
 find_package(Dtk6 COMPONENTS Widget Gui REQUIRED)
 find_package(PkgConfig REQUIRED)
@@ -75,6 +78,7 @@ set_target_properties(dde-usb-repair-dialog PROPERTIES
 )
 
 target_link_libraries(dde-usb-repair-dialog PRIVATE
+    DFM6::base
     Qt6::Widgets
     Qt6::Core
     Qt6::DBus

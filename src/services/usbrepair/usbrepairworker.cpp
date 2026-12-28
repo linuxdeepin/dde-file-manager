@@ -26,6 +26,8 @@ UsbRepairWorker::~UsbRepairWorker()
 
     if (m_timeoutTimer)
         m_timeoutTimer->stop();
+    if (m_deviceCheckTimer)
+        m_deviceCheckTimer->stop();
     if (m_currentProcess) {
         m_currentProcess->kill();
         m_currentProcess->waitForFinished(5000);
@@ -159,9 +161,11 @@ void UsbRepairWorker::onFsckFinished(int exitCode, QProcess::ExitStatus exitStat
     if (!m_currentProcess)
         return;
 
-    // 任务结束，停止超时定时器，避免残留触发误杀后续任务的进程
+    // 任务结束，停止超时/设备巡检定时器，避免残留触发误杀后续任务的进程
     if (m_timeoutTimer)
         m_timeoutTimer->stop();
+    if (m_deviceCheckTimer)
+        m_deviceCheckTimer->stop();
 
     QString device = m_currentDevice;
     QString fsType = m_currentFsType;
@@ -219,6 +223,41 @@ void UsbRepairWorker::onFsckTimeout()
     m_currentProcess->kill();
 }
 
+void UsbRepairWorker::onDeviceCheckTimeout()
+{
+    // 没有进行中的修复（或设备仍在）时无需处理
+    if (m_currentDevice.isEmpty()) {
+        m_deviceCheckTimer->stop();
+        return;
+    }
+    if (QFile::exists(m_currentDevice))
+        return;
+
+    // 修复过程中设备被拔出：fsck 可能卡在内核 I/O 上长时间不退出，
+    // 不能等 QProcess::finished，这里直接终止并上报失败。
+    m_deviceCheckTimer->stop();
+    if (m_timeoutTimer)
+        m_timeoutTimer->stop();
+
+    const QString device = m_currentDevice;
+    m_activeRepairs.remove(device);
+    m_currentDevice.clear();
+    m_currentFsType.clear();
+    m_fsckOutput.clear();
+
+    QProcess *process = m_currentProcess;
+    m_currentProcess = nullptr;   // 先置空，避免 kill 触发的 finished 重复上报
+    if (process) {
+        process->disconnect(this);
+        connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
+                process, &QObject::deleteLater);
+        process->kill();
+    }
+
+    fmWarning() << "UsbRepairWorker: device removed during repair | device:" << device;
+    emit finished(device, false, tr("The device has been removed. Repair has been aborted."));
+}
+
 void UsbRepairWorker::onFsckErrorOccurred(QProcess::ProcessError error)
 {
     if (error != QProcess::FailedToStart)
@@ -230,6 +269,8 @@ void UsbRepairWorker::onFsckErrorOccurred(QProcess::ProcessError error)
 
     if (m_timeoutTimer)
         m_timeoutTimer->stop();
+    if (m_deviceCheckTimer)
+        m_deviceCheckTimer->stop();
 
     const QString device = m_currentDevice;
     const QString summary = tr("Failed to start repair process: %1")
@@ -392,6 +433,14 @@ void UsbRepairWorker::executeFsck(const QString &devicePath, const QString &fsTy
     }
     m_timeoutTimer->start(Defines::kFsckTimeoutMs);
 
+    // 设备巡检：修复期间设备被拔出时 fsck 可能永远不退出，需主动终止
+    if (!m_deviceCheckTimer) {
+        m_deviceCheckTimer = new QTimer(this);
+        m_deviceCheckTimer->setInterval(kDeviceCheckIntervalMs);
+        connect(m_deviceCheckTimer, &QTimer::timeout, this, &UsbRepairWorker::onDeviceCheckTimeout);
+    }
+    m_deviceCheckTimer->start();
+
     if (fsType == "vfat") {
         m_currentProcess->start("fsck.fat", { "-a", "-w", devicePath });
     } else if (fsType == "exfat") {
@@ -403,6 +452,7 @@ void UsbRepairWorker::executeFsck(const QString &devicePath, const QString &fsTy
     } else {
         // Unsupported type should have been filtered during preparation.
         m_timeoutTimer->stop();
+        m_deviceCheckTimer->stop();
         m_currentProcess->deleteLater();
         m_currentProcess = nullptr;
         m_activeRepairs.remove(devicePath);

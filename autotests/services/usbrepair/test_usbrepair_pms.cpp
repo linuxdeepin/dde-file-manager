@@ -1548,6 +1548,35 @@ TEST_F(UsbRepairServiceTest, OnFsckFinished_TimedOut_ReportsTimeout)
     EXPECT_EQ(g_proc.killCalls, 1);
 }
 
+TEST_F(UsbRepairServiceTest, DeviceRemovedDuringRepair_AbortsAndReportsFailure)
+{
+    // Arrange：设备节点不存在（等同修复中被拔出），fsck 进程仍在运行
+    UsbRepairWorker worker;
+    const QString device = "/dev/ut-removed-usb-device";
+    worker.m_currentDevice = device;
+    worker.m_currentFsType = "vfat";
+    worker.m_activeRepairs.insert(device);
+    worker.m_currentProcess = new QProcess(&worker);
+    worker.m_deviceCheckTimer = new QTimer(&worker);
+    worker.m_deviceCheckTimer->start(1000);
+    QSignalSpy spy(&worker, &UsbRepairWorker::finished);
+
+    // Act：巡检定时器触发
+    worker.onDeviceCheckTimeout();
+
+    // Assert：只上报一次失败，状态清空，fsck 进程被终止
+    ASSERT_EQ(spy.count(), 1);
+    const auto args = spy.takeFirst();
+    EXPECT_EQ(args.at(0).toString(), device);
+    EXPECT_FALSE(args.at(1).toBool());
+    EXPECT_TRUE(args.at(2).toString().contains("removed"));
+    EXPECT_TRUE(worker.m_currentDevice.isEmpty());
+    EXPECT_FALSE(worker.isRepairing(device));
+    EXPECT_EQ(worker.m_currentProcess, nullptr);
+    EXPECT_EQ(g_proc.killCalls, 1);
+    EXPECT_FALSE(worker.m_deviceCheckTimer->isActive());
+}
+
 TEST_F(UsbRepairServiceTest, OnFsckFinished_NoProcess_NoSignal)
 {
     // Arrange

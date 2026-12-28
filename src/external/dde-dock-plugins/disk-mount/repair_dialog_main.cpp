@@ -5,6 +5,8 @@
 #include "widgets/repairdialog.h"
 #include "usbrepair_interface.h"
 
+#include <dfm-base/utils/private/ddeshellwindow_p.h>
+
 #include <DApplication>
 #include <QDBusConnection>
 #include <QProcess>
@@ -18,6 +20,22 @@ using UsbRepairIface = OrgDeepinFilemanagerUsbRepairInterface;
 
 static constexpr char kServiceName[] = "org.deepin.Filemanager.UsbRepair";
 static constexpr char kServicePath[] = "/org/deepin/Filemanager/UsbRepair";
+
+class RepairWindow : public RepairDialog
+{
+public:
+    using RepairDialog::RepairDialog;
+
+protected:
+    void showEvent(QShowEvent *event) override
+    {
+        RepairDialog::showEvent(event);
+
+        // 独立进程的对话框没有 transient parent：隐藏任务栏图标并保持在普通窗口之上
+        DFMBASE_NAMESPACE::ddeshell::setSkipDockPreview(windowHandle(), true);
+        DFMBASE_NAMESPACE::ddeshell::setAlwaysOnTop(windowHandle(), true);
+    }
+};
 
 int main(int argc, char *argv[])
 {
@@ -58,7 +76,7 @@ int main(int argc, char *argv[])
     UsbRepairIface repairIface(kServiceName, kServicePath, QDBusConnection::systemBus());
     const QString ifaceError = repairIface.lastError().message();
 
-    RepairDialog dialog;
+    RepairWindow dialog;
     dialog.setDeviceInfo(deviceName, deviceSize, fsType.toUpper());
     dialog.setDevicePath(devicePath, QString());
 
@@ -81,24 +99,31 @@ int main(int argc, char *argv[])
 
             switch (dialog.getState()) {
             case RepairDialog::kConfirm:
-                if (index == 1 && !repairStarted) {
-                    repairStarted = true;
-                    QTimer::singleShot(0, &app, [&]() {
-                        dialog.setState(RepairDialog::kRepairing);
-
-                        QDBusPendingCall call = repairIface.asyncCall("Repair", devicePath);
-                        QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(call, &app);
-                        QObject::connect(watcher, &QDBusPendingCallWatcher::finished, &app,
-                            [](QDBusPendingCallWatcher *w) {
-                                QDBusPendingReply<bool, QString> reply = *w;
-                                if (reply.isError()) {
-                                    qWarning() << "Repair async call failed:" << reply.error().message();
-                                }
-                                w->deleteLater();
-                            });
-                    });
-                } else {
+                if (index != 1) {
                     app.quit();
+                } else if (repairStarted) {
+                    // 鉴权/启动请求还在处理中，忽略重复点击
+                    break;
+                } else {
+                    repairStarted = true;
+                    QDBusPendingCall call = repairIface.asyncCall("Repair", devicePath);
+                    QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(call, &app);
+                    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, &app,
+                        [&dialog, &repairStarted](QDBusPendingCallWatcher *w) {
+                            QDBusPendingReply<bool, QString> reply = *w;
+                            w->deleteLater();
+
+                            if (reply.isError() || !reply.value()) {
+                                // 鉴权被取消或修复无法启动：停留在确认页，不进入修复向导
+                                qWarning() << "Repair request not started:"
+                                           << (reply.isError() ? reply.error().message()
+                                                               : reply.argumentAt<1>());
+                                repairStarted = false;
+                                return;
+                            }
+
+                            dialog.setState(RepairDialog::kRepairing);
+                        });
                 }
                 break;
             case RepairDialog::kSuccess:
