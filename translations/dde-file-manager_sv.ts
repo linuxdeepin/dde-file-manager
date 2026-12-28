@@ -1295,7 +1295,7 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="128"/>
         <source>Insufficient disc space.</source>
-        <translation>Otillräckligt skivutrymme</translation>
+        <translation>Otillräckligt skivutrymme.</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="131"/>
