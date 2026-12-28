@@ -53,6 +53,12 @@ struct SmartDirEditorCondition
 
     // Location group
     QList<SmartDirRoot> roots;
+    // UI-only invalid location state (network path or missing/inaccessible
+    // local directory). Kept out of roots so storage and queries never see an
+    // invalid root; the row displays it, marks red and blocks saving.
+    bool locationInvalid { false };
+    QUrl locationInvalidUrl;
+    QString locationInvalidMessage;
 
     // Size group
     SmartDirSizeOperator sizeOperator { SmartDirSizeOperator::GreaterThan };
@@ -60,6 +66,9 @@ struct SmartDirEditorCondition
     std::optional<qint64> sizeMax;
     bool sizeMinInclusive { true };
     bool sizeMaxInclusive { true };
+    // Unit picked in the size row (0 KB, 1 MB, 2 GB). Fresh rows default to MB;
+    // rows holding stored values derive the unit from those bytes.
+    int sizeUnitIndex { 1 };
 
     static SmartDirEditorCondition makeKeyword(const QStringList &keywords = {});
     static SmartDirEditorCondition makeFileType(const QStringList &fileTypes = {},

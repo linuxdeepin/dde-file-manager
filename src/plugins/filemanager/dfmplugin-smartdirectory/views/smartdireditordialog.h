@@ -6,10 +6,13 @@
 #define SMARTDIREDITORDIALOG_H
 
 #include "dfmplugin_smartdirectory_global.h"
+#include "common/smartdirfieldalert.h"
 #include "query/smartdirquerytypes.h"
 #include "views/smartdireditormodel.h"
 
+#include <QHash>
 #include <QList>
+#include <QPointer>
 #include <QRect>
 #include <QPointer>
 #include <QUrl>
@@ -58,8 +61,7 @@ public:
     bool isInPlacePreview() const { return inPlacePreview; }
     QUrl previewUrl() const { return currentPreviewUrl; }
 
-    // Commit/parse helpers used by the save flow and tests.
-    void commitPendingInputs();
+    // Parse helper used by the save flow and tests.
     void parseDescriptionNow();
     void handleExternalNavigation(const QUrl &url);
 
@@ -79,8 +81,11 @@ private:
     void centerDialogOnShow();
     void populateState(const SmartDirEditorState &state);
     void updateAutoName();
-    void updateNameUi();
-    void updateDescriptionUi();
+    // introduce=true: may raise a new alert and show its bubble;
+    // introduce=false: only clears/updates an existing alert, never adds one.
+    void updateNameUi(bool introduce = false);
+    void updateDescriptionUi(bool introduce = false);
+    void recheckFieldAlert(const QString &key, QWidget *target, const QString &message);
 
     void onDescriptionEdited();
     void onNameEdited();
@@ -89,8 +94,9 @@ private:
     void addConditionRow(const SmartDirEditorCondition &condition);
     void removeConditionRow(SmartDirConditionRow *row);
     void clearConditionRows();
-    void openAddConditionMenu();
-    void addCondition(SmartDirEditorDimension dimension);
+    void addNextCondition();
+    bool nextAvailableDimension(SmartDirEditorDimension *dimension,
+                                SmartDirTimeField *timeField) const;
     bool nextUnusedTimeField(SmartDirTimeField *field) const;
     void refreshRowOptions();
     void updateAddConditionButton();
@@ -111,6 +117,16 @@ private:
     QUrl windowCurrentUrl() const;
 
     void updateValidation();
+    void onSaveClicked();
+    void updateSaveErrorUi();
+    void clearFieldAlerts();
+    void applyFieldAlert(const QString &key, QWidget *target,
+                         const QString &message, bool showBubble);
+    QString fieldAlertKeyForRow(SmartDirConditionRow *row, const QString &localKey) const;
+    void clearRowFieldAlerts(SmartDirConditionRow *row);
+    void handleRowFieldIssue(SmartDirConditionRow *row, const QString &localKey,
+                             QWidget *target, const QString &message, bool showBubble);
+    QString rowToken(SmartDirConditionRow *row) const;
     void markDirty();
     void attemptClose();
     void finishCancelled(bool restoreEntry);
@@ -145,7 +161,13 @@ private:
     bool nameFollowsDescription { true };
     QString lastPreviewSignature;
     QString saveError;
+    QString globalError;
     SmartDirQueryState lastPreviewState;
+    QHash<QString, QPointer<QWidget>> fieldAlertTargets;
+    QHash<QString, QString> fieldAlerts;
+    QString activeBubbleKey;
+    QHash<SmartDirConditionRow *, QString> rowTokens;
+    int rowTokenSeq { 0 };
 
     QTimer *parseTimer { nullptr };
     QTimer *previewTimer { nullptr };
@@ -188,8 +210,6 @@ private:
     bool hiddenOnly { false };
     bool includeHidden { false };
     QStringList excludeNamePatterns;
-    QString lastNameAlert;
-    QString lastDescriptionAlert;
 };
 
 DPSMARTDIR_END_NAMESPACE

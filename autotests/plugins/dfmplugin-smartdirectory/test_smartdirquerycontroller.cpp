@@ -89,7 +89,6 @@ SmartDirTimeCondition relativeDayCondition()
     condition.field = SmartDirTimeField::Modified;
     condition.semantic = SmartDirTimeSemantic::Relative;
     condition.durationValue = 1;
-    condition.durationUnit = SmartDirTimeUnit::Day;
     return condition;
 }
 

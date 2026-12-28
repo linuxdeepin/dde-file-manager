@@ -166,7 +166,7 @@ TEST(SmartDirDefinitionTest, SizeAndTimeValidation)
         { QStringLiteral("field"), QStringLiteral("modified") },
         { QStringLiteral("semantic"), QStringLiteral("relative") },
         { QStringLiteral("duration"),
-          QJsonObject { { QStringLiteral("value"), 0 }, { QStringLiteral("unit"), QStringLiteral("day") } } }
+          QJsonObject { { QStringLiteral("value"), 0 } } }
     };
     object.insert(QStringLiteral("timeConditions"), QJsonArray { relative, relative });
     EXPECT_EQ(errorCode(SmartDirDefinition::fromJson(object, SmartDirKind::User, &definition)),
@@ -181,8 +181,7 @@ TEST(SmartDirDefinitionTest, TimeConditionsSupportAccessedAndNormalizeOrder)
             { QStringLiteral("field"), field },
             { QStringLiteral("semantic"), QStringLiteral("relative") },
             { QStringLiteral("duration"),
-              QJsonObject { { QStringLiteral("value"), 1 },
-                            { QStringLiteral("unit"), QStringLiteral("day") } } }
+              QJsonObject { { QStringLiteral("value"), 1 } } }
         };
     };
     object.insert(QStringLiteral("timeConditions"),
@@ -224,8 +223,7 @@ TEST(SmartDirDefinitionTest, DuplicateAndOverflowTimeConditionsRejected)
             { QStringLiteral("field"), field },
             { QStringLiteral("semantic"), QStringLiteral("relative") },
             { QStringLiteral("duration"),
-              QJsonObject { { QStringLiteral("value"), 1 },
-                            { QStringLiteral("unit"), QStringLiteral("day") } } }
+              QJsonObject { { QStringLiteral("value"), 1 } } }
         };
     };
 
@@ -436,15 +434,13 @@ TEST(SmartDirDefinitionTest, InvalidEntryKindRejected)
               errorCode(SmartDirError::InvalidField));
 }
 
-TEST(SmartDirDefinitionTest, UnionTimeFieldsAndShortUnitsRoundTrip)
+TEST(SmartDirDefinitionTest, UnionTimeFieldsAndDaysRoundTrip)
 {
     QJsonObject object = userRuleObject(QStringLiteral("sd-1234"), QStringLiteral("/tmp"));
     const QJsonObject condition {
         { QStringLiteral("field"), QStringLiteral("birthOrModify") },
         { QStringLiteral("semantic"), QStringLiteral("relative") },
-        { QStringLiteral("duration"),
-          QJsonObject { { QStringLiteral("value"), 2 },
-                        { QStringLiteral("unit"), QStringLiteral("hour") } } }
+        { QStringLiteral("duration"), QJsonObject { { QStringLiteral("value"), 2 } } }
     };
     object.insert(QStringLiteral("timeConditions"), QJsonArray { condition });
 
@@ -456,7 +452,7 @@ TEST(SmartDirDefinitionTest, UnionTimeFieldsAndShortUnitsRoundTrip)
             << detail.toStdString();
     ASSERT_EQ(definition.timeConditions.size(), 1);
     EXPECT_EQ(definition.timeConditions.first().field, SmartDirTimeField::BirthOrModify);
-    EXPECT_EQ(definition.timeConditions.first().durationUnit, SmartDirTimeUnit::Hour);
+    EXPECT_EQ(definition.timeConditions.first().durationValue, 2);
 
     const QJsonObject serialized = definition.toJson();
     const QJsonObject serializedCondition = serialized.value(QStringLiteral("timeConditions"))
@@ -467,9 +463,68 @@ TEST(SmartDirDefinitionTest, UnionTimeFieldsAndShortUnitsRoundTrip)
               QStringLiteral("birthOrModify"));
     EXPECT_EQ(serializedCondition.value(QStringLiteral("duration"))
                       .toObject()
-                      .value(QStringLiteral("unit"))
-                      .toString(),
-              QStringLiteral("hour"));
+                      .value(QStringLiteral("value"))
+                      .toInt(),
+              2);
+    EXPECT_FALSE(serializedCondition.value(QStringLiteral("duration"))
+                         .toObject()
+                         .contains(QStringLiteral("unit")));
+}
+
+TEST(SmartDirDefinitionTest, OneSidedFixedTimeRoundTripsWithNullBound)
+{
+    QJsonObject object = userRuleObject(QStringLiteral("sd-1234"), QStringLiteral("/tmp"));
+    const QJsonObject condition {
+        { QStringLiteral("field"), QStringLiteral("modified") },
+        { QStringLiteral("semantic"), QStringLiteral("fixed") },
+        { QStringLiteral("start"), QStringLiteral("2026-11-01T00:00:00.000Z") },
+        { QStringLiteral("end"), QJsonValue(QJsonValue::Null) },
+        { QStringLiteral("includeLower"), true },
+        { QStringLiteral("includeUpper"), true }
+    };
+    object.insert(QStringLiteral("timeConditions"), QJsonArray { condition });
+
+    SmartDirDefinition definition;
+    QString detail;
+    ASSERT_EQ(errorCode(SmartDirDefinition::fromJson(
+                      object, SmartDirKind::User, &definition, &detail)),
+              errorCode(SmartDirError::NoError))
+            << detail.toStdString();
+    ASSERT_EQ(definition.timeConditions.size(), 1);
+    EXPECT_TRUE(definition.timeConditions.first().start.isValid());
+    EXPECT_FALSE(definition.timeConditions.first().end.isValid());
+
+    const QJsonObject serialized = definition.toJson();
+    const QJsonObject serializedCondition = serialized.value(QStringLiteral("timeConditions"))
+                                                    .toArray()
+                                                    .first()
+                                                    .toObject();
+    EXPECT_TRUE(serializedCondition.value(QStringLiteral("end")).isNull());
+    EXPECT_TRUE(serializedCondition.value(QStringLiteral("start")).isString());
+
+    SmartDirDefinition reparsed;
+    ASSERT_EQ(errorCode(SmartDirDefinition::fromJson(
+                      serialized, SmartDirKind::User, &reparsed)),
+              errorCode(SmartDirError::NoError));
+    EXPECT_TRUE(reparsed.timeConditions.first().start.isValid());
+    EXPECT_FALSE(reparsed.timeConditions.first().end.isValid());
+}
+
+TEST(SmartDirDefinitionTest, FixedTimeWithBothBoundsNullRejected)
+{
+    QJsonObject object = userRuleObject(QStringLiteral("sd-1234"), QStringLiteral("/tmp"));
+    const QJsonObject condition {
+        { QStringLiteral("field"), QStringLiteral("modified") },
+        { QStringLiteral("semantic"), QStringLiteral("fixed") },
+        { QStringLiteral("start"), QJsonValue(QJsonValue::Null) },
+        { QStringLiteral("end"), QJsonValue(QJsonValue::Null) }
+    };
+    object.insert(QStringLiteral("timeConditions"), QJsonArray { condition });
+
+    SmartDirDefinition definition;
+    EXPECT_EQ(errorCode(SmartDirDefinition::fromJson(
+                      object, SmartDirKind::User, &definition)),
+              errorCode(SmartDirError::InvalidField));
 }
 
 TEST(SmartDirDefinitionTest, ExcludeNamePatternsRoundTrip)

@@ -69,7 +69,6 @@ TEST(SmartDirOptionsBuilderTest, BuildsOptions)
     condition.field = SmartDirTimeField::Modified;
     condition.semantic = SmartDirTimeSemantic::Relative;
     condition.durationValue = 1;
-    condition.durationUnit = SmartDirTimeUnit::Day;
     request.timeConditions = { condition };
 
     DFMSEARCH::SearchQuery query;
@@ -118,7 +117,6 @@ TEST(SmartDirOptionsBuilderTest, BuildsMultipleTimeFiltersAsAnd)
     modified.field = SmartDirTimeField::Modified;
     modified.semantic = SmartDirTimeSemantic::Relative;
     modified.durationValue = 1;
-    modified.durationUnit = SmartDirTimeUnit::Day;
 
     SmartDirTimeCondition created;
     created.field = SmartDirTimeField::Created;
@@ -129,7 +127,6 @@ TEST(SmartDirOptionsBuilderTest, BuildsMultipleTimeFiltersAsAnd)
     accessed.field = SmartDirTimeField::Accessed;
     accessed.semantic = SmartDirTimeSemantic::Relative;
     accessed.durationValue = 7;
-    accessed.durationUnit = SmartDirTimeUnit::Day;
 
     request.timeConditions = { modified, created, accessed };
 
@@ -156,13 +153,11 @@ TEST(SmartDirOptionsBuilderTest, InvalidTimeConditionFails)
     valid.field = SmartDirTimeField::Modified;
     valid.semantic = SmartDirTimeSemantic::Relative;
     valid.durationValue = 1;
-    valid.durationUnit = SmartDirTimeUnit::Day;
 
     SmartDirTimeCondition invalid;
     invalid.field = SmartDirTimeField::Created;
     invalid.semantic = SmartDirTimeSemantic::Relative;
     invalid.durationValue = 0;
-    invalid.durationUnit = SmartDirTimeUnit::Day;
 
     request.timeConditions = { valid, invalid };
 
@@ -270,14 +265,13 @@ TEST(SmartDirOptionsBuilderTest, ContentAndOcrEnableMixedAndSearch)
     }
 }
 
-TEST(SmartDirOptionsBuilderTest, RelativeMonthMatchesSemanticRollingWindow)
+TEST(SmartDirOptionsBuilderTest, RelativeDaysMatchesSemanticRollingWindow)
 {
     SmartDirOptionsRequest request = baseRequest();
     SmartDirTimeCondition condition;
     condition.field = SmartDirTimeField::BirthOrModify;
     condition.semantic = SmartDirTimeSemantic::Relative;
-    condition.durationValue = 1;
-    condition.durationUnit = SmartDirTimeUnit::Month;
+    condition.durationValue = 30;
     request.timeConditions = { condition };
 
     DFMSEARCH::SearchQuery query;
@@ -290,7 +284,7 @@ TEST(SmartDirOptionsBuilderTest, RelativeMonthMatchesSemanticRollingWindow)
     ASSERT_EQ(filters.size(), 1);
     const DFMSEARCH::TimeRangeFilter &filter = filters.first();
     EXPECT_EQ(filter.timeField(), DFMSEARCH::TimeField::BirthOrModify);
-    EXPECT_EQ(filter.startTime(), QDateTime(QDate(2026, 11, 10), QTime(0, 0, 0)));
+    EXPECT_EQ(filter.startTime(), request.now.addSecs(-30LL * 86400));
     EXPECT_EQ(filter.endTime(), request.now);
     EXPECT_TRUE(filter.includeLower());
     EXPECT_FALSE(filter.includeUpper());

@@ -68,15 +68,6 @@ enum class SmartDirCalendar {
     LastYear
 };
 
-enum class SmartDirTimeUnit {
-    Minute,
-    Hour,
-    Day,
-    Week,
-    Month,
-    Year
-};
-
 enum class SmartDirEntryKind {
     Any,
     FilesOnly,
@@ -95,6 +86,7 @@ inline constexpr int kMaxSmartDirRoots { 32 };
 inline constexpr int kMaxSmartDirKeywords { 64 };
 inline constexpr int kMaxSmartDirExtensions { 128 };
 inline constexpr int kMaxSmartDirNameLength { 64 };
+inline constexpr int kMaxRelativeDays { 3650 };
 inline constexpr int kDefaultPresetOrder { 1000 };
 
 struct SmartDirRoot
@@ -122,7 +114,6 @@ struct SmartDirTimeCondition
     SmartDirTimeSemantic semantic { SmartDirTimeSemantic::Calendar };
     SmartDirCalendar calendar { SmartDirCalendar::Today };
     int durationValue { 0 };
-    SmartDirTimeUnit durationUnit { SmartDirTimeUnit::Day };
     QDateTime start;
     QDateTime end;
     bool includeLower { true };

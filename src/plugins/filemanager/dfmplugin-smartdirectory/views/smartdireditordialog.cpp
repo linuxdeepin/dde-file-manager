@@ -4,6 +4,7 @@
 
 #include "smartdireditordialog.h"
 
+#include "common/smartdirfieldalert.h"
 #include "common/smartdirhelper.h"
 #include "common/smartdirreadonlyguard.h"
 #include "common/smartdirtextutils.h"
@@ -40,6 +41,7 @@
 #include <QApplication>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QPaintEvent>
 #include <QPushButton>
@@ -58,25 +60,6 @@ DWIDGET_USE_NAMESPACE
 
 namespace {
 
-void applyLineEditAlert(DLineEdit *edit, QString *lastMessage, const QString &error)
-{
-    if (!edit || !lastMessage)
-        return;
-    if (error.isEmpty()) {
-        if (!lastMessage->isEmpty() || edit->isAlert()) {
-            lastMessage->clear();
-            edit->setAlert(false);
-            edit->hideAlertMessage();
-        }
-        return;
-    }
-    edit->setAlert(true);
-    if (*lastMessage != error) {
-        *lastMessage = error;
-        edit->showAlertMessage(error);
-    }
-}
-
 QString localizedSaveError(SmartDirError result, const QString &detail)
 {
     const auto tr = [](const char *text) {
@@ -85,33 +68,34 @@ QString localizedSaveError(SmartDirError result, const QString &detail)
     const SmartDirConfigValues values = SmartDirConfig::instance()->values();
     if (result == SmartDirError::LimitReached) {
         if (detail == QLatin1String("user rule count limit")) {
-            return tr("Failed to save: the maximum number of self-created smart directories (%1) "
-                      "has been reached. Delete some directories and try again.")
+            return tr("Failed to save: the limit of self-created smart directories (%1) has been reached. "
+                      "Delete some directories and try again.")
                     .arg(values.maxUserDefinitions);
         }
         if (detail == QLatin1String("user rule total bytes limit")) {
+            const double mib = static_cast<double>(values.maxTotalRuleBytes) / (1024.0 * 1024.0);
             return tr("Failed to save: the configuration file exceeds the size limit (%1 MiB). "
-                      "Current edits are kept; please try again.")
-                    .arg(static_cast<double>(values.maxTotalRuleBytes) / (1024.0 * 1024.0),
-                         0, 'g', 3);
+                      "Simplify the rule and try again.")
+                    .arg(mib, 0, 'g', 4);
         }
     }
 
-    QString reason;
     if (result == SmartDirError::NotFound || detail == QLatin1String("rule not found")) {
-        reason = tr("the smart directory no longer exists");
-    } else if (result == SmartDirError::Conflict
-               || detail == QLatin1String("revision conflict")) {
-        reason = tr("the smart directory was modified in another window");
-    } else if (result == SmartDirError::IoError
-               || detail.contains(QLatin1String("write"), Qt::CaseInsensitive)
-               || detail.contains(QLatin1String("cannot"), Qt::CaseInsensitive)) {
-        reason = tr("local configuration could not be written");
-    } else if (!detail.isEmpty()) {
-        reason = detail;
-    } else {
-        reason = SmartDirDefinition::errorString(result);
+        return tr("Failed to save: the smart directory no longer exists. "
+                  "Current edits are kept; please try again.");
     }
+    if (result == SmartDirError::Conflict
+        || detail == QLatin1String("revision conflict")) {
+        return tr("Failed to save: the smart directory was modified in another window. "
+                  "Current edits are kept; please try again.");
+    }
+    if (result == SmartDirError::IoError
+        || detail.contains(QLatin1String("write"), Qt::CaseInsensitive)
+        || detail.contains(QLatin1String("cannot"), Qt::CaseInsensitive)) {
+        return tr("Failed to save: the local configuration file cannot be written or disk space "
+                  "is insufficient. Current edits are kept; please try again.");
+    }
+    const QString reason = detail.isEmpty() ? SmartDirDefinition::errorString(result) : detail;
     return tr("Failed to save: %1. Current edits are kept; please try again.").arg(reason);
 }
 
@@ -646,6 +630,10 @@ void SmartDirEditorDialog::buildUi()
             tr("For example: invoice PDFs modified in the last 30 days"));
     connect(descriptionEdit, &DLineEdit::textEdited, this,
             [this](const QString &) { onDescriptionEdited(); });
+    connect(descriptionEdit, &DLineEdit::focusChanged, this, [this](bool focused) {
+        if (!focused)
+            updateDescriptionUi(true);
+    });
     descriptionLayout->addWidget(descriptionEdit);
     bodyLayout->addWidget(descriptionSection);
 
@@ -715,7 +703,7 @@ void SmartDirEditorDialog::buildUi()
     addConditionButton->setFixedHeight(30);
     addConditionButton->setCursor(Qt::PointingHandCursor);
     connect(addConditionButton, &QPushButton::clicked, this,
-            &SmartDirEditorDialog::openAddConditionMenu);
+            &SmartDirEditorDialog::addNextCondition);
     bodyLayout->addWidget(addConditionButton, 0, Qt::AlignLeft);
 
     spacerBeforeName = makeVerticalSpacer(bodyWidget, 20);
@@ -761,6 +749,10 @@ void SmartDirEditorDialog::buildUi()
     nameEdit->setFixedHeight(30);
     nameEdit->setClearButtonEnabled(true);
     connect(nameEdit, &DLineEdit::textEdited, this, [this](const QString &) { onNameEdited(); });
+    connect(nameEdit, &DLineEdit::focusChanged, this, [this](bool focused) {
+        if (!focused)
+            updateNameUi(true);
+    });
     nameSectionLayout->addWidget(nameEdit);
     bodyLayout->addWidget(nameSection);
 
@@ -777,6 +769,8 @@ void SmartDirEditorDialog::buildUi()
     validationLabel = validation;
     validationLabel->setObjectName(QStringLiteral("smartDirValidationLabel"));
     validationLabel->setWordWrap(true);
+    validationLabel->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
+    validationLabel->setTextFormat(Qt::PlainText);
     validationLayout->addWidget(validationLabel);
     validationContainer->hide();
     bodyLayout->addWidget(validationContainer);
@@ -804,55 +798,7 @@ void SmartDirEditorDialog::buildUi()
     saveButton->setFixedHeight(30);
     saveButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     saveButton->setDefault(true);
-    connect(saveButton, &QPushButton::clicked, this, [this]() {
-        if (finished)
-            return;
-        commitPendingInputs();
-        if (editorMode == Mode::Create && !nameManuallyEdited) {
-            updateAutoName();
-            updateNameUi();
-        }
-        SmartDirEditorState state = currentState();
-        QString error;
-        if (!SmartDirEditorModel::validateState(state,
-                                                SmartDirConfig::instance()->maxDescriptionLength(),
-                                                &error)) {
-            saveError.clear();
-            updateValidation();
-            return;
-        }
-        saveError.clear();
-
-        bool ok = false;
-        SmartDirEditorBuildOptions options;
-        options.id = editorMode == Mode::Edit
-                ? editingRuleId
-                : SmartDirEditorModel::generateRuleId();
-        options.revision = editorMode == Mode::Edit ? expectedRevision : 1;
-        options.createdAt = editorMode == Mode::Edit && originalDefinition.createdAt.isValid()
-                ? originalDefinition.createdAt
-                : QDateTime::currentDateTimeUtc();
-        options.updatedAt = QDateTime::currentDateTimeUtc();
-        options.nameFollowsDescription = nameFollowsDescription;
-        const SmartDirDefinition definition = SmartDirEditorModel::buildDefinition(
-                state, options, nullptr, &ok);
-        if (!ok) {
-            saveError = tr("Unable to build the smart directory rule.");
-            updateValidation();
-            return;
-        }
-
-        QString detail;
-        const SmartDirError result = SmartDirOperations::instance()->save(
-                definition, editorMode == Mode::Edit ? expectedRevision : 0, &detail);
-        if (result != SmartDirError::NoError) {
-            saveError = localizedSaveError(result, detail);
-            updateValidation();
-            return;
-        }
-
-        finishSaved(definition.id);
-    });
+    connect(saveButton, &QPushButton::clicked, this, [this]() { onSaveClicked(); });
     buttonsLayout->addWidget(saveButton, 1);
     bodyLayout->addWidget(buttonsRow);
 
@@ -869,8 +815,7 @@ void SmartDirEditorDialog::populateState(const SmartDirEditorState &state)
     hiddenOnly = state.hiddenOnly;
     includeHidden = state.includeHidden;
     excludeNamePatterns = state.excludeNamePatterns;
-    lastNameAlert.clear();
-    lastDescriptionAlert.clear();
+    clearFieldAlerts();
     clearConditionRows();
     for (const SmartDirEditorCondition &condition : state.conditions)
         addConditionRow(condition);
@@ -900,14 +845,39 @@ void SmartDirEditorDialog::updateAutoName()
     updatingUi = wasUpdating;
 }
 
-void SmartDirEditorDialog::updateNameUi()
+void SmartDirEditorDialog::recheckFieldAlert(const QString &key, QWidget *target,
+                                             const QString &message)
+{
+    if (message.isEmpty()) {
+        if (fieldAlerts.contains(key))
+            applyFieldAlert(key, target, QString(), false);
+        return;
+    }
+    if (fieldAlerts.contains(key))
+        applyFieldAlert(key, target, message, false);
+}
+
+void SmartDirEditorDialog::updateNameUi(bool introduce)
 {
     if (!nameEdit)
         return;
     if (restoreNameLabel)
         restoreNameLabel->setVisible(editorMode == Mode::Create && nameManuallyEdited);
-    applyLineEditAlert(nameEdit, &lastNameAlert,
-                       SmartDirEditorModel::nameError(currentState()));
+    const SmartDirEditorState state = currentState();
+    const QString error = SmartDirEditorModel::nameError(state);
+
+    if (!introduce) {
+        recheckFieldAlert(QStringLiteral("name"), nameEdit, error);
+    } else {
+        // Empty is reported on blur/submit, not when the user clears the
+        // field while it still has focus; over-length and whitespace-only
+        // text are real-time checks and show their bubble immediately.
+        const bool focused = nameEdit->lineEdit() && nameEdit->lineEdit()->hasFocus();
+        if (state.name.isEmpty() && focused)
+            recheckFieldAlert(QStringLiteral("name"), nameEdit, error);
+        else
+            applyFieldAlert(QStringLiteral("name"), nameEdit, error, true);
+    }
     if (contentWidget) {
         updateDialogSize();
         QTimer::singleShot(0, this, [this]() {
@@ -917,17 +887,16 @@ void SmartDirEditorDialog::updateNameUi()
     }
 }
 
-void SmartDirEditorDialog::updateDescriptionUi()
+void SmartDirEditorDialog::updateDescriptionUi(bool introduce)
 {
     if (!descriptionEdit)
         return;
-    const int maxLength = SmartDirConfig::instance()->maxDescriptionLength();
-    const bool tooLong = maxLength > 0
-            && static_cast<int>(descriptionEdit->text().trimmed().size()) > maxLength;
-    const QString error = tooLong
-            ? tr("The description must not exceed %1 characters.").arg(maxLength)
-            : QString();
-    applyLineEditAlert(descriptionEdit, &lastDescriptionAlert, error);
+    const QString error = SmartDirEditorModel::descriptionError(
+            descriptionEdit->text(), SmartDirConfig::instance()->maxDescriptionLength());
+    if (introduce)
+        applyFieldAlert(QStringLiteral("nl"), descriptionEdit, error, true);
+    else
+        recheckFieldAlert(QStringLiteral("nl"), descriptionEdit, error);
 }
 
 void SmartDirEditorDialog::onDescriptionEdited()
@@ -939,6 +908,7 @@ void SmartDirEditorDialog::onDescriptionEdited()
         updateAutoName();
     if (parseTimer)
         parseTimer->start();
+    updateDescriptionUi(true);
     updateValidation();
 }
 
@@ -949,7 +919,7 @@ void SmartDirEditorDialog::onNameEdited()
     nameManuallyEdited = true;
     nameFollowsDescription = false;
     markDirty();
-    updateNameUi();
+    updateNameUi(true);
     updateValidation();
     schedulePreviewUpdate();
 }
@@ -972,6 +942,12 @@ void SmartDirEditorDialog::addConditionRow(const SmartDirEditorCondition &condit
     auto *row = new SmartDirConditionRow(condition, conditionsContainer);
     conditionsLayout->addWidget(row);
     conditionRows.append(row);
+    const QString token = QStringLiteral("row%1").arg(++rowTokenSeq);
+    rowTokens.insert(row, token);
+    row->setFieldIssueHandler([this, row](const QString &localKey, QWidget *target,
+                                          const QString &message, bool showBubble) {
+        handleRowFieldIssue(row, localKey, target, message, showBubble);
+    });
     connect(row, &SmartDirConditionRow::conditionChanged, this,
             [this, row]() { onRowConditionChanged(row); });
     connect(row, &SmartDirConditionRow::structureChanged, this,
@@ -984,6 +960,8 @@ void SmartDirEditorDialog::removeConditionRow(SmartDirConditionRow *row)
 {
     if (!row || !conditionRows.contains(row))
         return;
+    clearRowFieldAlerts(row);
+    rowTokens.remove(row);
     conditionRows.removeAll(row);
     conditionsLayout->removeWidget(row);
     row->deleteLater();
@@ -1005,69 +983,23 @@ void SmartDirEditorDialog::removeConditionRow(SmartDirConditionRow *row)
 void SmartDirEditorDialog::clearConditionRows()
 {
     for (SmartDirConditionRow *row : conditionRows) {
+        clearRowFieldAlerts(row);
+        rowTokens.remove(row);
         conditionsLayout->removeWidget(row);
         row->deleteLater();
     }
     conditionRows.clear();
 }
 
-void SmartDirEditorDialog::openAddConditionMenu()
+void SmartDirEditorDialog::addNextCondition()
 {
     if (finished || !addConditionButton)
         return;
 
-    QSet<SmartDirEditorDimension> usedDimensions;
-    QSet<int> usedTimeFields;
-    for (SmartDirConditionRow *row : conditionRows) {
-        usedDimensions.insert(row->dimension());
-        if (row->dimension() == SmartDirEditorDimension::Time)
-            usedTimeFields.insert(static_cast<int>(row->condition().time.field));
-    }
-    const bool timeAvailable = usedTimeFields.size()
-            < SmartDirEditorModel::timeFields().size();
-
-    auto *menu = new QMenu(this);
-    menu->setObjectName(QStringLiteral("smartDirAddConditionMenu"));
-    menu->setAttribute(Qt::WA_DeleteOnClose);
-    for (SmartDirEditorDimension dimension : { SmartDirEditorDimension::Keyword,
-                                               SmartDirEditorDimension::FileType,
-                                               SmartDirEditorDimension::Time,
-                                               SmartDirEditorDimension::Location,
-                                               SmartDirEditorDimension::Size }) {
-        QAction *action = menu->addAction(SmartDirEditorModel::dimensionLabel(dimension));
-        action->setCheckable(true);
-        if (dimension == SmartDirEditorDimension::Time) {
-            action->setChecked(!usedTimeFields.isEmpty());
-            action->setEnabled(timeAvailable);
-        } else {
-            const bool used = usedDimensions.contains(dimension);
-            action->setChecked(used);
-            action->setEnabled(!used);
-        }
-        connect(action, &QAction::triggered, this, [this, dimension]() {
-            addCondition(dimension);
-        });
-    }
-    const QPoint pos = addConditionButton->mapToGlobal(
-            QPoint(0, addConditionButton->height() + 4));
-    menu->popup(pos);
-}
-
-void SmartDirEditorDialog::addCondition(SmartDirEditorDimension dimension)
-{
-    if (finished)
-        return;
-
+    SmartDirEditorDimension dimension = SmartDirEditorDimension::Keyword;
     SmartDirTimeField timeField = SmartDirTimeField::Modified;
-    if (dimension == SmartDirEditorDimension::Time) {
-        if (!nextUnusedTimeField(&timeField))
-            return;
-    } else {
-        for (SmartDirConditionRow *row : conditionRows) {
-            if (row->dimension() == dimension)
-                return;
-        }
-    }
+    if (!nextAvailableDimension(&dimension, &timeField))
+        return;
 
     SmartDirEditorCondition condition;
     switch (dimension) {
@@ -1088,6 +1020,11 @@ void SmartDirEditorDialog::addCondition(SmartDirEditorDimension dimension)
         break;
     }
 
+    // Adding an empty row changes the form, so any earlier position-B error
+    // clears immediately.
+    globalError.clear();
+    updateSaveErrorUi();
+
     addConditionRow(condition);
     SmartDirConditionRow *newRow = conditionRows.last();
     markDirty();
@@ -1103,6 +1040,65 @@ void SmartDirEditorDialog::addCondition(SmartDirEditorDimension dimension)
         if (conditionsScroll && conditionRows.contains(newRow))
             conditionsScroll->ensureWidgetVisible(newRow);
     });
+}
+
+bool SmartDirEditorDialog::nextAvailableDimension(SmartDirEditorDimension *dimension,
+                                                  SmartDirTimeField *timeField) const
+{
+    QSet<SmartDirEditorDimension> usedDimensions;
+    QSet<int> usedTimeFields;
+    for (SmartDirConditionRow *row : conditionRows) {
+        usedDimensions.insert(row->dimension());
+        if (row->dimension() == SmartDirEditorDimension::Time)
+            usedTimeFields.insert(static_cast<int>(row->condition().time.field));
+    }
+
+    const QList<SmartDirEditorDimension> order {
+        SmartDirEditorDimension::Keyword,
+        SmartDirEditorDimension::FileType,
+        SmartDirEditorDimension::Time,
+        SmartDirEditorDimension::Location,
+        SmartDirEditorDimension::Size
+    };
+    const QList<SmartDirTimeField> fields = SmartDirEditorModel::timeFields();
+    for (SmartDirEditorDimension candidate : order) {
+        // Time joins the first pass once; extra time rows are only added
+        // after every other dimension already exists.
+        if (candidate == SmartDirEditorDimension::Time) {
+            if (!usedDimensions.contains(SmartDirEditorDimension::Time)) {
+                for (SmartDirTimeField field : fields) {
+                    if (usedTimeFields.contains(static_cast<int>(field)))
+                        continue;
+                    if (dimension)
+                        *dimension = candidate;
+                    if (timeField)
+                        *timeField = field;
+                    return true;
+                }
+            }
+            continue;
+        }
+        if (!usedDimensions.contains(candidate)) {
+            if (dimension)
+                *dimension = candidate;
+            if (timeField)
+                *timeField = fields.isEmpty() ? SmartDirTimeField::Modified : fields.first();
+            return true;
+        }
+    }
+    // All dimensions already exist: append another unused time field.
+    if (usedTimeFields.size() < fields.size()) {
+        for (SmartDirTimeField field : fields) {
+            if (usedTimeFields.contains(static_cast<int>(field)))
+                continue;
+            if (dimension)
+                *dimension = SmartDirEditorDimension::Time;
+            if (timeField)
+                *timeField = field;
+            return true;
+        }
+    }
+    return false;
 }
 
 bool SmartDirEditorDialog::nextUnusedTimeField(SmartDirTimeField *field) const
@@ -1378,15 +1374,6 @@ SmartDirEditorState SmartDirEditorDialog::currentState() const
     return state;
 }
 
-void SmartDirEditorDialog::commitPendingInputs()
-{
-    const bool wasUpdating = updatingUi;
-    updatingUi = true;
-    for (SmartDirConditionRow *row : conditionRows)
-        row->commitPendingInputs();
-    updatingUi = wasUpdating;
-}
-
 void SmartDirEditorDialog::parseDescriptionNow()
 {
     if (parseTimer)
@@ -1654,34 +1641,243 @@ void SmartDirEditorDialog::cleanupPreview()
     waitingForPreviewState = false;
 }
 
+QString SmartDirEditorDialog::rowToken(SmartDirConditionRow *row) const
+{
+    return rowTokens.value(row);
+}
+
+QString SmartDirEditorDialog::fieldAlertKeyForRow(SmartDirConditionRow *row,
+                                                  const QString &localKey) const
+{
+    return rowToken(row) + QLatin1Char('/') + localKey;
+}
+
+void SmartDirEditorDialog::applyFieldAlert(const QString &key, QWidget *target,
+                                           const QString &message, bool showBubble)
+{
+    QWidget *previous = fieldAlertTargets.value(key, nullptr);
+    if (message.isEmpty()) {
+        fieldAlerts.remove(key);
+        fieldAlertTargets.remove(key);
+        if (previous) {
+            SmartDirFieldAlert::setAlert(previous, false);
+            SmartDirFieldAlert::hideBubble(previous);
+        }
+        if (target && target != previous) {
+            SmartDirFieldAlert::setAlert(target, false);
+            SmartDirFieldAlert::hideBubble(target);
+        }
+        if (activeBubbleKey == key)
+            activeBubbleKey.clear();
+        return;
+    }
+
+    if (previous && previous != target)
+        SmartDirFieldAlert::hideBubble(previous);
+    fieldAlerts.insert(key, message);
+    fieldAlertTargets.insert(key, target);
+    if (target)
+        SmartDirFieldAlert::setAlert(target, true);
+
+    if (showBubble) {
+        if (!activeBubbleKey.isEmpty() && activeBubbleKey != key) {
+            QWidget *oldTarget = fieldAlertTargets.value(activeBubbleKey);
+            if (oldTarget)
+                SmartDirFieldAlert::hideBubble(oldTarget);
+        }
+        activeBubbleKey = key;
+        SmartDirFieldAlert::showBubble(target, message);
+    } else if (activeBubbleKey == key) {
+        SmartDirFieldAlert::showBubble(target, message);
+    }
+}
+
+void SmartDirEditorDialog::clearFieldAlerts()
+{
+    for (auto it = fieldAlertTargets.constBegin(); it != fieldAlertTargets.constEnd(); ++it) {
+        if (QWidget *target = it.value()) {
+            SmartDirFieldAlert::setAlert(target, false);
+            SmartDirFieldAlert::hideBubble(target);
+        }
+    }
+    fieldAlerts.clear();
+    fieldAlertTargets.clear();
+    activeBubbleKey.clear();
+}
+
+void SmartDirEditorDialog::clearRowFieldAlerts(SmartDirConditionRow *row)
+{
+    const QString token = rowToken(row);
+    if (token.isEmpty())
+        return;
+    const QString prefix = token + QLatin1Char('/');
+    QStringList keys;
+    for (auto it = fieldAlerts.constBegin(); it != fieldAlerts.constEnd(); ++it) {
+        if (it.key().startsWith(prefix))
+            keys.append(it.key());
+    }
+    for (const QString &key : keys)
+        applyFieldAlert(key, fieldAlertTargets.value(key), QString(), false);
+}
+
+void SmartDirEditorDialog::handleRowFieldIssue(SmartDirConditionRow *row,
+                                               const QString &localKey,
+                                               QWidget *target,
+                                               const QString &message,
+                                               bool showBubble)
+{
+    if (!row)
+        return;
+    const QString key = fieldAlertKeyForRow(row, localKey);
+    applyFieldAlert(key, target, message, showBubble);
+}
+
+void SmartDirEditorDialog::onSaveClicked()
+{
+    if (finished)
+        return;
+
+    // 1. Position B short-circuit: no condition rows yet -> show the global
+    //    error only, do not scan fields.
+    if (conditionRows.isEmpty()) {
+        clearFieldAlerts();
+        saveError.clear();
+        globalError = tr("Add at least one condition before saving.");
+        updateSaveErrorUi();
+        return;
+    }
+
+    // 2. Submit scan in visual order: all invalid controls turn red, only the
+    //    top-most issue shows its bubble and gets focus.
+    clearFieldAlerts();
+    QList<SmartDirFieldIssue> issues;
+    if (descriptionEdit) {
+        const QString message = SmartDirEditorModel::descriptionError(
+                descriptionEdit->text(), SmartDirConfig::instance()->maxDescriptionLength());
+        if (!message.isEmpty()) {
+            SmartDirFieldIssue issue;
+            issue.key = QStringLiteral("nl");
+            issue.message = message;
+            issue.target = descriptionEdit;
+            issues.append(issue);
+        }
+    }
+    for (SmartDirConditionRow *row : conditionRows) {
+        for (const SmartDirFieldIssue &local : row->applySubmitChecks()) {
+            SmartDirFieldIssue issue;
+            issue.key = fieldAlertKeyForRow(row, local.key);
+            issue.message = local.message;
+            issue.target = local.target;
+            issues.append(issue);
+        }
+    }
+    if (nameEdit) {
+        const QString message = SmartDirEditorModel::nameError(currentState());
+        if (!message.isEmpty()) {
+            SmartDirFieldIssue issue;
+            issue.key = QStringLiteral("name");
+            issue.message = message;
+            issue.target = nameEdit;
+            issues.append(issue);
+        }
+    }
+    if (!issues.isEmpty()) {
+        for (const SmartDirFieldIssue &issue : issues)
+            applyFieldAlert(issue.key, issue.target, issue.message, false);
+        activeBubbleKey = issues.first().key;
+        if (QWidget *target = issues.first().target) {
+            SmartDirFieldAlert::showBubble(target, issues.first().message);
+            if (conditionsScroll && conditionsScroll->isAncestorOf(target))
+                conditionsScroll->ensureWidgetVisible(target);
+            if (QLineEdit *line = target->findChild<QLineEdit *>())
+                line->setFocus(Qt::OtherFocusReason);
+            else
+                target->setFocus(Qt::OtherFocusReason);
+        }
+        globalError.clear();
+        saveError.clear();
+        updateSaveErrorUi();
+        return;
+    }
+
+    saveError.clear();
+    globalError.clear();
+
+    if (editorMode == Mode::Create && !nameManuallyEdited) {
+        updateAutoName();
+        updateNameUi();
+    }
+    SmartDirEditorState state = currentState();
+    QString detail;
+    if (!SmartDirEditorModel::validateState(state,
+                                            SmartDirConfig::instance()->maxDescriptionLength(),
+                                            &detail)) {
+        globalError = detail;
+        updateSaveErrorUi();
+        return;
+    }
+
+    bool ok = false;
+    SmartDirEditorBuildOptions options;
+    options.id = editorMode == Mode::Edit
+            ? editingRuleId
+            : SmartDirEditorModel::generateRuleId();
+    options.revision = editorMode == Mode::Edit ? expectedRevision : 1;
+    options.createdAt = editorMode == Mode::Edit && originalDefinition.createdAt.isValid()
+            ? originalDefinition.createdAt
+            : QDateTime::currentDateTimeUtc();
+    options.updatedAt = QDateTime::currentDateTimeUtc();
+    options.nameFollowsDescription = nameFollowsDescription;
+    const SmartDirDefinition definition = SmartDirEditorModel::buildDefinition(
+            state, options, nullptr, &ok);
+    if (!ok) {
+        globalError = tr("Unable to build the smart directory rule.");
+        updateSaveErrorUi();
+        return;
+    }
+
+    const SmartDirError result = SmartDirOperations::instance()->save(
+            definition, editorMode == Mode::Edit ? expectedRevision : 0, &detail);
+    if (result != SmartDirError::NoError) {
+        saveError = localizedSaveError(result, detail);
+        updateSaveErrorUi();
+        return;
+    }
+
+    finishSaved(definition.id);
+}
+
 void SmartDirEditorDialog::updateValidation()
+{
+    if (!saveButton)
+        return;
+    // Field-level errors live in position A and are reevaluated by the
+    // controls themselves; only the real-time over-length checks are
+    // re-applied here so edits immediately clear a stale alert.
+    updateNameUi(false);
+    updateDescriptionUi(false);
+    updateSaveErrorUi();
+    if (contentWidget) {
+        updateDialogSize();
+        QTimer::singleShot(0, this, [this]() {
+            if (!finished && contentWidget)
+                updateDialogSize();
+        });
+    }
+}
+
+void SmartDirEditorDialog::updateSaveErrorUi()
 {
     if (!saveButton || !validationLabel)
         return;
-    updateNameUi();
-    updateDescriptionUi();
-
-    const SmartDirEditorState state = currentState();
-    const int maxDescriptionLength = SmartDirConfig::instance()->maxDescriptionLength();
-    QString validationError;
-    SmartDirEditorModel::validateState(state, maxDescriptionLength, &validationError);
-
-    const bool fieldOnlyError = !validationError.isEmpty()
-            && (validationError == SmartDirEditorModel::nameError(state)
-                || (maxDescriptionLength > 0
-                    && static_cast<int>(state.description.trimmed().size()) > maxDescriptionLength
-                    && validationError == tr("The description is too long.")));
-    const bool valid = validationError.isEmpty();
-    saveButton->setEnabled(valid);
-    saveButton->setToolTip(SmartDirTextUtils::boundedToolTip(validationError));
-
-    QString shownError = fieldOnlyError ? QString() : validationError;
-    if (shownError.isEmpty() && !saveError.isEmpty())
-        shownError = saveError;
-    validationLabel->setText(shownError);
-    const bool showError = !shownError.isEmpty() && (dirty || !saveError.isEmpty());
+    // Position B: global rule / persistence errors shown only after Save;
+    // the Save button stays enabled and clickable at all times.
+    saveButton->setEnabled(true);
+    saveButton->setToolTip(QString());
+    const QString shown = globalError.isEmpty() ? saveError : globalError;
+    validationLabel->setText(shown);
     if (validationContainer)
-        validationContainer->setVisible(showError);
+        validationContainer->setVisible(!shown.isEmpty());
     if (contentWidget) {
         updateDialogSize();
         QTimer::singleShot(0, this, [this]() {
@@ -1696,7 +1892,11 @@ void SmartDirEditorDialog::markDirty()
     if (updatingUi || finished)
         return;
     dirty = true;
-    saveError.clear();
+    if (!saveError.isEmpty() || !globalError.isEmpty()) {
+        saveError.clear();
+        globalError.clear();
+        updateSaveErrorUi();
+    }
 }
 
 void SmartDirEditorDialog::showDiscardConfirmation()

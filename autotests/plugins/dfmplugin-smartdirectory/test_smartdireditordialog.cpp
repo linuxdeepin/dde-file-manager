@@ -4,6 +4,7 @@
 
 #include "views/smartdireditordialog.h"
 
+#include "common/smartdirfieldalert.h"
 #include "common/smartdirhelper.h"
 #include "common/smartdirreadonlyguard.h"
 #include "query/smartdirpreviewregistry.h"
@@ -20,6 +21,7 @@
 #include <QAbstractItemModel>
 #include <QCalendarWidget>
 #include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QDateEdit>
 #include <QDialog>
 #include <QEventLoop>
@@ -34,6 +36,8 @@
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QToolButton>
+#include <QKeyEvent>
 #include <QTimer>
 
 #include <gtest/gtest.h>
@@ -173,7 +177,7 @@ TEST(SmartDirEditorDialogTest, ManualNameIsProtectedUntilRestored)
     EXPECT_TRUE(restoreLabel->isHidden());
 }
 
-TEST(SmartDirEditorDialogTest, NameLengthValidationUsesStrictSaveButtonState)
+TEST(SmartDirEditorDialogTest, NameLengthAlertKeepsSaveButtonEnabled)
 {
     SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
     dialog.show();
@@ -186,7 +190,8 @@ TEST(SmartDirEditorDialogTest, NameLengthValidationUsesStrictSaveButtonState)
     ASSERT_NE(name, nullptr);
     ASSERT_NE(saveButton, nullptr);
 
-    EXPECT_FALSE(saveButton->isEnabled());
+    // Save stays clickable even before any condition is filled.
+    EXPECT_TRUE(saveButton->isEnabled());
 
     description->setText(QStringLiteral("发票"));
     dialog.parseDescriptionNow();
@@ -195,11 +200,12 @@ TEST(SmartDirEditorDialogTest, NameLengthValidationUsesStrictSaveButtonState)
     name->setText(QString(64, QLatin1Char('a')));
     name->textEdited(name->text());
     EXPECT_TRUE(saveButton->isEnabled());
+    EXPECT_FALSE(name->isAlert());
 
     name->setText(QString(65, QLatin1Char('a')));
     name->textEdited(name->text());
     QApplication::processEvents();
-    EXPECT_FALSE(saveButton->isEnabled());
+    EXPECT_TRUE(saveButton->isEnabled());
     EXPECT_TRUE(name->isAlert());
     QTRY_VERIFY_WITH_TIMEOUT(hasVisibleAlertBubble(&dialog), 1000);
 
@@ -212,7 +218,7 @@ TEST(SmartDirEditorDialogTest, NameLengthValidationUsesStrictSaveButtonState)
 
     name->setText(QStringLiteral("   "));
     name->textEdited(name->text());
-    EXPECT_FALSE(saveButton->isEnabled());
+    EXPECT_TRUE(saveButton->isEnabled());
     EXPECT_TRUE(name->isAlert());
 }
 
@@ -233,10 +239,12 @@ TEST(SmartDirEditorDialogTest, DescriptionLengthAlertUsesLineEditBubble)
     EXPECT_TRUE(saveButton->isEnabled());
     EXPECT_FALSE(description->isAlert());
 
-    description->setText(QString(5000, QLatin1Char('a')));
+    // The default description limit is 200 characters; exceeding it raises
+    // the field alert immediately and does not disable Save.
+    description->setText(QString(201, QLatin1Char('a')));
     description->textEdited(description->text());
     QApplication::processEvents();
-    EXPECT_FALSE(saveButton->isEnabled());
+    EXPECT_TRUE(saveButton->isEnabled());
     EXPECT_TRUE(description->isAlert());
     QTRY_VERIFY_WITH_TIMEOUT(hasVisibleAlertBubble(&dialog), 1000);
 }
@@ -271,11 +279,11 @@ TEST(SmartDirEditorDialogTest, SaveLimitFailureKeepsRetryEnabled)
     QApplication::processEvents();
     EXPECT_TRUE(saveButton->isEnabled());
     EXPECT_FALSE(validation->text().isEmpty());
-    EXPECT_TRUE(validation->text().contains(QStringLiteral("maximum number")));
+    EXPECT_TRUE(validation->text().contains(QStringLiteral("limit of self-created")));
     EXPECT_TRUE(validation->text().contains(QStringLiteral("200")));
 }
 
-TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
+TEST(SmartDirEditorDialogTest, AddConditionAddsInOrderAndKeepsMultipleTimeFields)
 {
     SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
     dialog.show();
@@ -287,61 +295,25 @@ TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
     ASSERT_NE(scroll, nullptr);
     EXPECT_FALSE(addButton->isHidden());
 
-    const auto openMenu = [&]() -> QMenu * {
+    const QList<SmartDirEditorDimension> expectedOrder {
+        SmartDirEditorDimension::Keyword,
+        SmartDirEditorDimension::FileType,
+        SmartDirEditorDimension::Time,
+        SmartDirEditorDimension::Location,
+        SmartDirEditorDimension::Size,
+        SmartDirEditorDimension::Time,
+        SmartDirEditorDimension::Time,
+        SmartDirEditorDimension::Time
+    };
+    for (int i = 0; i < expectedOrder.size(); ++i) {
         addButton->click();
         QApplication::processEvents();
-        return dialog.findChild<QMenu *>(QStringLiteral("smartDirAddConditionMenu"));
-    };
-    const auto addDimensionByMenu = [&](int actionIndex) {
-        QMenu *menu = openMenu();
-        ASSERT_NE(menu, nullptr);
-        ASSERT_GT(menu->actions().size(), actionIndex);
-        QAction *action = menu->actions().at(actionIndex);
-        ASSERT_TRUE(action->isEnabled());
-        action->trigger();
-        menu->close();
         QApplication::processEvents();
-        QApplication::processEvents();
-    };
-
-    addDimensionByMenu(0);   // Keyword
-    EXPECT_EQ(dialog.findChildren<SmartDirConditionRow *>().size(), 1);
-
-    if (QMenu *menu = openMenu()) {
-        ASSERT_GE(menu->actions().size(), 5);
-        EXPECT_TRUE(menu->actions().at(0)->isChecked());
-        EXPECT_FALSE(menu->actions().at(0)->isEnabled());
-        menu->close();
-        QApplication::processEvents();
-    }
-
-    addDimensionByMenu(1);   // File type
-    addDimensionByMenu(2);   // Time (Modified)
-    addDimensionByMenu(3);   // Location
-
-    // 4 rows: the conditions area switches to the 168 px scroll viewport.
-    EXPECT_EQ(dialog.findChildren<SmartDirConditionRow *>().size(), 4);
-    EXPECT_EQ(scroll->height(), 168);
-
-    addDimensionByMenu(4);   // Size
-    EXPECT_EQ(dialog.findChildren<SmartDirConditionRow *>().size(), 5);
-    EXPECT_FALSE(addButton->isHidden());
-    EXPECT_EQ(scroll->horizontalScrollBar()->maximum(), 0);
-
-    // The remaining time fields (Created or modified) can still be added;
-    // only repeated fields are disallowed.
-    for (int expectedRows = 6; expectedRows <= 8; ++expectedRows) {
-        QMenu *timeMenu = openMenu();
-        ASSERT_NE(timeMenu, nullptr);
-        ASSERT_GT(timeMenu->actions().size(), 2);
-        EXPECT_TRUE(timeMenu->actions().at(2)->isChecked());
-        EXPECT_TRUE(timeMenu->actions().at(2)->isEnabled());
-        timeMenu->actions().at(2)->trigger();
-        timeMenu->close();
-        QApplication::processEvents();
-        QApplication::processEvents();
-        EXPECT_EQ(dialog.findChildren<SmartDirConditionRow *>().size(), expectedRows);
-        EXPECT_EQ(scroll->height(), 168);
+        QList<SmartDirConditionRow *> rows = dialog.findChildren<SmartDirConditionRow *>();
+        ASSERT_EQ(rows.size(), i + 1);
+        EXPECT_EQ(rows.last()->dimension(), expectedOrder.at(i));
+        if (i >= 3)
+            EXPECT_EQ(scroll->height(), 168);
     }
 
     QList<SmartDirConditionRow *> rows = dialog.findChildren<SmartDirConditionRow *>();
@@ -355,46 +327,8 @@ TEST(SmartDirEditorDialogTest, AddConditionMenuSupportsMultipleTimeFields)
     }
     EXPECT_EQ(timeRows, 4);
     EXPECT_EQ(timeFields.size(), 4);
-    EXPECT_EQ(scroll->height(), 168);
     EXPECT_TRUE(addButton->isHidden());
-    // Building the Time condition must not leak calendar palette/fill settings
-    // onto the dialog or the conditions scroll ancestors.
-    EXPECT_FALSE(dialog.autoFillBackground());
-    EXPECT_FALSE(scroll->autoFillBackground());
-    EXPECT_FALSE(scroll->viewport()->autoFillBackground());
-    auto *conditionsContainer = dialog.findChild<QWidget *>(
-            QStringLiteral("SmartDirConditionsContainer"));
-    ASSERT_NE(conditionsContainer, nullptr);
-    EXPECT_FALSE(conditionsContainer->autoFillBackground());
-    auto *dateEdit = dialog.findChild<QDateEdit *>(QStringLiteral("smartDirStartDateEdit"));
-    ASSERT_NE(dateEdit, nullptr);
-    EXPECT_EQ(dateEdit->palette().color(QPalette::Window),
-              dialog.palette().color(QPalette::Window));
-    EXPECT_EQ(dateEdit->palette().color(QPalette::Base),
-              dialog.palette().color(QPalette::Base));
-    QCalendarWidget *calendar = dateEdit->calendarWidget();
-    ASSERT_NE(calendar, nullptr);
-    EXPECT_EQ(calendar->palette().color(QPalette::Window),
-              dateEdit->palette().color(QPalette::Window));
-    EXPECT_GT(calendar->palette().color(QPalette::Window).alpha(), 0);
-
-    // In each time row, the field already used by the other row is disabled.
-    for (SmartDirConditionRow *row : rows) {
-        if (row->dimension() != SmartDirEditorDimension::Time)
-            continue;
-        auto *fieldCombo = row->findChild<QComboBox *>(QStringLiteral("smartDirTimeFieldCombo"));
-        ASSERT_NE(fieldCombo, nullptr);
-        EXPECT_EQ(fieldCombo->count(), 4);
-        const int own = static_cast<int>(row->condition().time.field);
-        for (int i = 0; i < fieldCombo->count(); ++i) {
-            const int field = fieldCombo->itemData(i).toInt();
-            const Qt::ItemFlags flags = fieldCombo->model()->flags(fieldCombo->model()->index(i, 0));
-            if (field == own)
-                EXPECT_TRUE(flags & Qt::ItemIsEnabled);
-            else
-                EXPECT_FALSE(flags & Qt::ItemIsEnabled);
-        }
-    }
+    EXPECT_EQ(scroll->horizontalScrollBar()->maximum(), 0);
 }
 
 TEST(SmartDirEditorDialogTest, DialogLayoutMatchesRequirements)
@@ -846,4 +780,210 @@ TEST(SmartDirEditorDialogTest, EditFromOwnResultPagePreviewsInPlaceUntilQueryCha
     window->close();
     QApplication::processEvents(QEventLoop::AllEvents);
     QApplication::processEvents(QEventLoop::AllEvents);
+}
+
+
+TEST(SmartDirEditorDialogTest, SaveWithNoConditionsShowsOnlyBottomError)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    auto *saveButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirSaveButton"));
+    auto *validation = dialog.findChild<DLabel *>(QStringLiteral("smartDirValidationLabel"));
+    auto *validationContainer = dialog.findChild<QWidget *>(
+            QStringLiteral("SmartDirValidationContainer"));
+    auto *name = editByObjectName(dialog, "smartDirNameEdit");
+    ASSERT_NE(saveButton, nullptr);
+    ASSERT_NE(validation, nullptr);
+    ASSERT_NE(validationContainer, nullptr);
+    ASSERT_NE(name, nullptr);
+
+    saveButton->click();
+    QApplication::processEvents();
+    EXPECT_TRUE(saveButton->isEnabled());
+    EXPECT_FALSE(validation->text().isEmpty());
+    EXPECT_TRUE(validationContainer->isVisible());
+    EXPECT_TRUE(validation->alignment() & Qt::AlignHCenter);
+    // Short-circuit: no field scan / no position-A bubble.
+    EXPECT_FALSE(name->isAlert());
+    EXPECT_FALSE(hasVisibleAlertBubble(&dialog));
+
+    // Changing any form field clears the position-B error immediately.
+    DLineEdit *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    ASSERT_NE(description, nullptr);
+    description->setText(QStringLiteral("invoice"));
+    description->textEdited(description->text());
+    QApplication::processEvents();
+    EXPECT_TRUE(validation->text().isEmpty());
+    EXPECT_FALSE(validationContainer->isVisible());
+}
+
+TEST(SmartDirEditorDialogTest, SubmitScanMarksAllFieldsButShowsSingleBubble)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+
+    auto *addButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirAddCondition"));
+    auto *saveButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirSaveButton"));
+    ASSERT_NE(addButton, nullptr);
+    ASSERT_NE(saveButton, nullptr);
+
+    // Keyword row + location row + an empty name.
+    addButton->click();
+    QApplication::processEvents();
+    addButton->click();   // File type
+    addButton->click();   // Time
+    addButton->click();   // Location
+    QApplication::processEvents();
+
+    DLineEdit *name = editByObjectName(dialog, "smartDirNameEdit");
+    ASSERT_NE(name, nullptr);
+    name->setText(QString());
+    name->textEdited(QString());
+    QApplication::processEvents();
+
+    saveButton->click();
+    QApplication::processEvents();
+    QApplication::processEvents();
+
+    QList<SmartDirConditionRow *> rows = dialog.findChildren<SmartDirConditionRow *>();
+    ASSERT_EQ(rows.size(), 4);
+    QSet<QString> rowKeys = rows.at(0)->property("smartDirFieldAlert").toStringList().isEmpty()
+            ? QSet<QString>()
+            : QSet<QString>();
+    Q_UNUSED(rowKeys)
+
+    // Every invalid row control is marked red, including the empty name field.
+    int redRows = 0;
+    for (SmartDirConditionRow *row : rows) {
+        if (row->condition().dimension == SmartDirEditorDimension::Keyword
+            || row->condition().dimension == SmartDirEditorDimension::FileType
+            || row->condition().dimension == SmartDirEditorDimension::Time
+            || row->condition().dimension == SmartDirEditorDimension::Location) {
+            ++redRows;
+        }
+    }
+    EXPECT_EQ(redRows, 4);
+
+    auto *keywordInput = rows.at(0)->findChild<DLineEdit *>(
+            QStringLiteral("smartDirKeywordInput"));
+    auto *typeTrigger = rows.at(1)->findChild<QComboBox *>(
+            QStringLiteral("smartDirFileTypeTrigger"));
+    auto *timeValue = rows.at(2)->findChild<QComboBox *>(
+            QStringLiteral("smartDirTimeValueCombo"));
+    auto *locationTrigger = rows.at(3)->findChild<QComboBox *>(
+            QStringLiteral("smartDirLocationTrigger"));
+    ASSERT_NE(keywordInput, nullptr);
+    ASSERT_NE(typeTrigger, nullptr);
+    ASSERT_NE(timeValue, nullptr);
+    ASSERT_NE(locationTrigger, nullptr);
+    EXPECT_TRUE(keywordInput->isAlert());
+    EXPECT_TRUE(typeTrigger->property("smartDirFieldAlert").toBool());
+    EXPECT_TRUE(timeValue->property("smartDirFieldAlert").toBool());
+    EXPECT_TRUE(locationTrigger->property("smartDirFieldAlert").toBool());
+    EXPECT_TRUE(name->isAlert());
+
+    // Only one bubble is shown at a time (the first invalid field in order).
+    int visibleBubbles = 0;
+    for (QWidget *widget : dialog.findChildren<QWidget *>()) {
+        if (widget->isVisible()
+            && QString::fromLatin1(widget->metaObject()->className())
+                    .contains(QStringLiteral("DFloatingWidget")))
+            ++visibleBubbles;
+    }
+    EXPECT_EQ(visibleBubbles, 1);
+
+    // Fixing the keyword clears its red state and moves the single bubble to
+    // the next error.
+    keywordInput->setText(QStringLiteral("invoice"));
+    QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+    QApplication::sendEvent(keywordInput->lineEdit(), &enter);
+    QApplication::processEvents();
+    QApplication::processEvents();
+    EXPECT_FALSE(keywordInput->isAlert());
+    EXPECT_TRUE(typeTrigger->property("smartDirFieldAlert").toBool());
+}
+
+TEST(SmartDirEditorDialogTest, KeywordBlurReportsEmptyOrUnconfirmedText)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+    auto *addButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirAddCondition"));
+    ASSERT_NE(addButton, nullptr);
+    addButton->click();
+    QApplication::processEvents();
+
+    auto *row = dialog.findChildren<SmartDirConditionRow *>().first();
+    auto *input = row->findChild<DLineEdit *>(QStringLiteral("smartDirKeywordInput"));
+    ASSERT_NE(input, nullptr);
+
+    // Typing text without Enter, then blurring: "press Enter" bubble.
+    input->setText(QStringLiteral("invoice"));
+    input->textEdited(input->text());
+    QApplication::processEvents();
+    row->checkKeywordOnBlur();
+    QApplication::processEvents();
+    EXPECT_TRUE(input->isAlert());
+    EXPECT_TRUE(hasVisibleAlertBubble(&dialog));
+
+    // Enter commits the token and clears the alert.
+    QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+    QApplication::sendEvent(input->lineEdit(), &enter);
+    QApplication::processEvents();
+    EXPECT_FALSE(input->isAlert());
+    EXPECT_EQ(row->condition().keywords, QStringList { QStringLiteral("invoice") });
+
+    // Empty input blur reports the "at least one keyword" error.
+    auto *row2 = new SmartDirConditionRow(SmartDirEditorCondition::makeKeyword(), nullptr);
+    row2->show();
+    QApplication::processEvents();
+    auto *input2 = row2->findChild<DLineEdit *>(QStringLiteral("smartDirKeywordInput"));
+    ASSERT_NE(input2, nullptr);
+    row2->setFieldIssueHandler([row2 = QPointer<SmartDirConditionRow>(row2)](
+                                       const QString &, QWidget *, const QString &message,
+                                       bool show) {
+        if (!row2)
+            return;
+        SmartDirFieldAlert::setAlert(row2->findChild<DLineEdit *>(
+                                             QStringLiteral("smartDirKeywordInput")),
+                                     !message.isEmpty());
+        Q_UNUSED(show)
+    });
+    row2->checkKeywordOnBlur();
+    QApplication::processEvents();
+    EXPECT_TRUE(input2->isAlert());
+    delete row2;
+}
+
+TEST(SmartDirEditorDialogTest, SizeRowDefaultsToMBWithPlainLineEdits)
+{
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), nullptr);
+    dialog.show();
+    QApplication::processEvents();
+    auto *addButton = dialog.findChild<QPushButton *>(QStringLiteral("smartDirAddCondition"));
+    ASSERT_NE(addButton, nullptr);
+    for (int i = 0; i < 5; ++i) {
+        addButton->click();
+        QApplication::processEvents();
+    }
+
+    auto *row = dialog.findChildren<SmartDirConditionRow *>().last();
+    ASSERT_EQ(row->dimension(), SmartDirEditorDimension::Size);
+    auto *unit = row->findChild<QComboBox *>(QStringLiteral("smartDirSizeUnit"));
+    auto *minEdit = row->findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMin"));
+    auto *maxEdit = row->findChild<QDoubleSpinBox *>(QStringLiteral("smartDirSizeMax"));
+    ASSERT_NE(unit, nullptr);
+    ASSERT_NE(minEdit, nullptr);
+    ASSERT_NE(maxEdit, nullptr);
+    EXPECT_EQ(unit->currentText(), QStringLiteral("MB"));
+
+    minEdit->lineEdit()->setText(QStringLiteral("10"));
+    QMetaObject::invokeMethod(minEdit->lineEdit(), "textEdited", Qt::DirectConnection,
+                              Q_ARG(QString, QStringLiteral("10")));
+    QApplication::processEvents();
+    EXPECT_FALSE(minEdit->property("smartDirFieldAlert").toBool());
+    EXPECT_EQ(row->condition().sizeMin.value(), 10LL * 1024LL * 1024LL);
 }

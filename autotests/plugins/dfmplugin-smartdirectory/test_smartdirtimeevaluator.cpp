@@ -27,12 +27,11 @@ SmartDirTimeCondition calendarCondition(SmartDirCalendar calendar)
     return condition;
 }
 
-SmartDirTimeCondition relativeCondition(int value, SmartDirTimeUnit unit)
+SmartDirTimeCondition relativeDaysCondition(int value)
 {
     SmartDirTimeCondition condition;
     condition.semantic = SmartDirTimeSemantic::Relative;
     condition.durationValue = value;
-    condition.durationUnit = unit;
     return condition;
 }
 
@@ -80,40 +79,22 @@ TEST(SmartDirTimeEvaluatorTest, RelativeRanges)
     const QDateTime now = localDateTime(2026, 12, 10, 15, 30);
 
     const auto days = SmartDirTimeEvaluator::resolve(
-            relativeCondition(3, SmartDirTimeUnit::Day), now);
+            relativeDaysCondition(3), now);
     ASSERT_TRUE(days.has_value());
     EXPECT_EQ(days->start, QDateTime(QDate(2026, 12, 7), QTime(15, 30)));
     EXPECT_EQ(days->end, now);
     EXPECT_TRUE(days->includeLower);
     EXPECT_FALSE(days->includeUpper);
 
-    const auto weeks = SmartDirTimeEvaluator::resolve(
-            relativeCondition(1, SmartDirTimeUnit::Week), now);
-    ASSERT_TRUE(weeks.has_value());
-    EXPECT_EQ(weeks->start, QDateTime(QDate(2026, 12, 3), QTime(15, 30)));
-    EXPECT_EQ(weeks->end, now);
+    const auto monthDays = SmartDirTimeEvaluator::resolve(
+            relativeDaysCondition(30), now);
+    ASSERT_TRUE(monthDays.has_value());
+    EXPECT_EQ(monthDays->start, localDateTime(2026, 11, 10, 15, 30));
+    EXPECT_EQ(monthDays->end, now);
 
-    const auto months = SmartDirTimeEvaluator::resolve(
-            relativeCondition(1, SmartDirTimeUnit::Month), now);
-    ASSERT_TRUE(months.has_value());
-    EXPECT_EQ(months->start, localDateTime(2026, 11, 10));
-    EXPECT_EQ(months->end, now);
-
-    const auto years = SmartDirTimeEvaluator::resolve(
-            relativeCondition(1, SmartDirTimeUnit::Year), now);
-    ASSERT_TRUE(years.has_value());
-    EXPECT_EQ(years->start, QDateTime(QDate(2025, 12, 10), QTime(15, 30)));
-    EXPECT_EQ(years->end, now);
-
-    const auto hours = SmartDirTimeEvaluator::resolve(
-            relativeCondition(2, SmartDirTimeUnit::Hour), now);
-    ASSERT_TRUE(hours.has_value());
-    EXPECT_EQ(hours->start, QDateTime(QDate(2026, 12, 10), QTime(13, 30)));
-
-    const auto minutes = SmartDirTimeEvaluator::resolve(
-            relativeCondition(15, SmartDirTimeUnit::Minute), now);
-    ASSERT_TRUE(minutes.has_value());
-    EXPECT_EQ(minutes->start, QDateTime(QDate(2026, 12, 10), QTime(15, 15)));
+    const auto zeroDays = SmartDirTimeEvaluator::resolve(
+            relativeDaysCondition(0), now);
+    EXPECT_FALSE(zeroDays.has_value());
 }
 
 TEST(SmartDirTimeEvaluatorTest, FixedRangeKeepsBoundaries)
@@ -146,6 +127,37 @@ TEST(SmartDirTimeEvaluatorTest, InvalidFixedRangeRejected)
                                                localDateTime(2026, 12, 10), &error)
                          .has_value());
     EXPECT_FALSE(error.isEmpty());
+}
+
+TEST(SmartDirTimeEvaluatorTest, OneSidedFixedRangeKeepsOpenBoundary)
+{
+    SmartDirTimeCondition startOnly;
+    startOnly.semantic = SmartDirTimeSemantic::Fixed;
+    startOnly.start = localDateTime(2026, 11, 1);
+    startOnly.includeLower = true;
+    startOnly.includeUpper = true;
+    const auto startRange = SmartDirTimeEvaluator::resolve(
+            startOnly, localDateTime(2026, 12, 10));
+    ASSERT_TRUE(startRange.has_value());
+    EXPECT_EQ(startRange->start, startOnly.start);
+    EXPECT_FALSE(startRange->end.isValid());
+
+    SmartDirTimeCondition endOnly;
+    endOnly.semantic = SmartDirTimeSemantic::Fixed;
+    endOnly.end = localDateTime(2026, 12, 1);
+    endOnly.includeLower = true;
+    endOnly.includeUpper = true;
+    const auto endRange = SmartDirTimeEvaluator::resolve(
+            endOnly, localDateTime(2026, 12, 10));
+    ASSERT_TRUE(endRange.has_value());
+    EXPECT_FALSE(endRange->start.isValid());
+    EXPECT_EQ(endRange->end, endOnly.end);
+
+    SmartDirTimeCondition bothEmpty;
+    bothEmpty.semantic = SmartDirTimeSemantic::Fixed;
+    EXPECT_FALSE(SmartDirTimeEvaluator::resolve(
+                         bothEmpty, localDateTime(2026, 12, 10))
+                         .has_value());
 }
 
 TEST(SmartDirTimeEvaluatorTest, MapsAllTimeFieldsToSearchFields)

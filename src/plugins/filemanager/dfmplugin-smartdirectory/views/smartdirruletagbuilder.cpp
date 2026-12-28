@@ -60,25 +60,6 @@ QString calendarText(SmartDirCalendar calendar)
     return QString();
 }
 
-QString unitText(SmartDirTimeUnit unit)
-{
-    switch (unit) {
-    case SmartDirTimeUnit::Minute:
-        return tr("minutes");
-    case SmartDirTimeUnit::Hour:
-        return tr("hours");
-    case SmartDirTimeUnit::Day:
-        return tr("days");
-    case SmartDirTimeUnit::Week:
-        return tr("weeks");
-    case SmartDirTimeUnit::Month:
-        return tr("months");
-    case SmartDirTimeUnit::Year:
-        return tr("years");
-    }
-    return QString();
-}
-
 QString timeText(const SmartDirTimeCondition &condition)
 {
     const QString field = fieldText(condition.field);
@@ -88,11 +69,22 @@ QString timeText(const SmartDirTimeCondition &condition)
     case SmartDirTimeSemantic::Relative:
         return QStringLiteral("%1 %2 %3").arg(tr("last"),
                                               QString::number(condition.durationValue),
-                                              QStringLiteral("%1 %2").arg(unitText(condition.durationUnit), field));
-    case SmartDirTimeSemantic::Fixed:
-        return QStringLiteral("%1–%2 %3").arg(condition.start.toString(QStringLiteral("MM/dd")),
-                                              condition.end.toString(QStringLiteral("MM/dd")),
-                                              field);
+                                              QStringLiteral("%1 %2").arg(tr("days"), field));
+    case SmartDirTimeSemantic::Fixed: {
+        const bool hasStart = condition.start.isValid();
+        const bool hasEnd = condition.end.isValid();
+        const QString startText = hasStart
+                ? condition.start.toLocalTime().toString(QStringLiteral("MM/dd"))
+                : QString();
+        const QString endText = hasEnd
+                ? condition.end.toLocalTime().toString(QStringLiteral("MM/dd"))
+                : QString();
+        if (hasStart && hasEnd)
+            return QStringLiteral("%1–%2 %3").arg(startText, endText, field);
+        if (hasStart)
+            return QStringLiteral("%1– %2").arg(startText, field);
+        return QStringLiteral("–%1 %2").arg(endText, field);
+    }
     }
     return field;
 }
