@@ -124,6 +124,7 @@ void SidebarFileWatcher::onHiddenFileStatusChanged(bool showHidden)
     auto watchingUrls = watchers.keys();
     for (auto url : watchingUrls) {
         TraversalDirThread *t = new TraversalDirThread(url, {}, QDir::Hidden | QDir::Dirs | QDir::NoDotAndDotDot, QDirIterator::FollowSymlinks);
+        t->setQueryAttributes(kSidebarTraversalQueryAttributes);
         connect(t, &TraversalDirThread::updateChildren, this, [=](const QList<QUrl> &dirs) {
             setDirsVisible(showHidden, dirs);
         });

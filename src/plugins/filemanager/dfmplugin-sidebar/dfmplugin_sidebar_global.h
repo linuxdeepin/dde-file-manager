@@ -95,6 +95,9 @@ inline constexpr char kGroupExpandedKey[] { "groupExpanded" };
 inline constexpr char kPartitionExpandableKey[] { "partitionExpandable" };
 }   // namespace ConfigInfos
 
+// Sidebar 只按目录类型过滤（Dirs + FollowSymlinks），只需名称和类型属性。
+inline constexpr char kSidebarTraversalQueryAttributes[] { "standard::name,standard::type" };
+
 using ItemClickedActionCallback = std::function<void(quint64 windowId, const QUrl &url)>;
 using ContextMenuCallback = std::function<void(quint64 windowId, const QUrl &url, const QPoint &globalPos)>;
 using RenameCallback = std::function<void(quint64 windowId, const QUrl &url, const QString &name)>;

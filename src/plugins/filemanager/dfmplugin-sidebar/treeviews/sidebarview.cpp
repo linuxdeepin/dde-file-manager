@@ -211,6 +211,7 @@ void SideBarViewPrivate::expandPartitionItem(const QModelIndex &index, const QUr
     QApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
 
     TraversalDirThread *t = new TraversalDirThread(url, {}, filters, QDirIterator::FollowSymlinks);
+    t->setQueryAttributes(kSidebarTraversalQueryAttributes);
     // Pre-sort the traversal results on the worker thread using FileNameSorter
     // (numeric-aware ICU collation) so the sidebar sub-tree ordering matches the
     // file view / title bar / desktop and the heavy sorting is offloaded from

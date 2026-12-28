@@ -103,7 +103,7 @@ void CrumbInterface::requestCompletionList(const QUrl &url)
     }
     folderCompleterJobPointer = new TraversalDirThread(url, QStringList(),
                                                        QDir::AllDirs | QDir::Hidden | QDir::NoDotAndDotDot, QDirIterator::NoIteratorFlags);
-    folderCompleterJobPointer->setQueryAttributes("standard::*,access::*");
+    folderCompleterJobPointer->setQueryAttributes(kTraversalQueryAttributes);
     folderCompleterJobPointer->setEnableSort(true);
     folderCompleterJobPointer->setParent(this);
     if (folderCompleterJobPointer.isNull())

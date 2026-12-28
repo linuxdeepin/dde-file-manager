@@ -17,6 +17,12 @@
 
 namespace dfmbase {
 
+// DEnumerator 过滤目录/文件、符号链接和名称所需的最小属性集。
+// 不要使用 standard::*：其中包含 content-type/icon，会触发 GIO mimetype 探测并读取文件内容。
+inline constexpr char kTraversalQueryAttributes[] {
+    "standard::name,standard::type,standard::is-symlink,standard::symlink-target"
+};
+
 class TraversalDirThread : public QThread
 {
     Q_OBJECT
