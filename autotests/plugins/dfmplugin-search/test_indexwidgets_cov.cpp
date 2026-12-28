@@ -269,7 +269,7 @@ TEST_F(UT_IndexWidgetsCov, StatusBox_LinkActivated_ForwardsResetRequested)
     emit msgLabel->linkActivated(QStringLiteral("manual"));
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.takeFirst().at(0).toString(), QString("manual"));
 }
 
@@ -285,6 +285,6 @@ TEST_F(UT_IndexWidgetsCov, StatusBox_Clicked_AcceptsChangeAndEmits)
     emit checkBox->clicked(true);   // base acceptCheckStateChange() returns true
 
     // Assert
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.takeFirst().at(0).value<Qt::CheckState>(), Qt::CheckState::Checked);
 }

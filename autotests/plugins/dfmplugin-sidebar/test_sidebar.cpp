@@ -18,6 +18,7 @@
 #include <dfm-framework/dpf.h>
 
 #include <QSignalSpy>
+#include <QDBusConnection>
 
 using namespace dfmplugin_sidebar;
 DFMBASE_USE_NAMESPACE
@@ -30,6 +31,14 @@ protected:
     {
         plugin = new SideBar();
         ASSERT_NE(plugin, nullptr);
+
+        // QtDBus starts its connection-manager thread lazily on the first bus
+        // connection and blocks until that thread runs its event loop. Once
+        // QThread::start is stubbed out below, a first D-Bus use from inside a
+        // test (e.g. the DConfig objects created by SideBar::initialize()) would
+        // wait forever, so touch the buses first; a missing bus is fine.
+        QDBusConnection::sessionBus();
+        QDBusConnection::systemBus();
 
         // Stub thread-related functions
         stub.set_lamda(ADDR(QThread, start), [](QThread *, QThread::Priority) {

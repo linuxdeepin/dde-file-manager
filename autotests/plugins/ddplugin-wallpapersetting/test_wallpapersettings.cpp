@@ -46,6 +46,7 @@
 #include <QKeyEvent>
 #include <QWindow>
 #include "private/autoactivatewindow.h"
+#include "private/autoactivatewindow_p.h"
 #include "wallaperpreview.h"
 #include "dbus/screensaver_interface.h"
 #include "desktoputils/widgetutil.h"
@@ -1878,6 +1879,12 @@ TEST_F(UT_AutoActivateWindow, SetWatched_NoCrash_Success)
 // [AutoActivateWindow]_[StartStop]_[Success]
 TEST_F(UT_AutoActivateWindow, StartStop_Success)
 {
+    // Pin the X11 branch and make watchOnX11 a no-op: the real xcb connection
+    // asserts on a headless CI, where no X server is reachable.
+    stub.set_lamda(&DFMBASE_NAMESPACE::WindowUtils::isWayLand, []() -> bool { __DBG_STUB_INVOKE__ return false; });
+    stub.set_lamda(ADDR(AutoActivateWindowPrivate, watchOnX11),
+                   [](AutoActivateWindowPrivate *, bool) { __DBG_STUB_INVOKE__ return; });
+
     AutoActivateWindow window;
     QWidget widget;
     window.setWatched(&widget);
@@ -4020,6 +4027,23 @@ TEST_F(UT_WallpaperSettings_InitCoverage, Init_ScreenSaverMode_NoWallpaperPrevie
         __DBG_STUB_INVOKE__
         if (visible) wallpaperPreviewSetVisible = true;
     });
+
+    // The screensaver button only exists when enableScreensaver() finds
+    // com.deepin.ScreenSaver among the activatable session-bus names. Without a
+    // session bus (headless CI) that query answers "no", the widget falls back
+    // to wallpaper mode and the preview is shown again, so answer it here.
+    using CallFn = QDBusMessage (QDBusConnection::*)(const QDBusMessage &, QDBus::CallMode, int) const;
+    localStub.set_lamda(static_cast<CallFn>(&QDBusConnection::call),
+                        [](const QDBusConnection *, const QDBusMessage &msg, QDBus::CallMode, int) -> QDBusMessage {
+                            __DBG_STUB_INVOKE__
+                            if (msg.interface() == QLatin1String("org.freedesktop.DBus")
+                                && msg.member() == QLatin1String("ListActivatableNames")) {
+                                return msg.createReply(
+                                        QList<QVariant> { QStringList { QStringLiteral("com.deepin.ScreenSaver") } });
+                            }
+                            return msg.createErrorReply(QStringLiteral("org.freedesktop.DBus.Error.Disconnected"),
+                                                        QStringLiteral("stubbed session bus"));
+                        });
     
     WallpaperSettings *ws = new WallpaperSettings("eDP-1", WallpaperSettings::Mode::ScreenSaverMode);
     

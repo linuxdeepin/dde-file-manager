@@ -595,7 +595,7 @@ TEST_F(TestIteratorSearcher, ProcessDirectory_WithMultiplePendingDirs_ProcessesI
 
     searcher->processDirectory();
 
-    EXPECT_EQ(requestSpy.count(), 1);
+    ASSERT_EQ(requestSpy.count(), 1);
     // First URL should be dequeued
     QUrl requestedUrl = requestSpy.at(0).at(0).value<QUrl>();
     EXPECT_EQ(requestedUrl, url1);
@@ -1118,7 +1118,7 @@ TEST_F(TestIteratorSearcher, RequestCreateIteratorSignal_CanBeEmitted)
     QUrl testUrl = QUrl::fromLocalFile("/home/test");
     emit searcher->requestCreateIterator(testUrl);
 
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.at(0).at(0).value<QUrl>(), testUrl);
 }
 

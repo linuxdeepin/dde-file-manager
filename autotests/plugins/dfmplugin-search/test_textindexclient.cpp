@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 #include <QSignalSpy>
+#include <QDBusAbstractInterface>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 
@@ -19,14 +20,27 @@ public:
     void SetUp() override
     {
         client = TextIndexClient::instance();
+
+        // Most cases below stub ensureInterface() to return true and then call
+        // methods that go straight through client->interface. Without a session
+        // bus (CI) the client never creates an interface of its own, so hand it
+        // the proxy its descriptor builds for an unregistered service: the calls
+        // then fail with a D-Bus error instead of dereferencing a null pointer.
+        injectedInterface = !client->interface;
+        if (injectedInterface)
+            client->interface.reset(client->descriptor().interfaceFactory(client));
     }
 
     void TearDown() override
     {
         stub.clear();
+
+        if (injectedInterface)
+            client->interface.reset();
     }
 
 protected:
+    bool injectedInterface = false;
     stub_ext::StubExt stub;
     AbstractIndexClient *client = nullptr;
 };

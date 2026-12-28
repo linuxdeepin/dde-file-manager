@@ -164,7 +164,7 @@ TEST_F(TestSimplifiedSearchWorker, SearchCompletedSignal_CanBeEmitted)
     // Emit signal manually for testing
     emit worker->searchCompleted(taskId);
 
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.at(0).at(0).toString(), taskId);
 }
 

@@ -124,10 +124,15 @@ TEST(SmartDirCardTest, UsesBaseSurfaceAndAlignsContentWithIcon)
     // DTK 主题/样式的具体色值，先把 Base 设为哨兵色再渲染断言：裸 offscreen
     // 容器下 Qt 的 DrawWindowBackground 会以 Window 背景（#F8F8F8）参与合成，
     // 与浅色主题 Base(#FFFFFF) 混色导致直接比较 Base 色假失败（#1610 实测）。
+    // 另外 offscreen 平台的虚拟光标固定在 (10,10)，卡片在原点 show() 会收到
+    // Enter 事件进入悬停态，paintEvent 随即改用 Base.darker(103) 填充（#1625
+    // 实测读到 #A52163）。这里不让窗口映射到屏幕，使其不会进入悬停态；布局仍会
+    // 在 show() 时计算，不影响下面对子控件几何的断言。
     const QColor sentinelBase(0xAA, 0x22, 0x66);
     QPalette pal = card.palette();
     pal.setColor(QPalette::Base, sentinelBase);
     card.setPalette(pal);
+    card.setAttribute(Qt::WA_DontShowOnScreen, true);
     card.show();
     QApplication::processEvents();
 

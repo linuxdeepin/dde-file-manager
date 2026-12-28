@@ -146,7 +146,7 @@ TEST_F(UT_SearchManager, Stop_WithTaskId_CallsMainControllerStop)
     manager->stop(taskId);
 
     EXPECT_TRUE(stopCalled);
-    EXPECT_EQ(spy.count(), 1);
+    ASSERT_EQ(spy.count(), 1);
     EXPECT_EQ(spy.at(0).at(0).toString(), taskId);
 }
 
