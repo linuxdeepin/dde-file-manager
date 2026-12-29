@@ -531,6 +531,47 @@ TEST(SmartDirEditorDialogTest, DialogCentersOverParentWindow)
     EXPECT_LE(qAbs(dialogCenter.y() - parentCenter.y()), 2);
 }
 
+TEST(SmartDirEditorDialogTest, EditorAndDiscardConfirmationUseWindowModality)
+{
+    QWidget parent;
+    parent.resize(700, 600);
+    parent.show();
+    QApplication::processEvents();
+
+    SmartDirEditorDialog dialog(0, SmartDirEditorDialog::Mode::Create, QString(), &parent);
+    EXPECT_EQ(dialog.windowModality(), Qt::WindowModal);
+    EXPECT_TRUE(dialog.isModal());
+    dialog.show();
+    QApplication::processEvents();
+
+    auto *description = editByObjectName(dialog, "smartDirDescriptionEdit");
+    ASSERT_NE(description, nullptr);
+    description->setText(QStringLiteral("发票"));
+    dialog.parseDescriptionNow();
+    QApplication::processEvents();
+
+    bool discardSeen = false;
+    Qt::WindowModality discardModality = Qt::NonModal;
+    QTimer::singleShot(0, [&]() {
+        QWidget *modal = QApplication::activeModalWidget();
+        if (!modal)
+            return;
+        discardSeen = modal->objectName() == QLatin1String("smartDirDiscardDialog");
+        discardModality = modal->windowModality();
+        auto *cancel = modal->findChild<QPushButton *>(
+                QStringLiteral("smartDirDiscardCancelButton"));
+        if (cancel)
+            cancel->click();
+    });
+
+    dialog.close();
+    QApplication::processEvents();
+
+    EXPECT_TRUE(discardSeen);
+    EXPECT_EQ(discardModality, Qt::WindowModal);
+    EXPECT_FALSE(dialog.isFinished());
+}
+
 TEST(SmartDirEditorDialogTest, ExternalNavigationWaitsForActiveModalDialog)
 {
     auto *dialog = createDialog();
