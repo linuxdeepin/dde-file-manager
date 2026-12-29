@@ -563,7 +563,7 @@ Ange användarnamn och lösenord för %1</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-smbbrowser/events/smbbrowsereventreceiver.cpp" line="78"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smbbrowser/fileinfo/smbsharefileinfo.cpp" line="46"/>
         <source>Computers in LAN</source>
-        <translation>Nätverk</translation>
+        <translation>Datorer i det lokala nätverket</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-fedora-trans.cpp" line="19"/>
@@ -4373,12 +4373,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/dialogs/taskdialog/taskwidget.cpp" line="191"/>
         <source>create source file %1 Info failed in show conflict Info function!</source>
-        <translation>Det gick inte att skapa källfilinformationen för %1 i funktionen som visar konfliktinformation.</translation>
+        <translation>Det gick inte att skapa källfilinformationen för %1 i funktionen som visar konfliktinformation!</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/dialogs/taskdialog/taskwidget.cpp" line="201"/>
         <source>create target file %1 Info failed in show conflict Info function!</source>
-        <translation>Det gick inte att skapa målfilinformationen för %1 i funktionen som visar konfliktinformation.</translation>
+        <translation>Det gick inte att skapa målfilinformationen för %1 i funktionen som visar konfliktinformation!</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/dialogs/taskdialog/taskwidget.cpp" line="864"/>
@@ -4605,7 +4605,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnjob.cpp" line="231"/>
         <source>Disk is busy, cannot unmount now</source>
-        <translation>Disken är upptagen, kan ej avmontera nu</translation>
+        <translation>Disken används och kan inte avmonteras just nu</translation>
     </message>
 </context>
 <context>
@@ -4926,7 +4926,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/events/computereventreceiver.cpp" line="312"/>
         <source>%1 is read-only. Do you want to enable read and write permissions for it?</source>
-        <translation>%1 är skrivskyddad. Vill du aktivera läs- och skrivbehörighet?</translation>
+        <translation>%1 är skrivskyddat. Vill du aktivera läs- och skrivbehörighet för det?</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/events/computereventreceiver.cpp" line="313"/>
@@ -6139,12 +6139,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="188"/>
         <source>Copy or Cut File failed! Retry copy this file again!</source>
-        <translation>Det gick inte att kopiera eller klippa ut filen. Försök kopiera filen igen.</translation>
+        <translation>Det gick inte att kopiera eller klippa ut filen. Försök kopiera filen igen!</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="190"/>
         <source>Can&apos;t access file!</source>
-        <translation>Det går inte att komma åt filen.</translation>
+        <translation>Det går inte att komma åt filen!</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="211"/>
@@ -6199,7 +6199,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="248"/>
         <source>Copy or Cut File failed, cause: %1. Retry copy this file again!</source>
-        <translation>Det gick inte att kopiera eller klippa ut filen. Orsak: %1. Försök kopiera filen igen.</translation>
+        <translation>Det gick inte att kopiera eller klippa ut filen. Orsak: %1. Försök kopiera filen igen!</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="250"/>
@@ -7414,17 +7414,17 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhintcontroller.cpp" line="411"/>
         <source>Index is being updated. File name and file content search are available.</source>
-        <translation>Indexet uppdateras. Sökning efter filnamn och filinnehåll är tillgänglig.</translation>
+        <translation>Indexet uppdateras. Det går att söka efter filnamn och filinnehåll.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhintcontroller.cpp" line="413"/>
         <source>Index is being updated. File name and image content search are available.</source>
-        <translation>Indexet uppdateras. Sökning efter filnamn och bildinnehåll är tillgänglig.</translation>
+        <translation>Indexet uppdateras. Det går att söka efter filnamn och bildinnehåll.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhintcontroller.cpp" line="414"/>
         <source>Index is being updated. File name search is available.</source>
-        <translation>Indexet uppdateras. Sökning efter filnamn är tillgänglig.</translation>
+        <translation>Indexet uppdateras. Det går att söka efter filnamn.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhintcontroller.cpp" line="534"/>
@@ -7633,7 +7633,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/dialogs/connecttoserverdialog.cpp" line="321"/>
         <source>Unable to favorite illegitimate url!</source>
-        <translation>Det går inte att lägga till en ogiltig URL som favorit!</translation>
+        <translation>Det går inte att lägga till en ogiltig webbadress som favorit!</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/dialogs/connecttoserverdialog.cpp" line="378"/>
