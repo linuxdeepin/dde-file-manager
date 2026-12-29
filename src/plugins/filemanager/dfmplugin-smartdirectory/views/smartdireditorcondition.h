@@ -69,9 +69,6 @@ struct SmartDirEditorCondition
     // Imported search filter's first bucket is [0, 100 KB]; allow the zero
     // lower bound until the user edits this size row.
     bool sizeZeroMinAllowed { false };
-    // Unit picked in the size row (0 KB, 1 MB, 2 GB). Fresh rows default to MB;
-    // rows holding stored values derive the unit from those bytes.
-    int sizeUnitIndex { 1 };
 
     static SmartDirEditorCondition makeKeyword(const QStringList &keywords = {});
     static SmartDirEditorCondition makeFileType(const QStringList &fileTypes = {},

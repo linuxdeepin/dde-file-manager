@@ -1849,7 +1849,6 @@ void SmartDirConditionRow::updateSizeWidgetsFromData()
         else
             unitIndex = 0;
     }
-    data.sizeUnitIndex = unitIndex;
     sizeUnitCombo->setCurrentIndex(unitIndex);
 
     const QList<double> multipliers { 1024.0, 1024.0 * 1024.0, 1024.0 * 1024.0 * 1024.0 };
@@ -1878,7 +1877,6 @@ void SmartDirConditionRow::updateSizeFromUi()
     if (updatingUi || !sizeMinEdit || !sizeMaxEdit || !sizeUnitCombo)
         return;
 
-    data.sizeUnitIndex = sizeUnitCombo->currentIndex();
     const int unitIndex = sizeUnitCombo->currentIndex();
     const auto parseValue = [unitIndex, this](const QString &text,
                                               bool allowZero) -> std::optional<qint64> {
@@ -1968,14 +1966,11 @@ QWidget *SmartDirConditionRow::fieldTargetFor(const QString &key) const
 
 QString SmartDirConditionRow::computeKeywordMessage() const
 {
-    if (!data.keywords.isEmpty()) {
-        if (!pendingKeywordText().isEmpty())
-            return tr("Press Enter to confirm the keyword.");
-        return QString();
-    }
     if (!pendingKeywordText().isEmpty())
         return tr("Press Enter to confirm the keyword.");
-    return tr("Enter at least one keyword.");
+    if (data.keywords.isEmpty())
+        return tr("Enter at least one keyword.");
+    return QString();
 }
 
 QString SmartDirConditionRow::computeExtensionMessage() const

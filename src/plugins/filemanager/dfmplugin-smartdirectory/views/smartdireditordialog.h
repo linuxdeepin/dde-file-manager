@@ -175,8 +175,6 @@ private:
 
     QWidget *contentWidget { nullptr };
     QWidget *headerWidget { nullptr };
-    QLabel *appIconLabel { nullptr };
-    QLabel *titleLabel { nullptr };
     DTK_WIDGET_NAMESPACE::DDialogCloseButton *dialogCloseButton { nullptr };
     QWidget *bodyWidget { nullptr };
     QVBoxLayout *bodyLayout { nullptr };
@@ -184,16 +182,10 @@ private:
     QWidget *classificationRow { nullptr };
     QWidget *nameSection { nullptr };
     QWidget *validationContainer { nullptr };
-    QWidget *buttonsRow { nullptr };
-    QWidget *spacerAfterDescription { nullptr };
-    QWidget *spacerAfterClassification { nullptr };
     QWidget *spacerAfterConditions { nullptr };
-    QWidget *spacerBeforeName { nullptr };
-    QWidget *spacerBeforeButtons { nullptr };
     int dialogWidth { 440 };
 
     DTK_WIDGET_NAMESPACE::DLineEdit *descriptionEdit { nullptr };
-    QLabel *conditionsTitleLabel { nullptr };
     QLabel *previewStatusLabel { nullptr };
     QScrollArea *conditionsScroll { nullptr };
     QWidget *conditionsContainer { nullptr };

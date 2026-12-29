@@ -704,8 +704,6 @@ public:
         update();
     }
 
-    bool isPlaceholder() const { return placeholderText; }
-
 protected:
     void paintEvent(QPaintEvent *event) override
     {
