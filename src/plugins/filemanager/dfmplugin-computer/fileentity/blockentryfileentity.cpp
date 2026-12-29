@@ -158,6 +158,13 @@ bool BlockEntryFileEntity::exists() const
         return false;
     }
 
+    // 过滤极小的系统分区（如固件版本分区，有文件系统签名但实际不可用）
+    bool hintSystem { qvariant_cast<bool>(datas.value(DeviceProperty::kHintSystem)) };
+    if (hasFileSystem && hintSystem && blkSize < 10 * 1024 * 1024 && !opticalDrive && !isEncrypted) {
+        fmInfo() << msg << "tiny system partition with fs signature." << blkSize << id;
+        return false;
+    }
+
     return true;
 }
 
