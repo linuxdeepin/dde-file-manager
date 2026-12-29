@@ -271,13 +271,12 @@ CifsMountHelper::MountStatus CifsMountHelper::checkMount(const QString &path, QS
 
 QString CifsMountHelper::generateMountPath(const QString &address)
 {
-    cleanMountPoint();
-    if (!mkdirMountRootPath())
-        return "";
-
     // assume that all address is like 'smb://1.2.3.4/share'
     QUrl smbUrl = mergedSmbUrl(address);
-    QString host = smbUrl.host();
+    if (!smbUrl.isValid())
+        return "";
+
+    const QString &host = smbUrl.host();
     QString path = smbUrl.path();
     while (path.endsWith('/'))
         path.chop(1);
@@ -285,27 +284,38 @@ QString CifsMountHelper::generateMountPath(const QString &address)
         path.remove(0, 1);
     int port = smbUrl.port();
 
-    if (path.contains('/') || path.contains('\\') || path.contains(QChar('\0'))
+    if (host.isEmpty() || path.isEmpty()
+            || host.contains('/') || host.contains('\\') || host.contains(QChar('\0'))
+            || host == "." || host == ".."
+            || path.contains('/') || path.contains('\\') || path.contains(QChar('\0'))
             || path == "." || path == "..")
+        return "";
+
+    cleanMountPoint();
+    if (!mkdirMountRootPath())
+        return "";
+
+    const QString &mntRoot = mountRoot();
+    const QFileInfo mntRootInfo(mntRoot);
+    if (mntRoot.isEmpty() || mntRootInfo.isSymLink() || !mntRootInfo.isDir()
+            || mntRootInfo.canonicalFilePath() != mntRoot)
         return "";
 
     //    smb-share:port=448,server=1.2.3.4,share=share
     QString dirName;
     if (port == -1)
-        dirName = QString("smb-share:server=%1,share=%2").arg(host).arg(path);
+        dirName = QString("smb-share:server=%1,share=%2").arg(host, path);
     else
-        dirName = QString("smb-share:port=%1,server=%2,share=%3").arg(port).arg(host).arg(path);
-    const QString &mntRoot = mountRoot();
-    if (mntRoot.isEmpty() || QFileInfo(mntRoot).isSymLink() || !QFileInfo(mntRoot).isDir())
-        return "";
-    QString fullPath = QString("%1/%2").arg(mntRoot).arg(dirName);
+        dirName = QString("smb-share:port=%1,server=%2,share=%3").arg(QString::number(port), host, path);
+    QString fullPath = QString("%1/%2").arg(mntRoot, dirName);
     const QString &cleanedPath = QDir::cleanPath(fullPath);
-    if (!cleanedPath.startsWith(mntRoot + '/')
+    if (cleanedPath != fullPath
+            || !cleanedPath.startsWith(mntRoot + '/')
             || cleanedPath.mid(mntRoot.size() + 1).contains('/'))
         return "";
 
     int cnt = 2;
-    QString finalFullPath = fullPath;
+    QString finalFullPath = cleanedPath;
     while (QDir(finalFullPath).exists()) {   // find a not exist mount path
         finalFullPath += QString(",%1").arg(cnt);
         cnt++;
@@ -504,13 +514,15 @@ bool CifsMountHelper::mkdirMountRootPath()
 void CifsMountHelper::cleanMountPoint()
 {
     QDir d("/media/");
-    auto &&children = d.entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs);
+    auto &&children = d.entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs | QDir::NoSymLinks);
     for (const auto &child : children) {
-        QDir dd(child.absoluteFilePath() + "/smbmounts");
-        if (!dd.exists())
+        const QString &smbMountsPath = child.absoluteFilePath() + "/smbmounts";
+        const QFileInfo smbMountsInfo(smbMountsPath);
+        if (smbMountsInfo.isSymLink() || !smbMountsInfo.isDir())
             continue;
 
-        auto &&mnts = dd.entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs);
+        QDir dd(smbMountsPath);
+        auto &&mnts = dd.entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs | QDir::NoSymLinks);
         for (const auto &mnt : mnts) {
             auto &&path = mnt.absoluteFilePath();
             QDir ddd(path);
