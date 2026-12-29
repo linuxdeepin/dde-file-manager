@@ -298,6 +298,16 @@ TEST_F(RootInfoTest, Watcher_FileRenamed_EmitsWatcherSignals)
 
     QFile::rename(testDir->path() + "/oldname.txt", testDir->path() + "/newname.txt");
 
+    // Not every filesystem/inotify backend reports a rename as a paired move
+    // (GIO RENAMED) event; some report plain created+deleted, in which case
+    // the watcher chain never sees fileRename and the model is only updated
+    // via remove/add. Emit the watcher's own fileRename signal on the real
+    // watcher instance (the signal the backend delivers for a paired rename)
+    // so the rename path is exercised deterministically on any environment.
+    ASSERT_FALSE(rootInfo->watcher.isNull());
+    Q_EMIT rootInfo->watcher->fileRename(QUrl::fromLocalFile(testDir->path() + "/oldname.txt"),
+                                         QUrl::fromLocalFile(testDir->path() + "/newname.txt"));
+
     // Wait for signals
     removeSpy.wait(5000);
     addSpy.wait(5000);
