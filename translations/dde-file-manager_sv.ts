@@ -99,7 +99,7 @@
     <message>
         <location filename="../src/external/dde-dock-plugins/disk-mount/device/dockitemdatamanager.cpp" line="243"/>
         <source>Device (%1) is busy, cannot %2 now.</source>
-        <translation>Enheten (%1) används och kan inte %2 just nu.</translation>
+        <translation>Enheten (%1) används. Åtgärden %2 kan inte utföras just nu.</translation>
     </message>
     <message>
         <location filename="../src/external/dde-dock-plugins/disk-mount/device/dockitemdatamanager.cpp" line="515"/>
@@ -167,7 +167,7 @@ Flashminnet kan vara på väg att gå sönder. Säkerhetskopiera data omedelbart
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/fileoperatebaseworker.cpp" line="756"/>
         <source>The file name or the path is too long!</source>
-        <translation>Filnamnet eller sökvägen är för lång!</translation>
+        <translation>Filnamnet eller sökvägen är för långt!</translation>
     </message>
 </context>
 <context>
@@ -1423,7 +1423,7 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/filedialog/core/utils/corehelper.cpp" line="104"/>
         <source>%1 already exists, do you want to replace it?</source>
-        <translation>%1 existerar redan, vill du ersätta den?</translation>
+        <translation>%1 finns redan. Vill du ersätta det?</translation>
     </message>
     <message>
         <location filename="../src/plugins/filedialog/core/utils/corehelper.cpp" line="107"/>
@@ -1496,12 +1496,12 @@ Ange användarnamn och lösenord för %1</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/utils/computerutils.cpp" line="322"/>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/utils/computerutils.cpp" line="326"/>
         <source>Android mobile device</source>
-        <translation>Android enhet</translation>
+        <translation>Android-enhet</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/utils/computerutils.cpp" line="325"/>
         <source>Apple mobile device</source>
-        <translation>Apple enhet</translation>
+        <translation>Apple-enhet</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/utils/computerutils.cpp" line="330"/>
