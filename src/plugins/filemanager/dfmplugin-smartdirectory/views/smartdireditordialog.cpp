@@ -266,7 +266,7 @@ public:
     {
         setObjectName(QStringLiteral("smartDirDiscardDialog"));
         setModal(true);
-        setWindowModality(Qt::ApplicationModal);
+        setWindowModality(Qt::WindowModal);
         setOnButtonClickedClose(false);
         setCloseButtonVisible(false);
         setContentLayoutContentsMargins(QMargins(0, 0, 0, 0));
@@ -468,8 +468,8 @@ SmartDirEditorDialog::SmartDirEditorDialog(quint64 winId,
     , windowId(winId)
     , editingRuleId(ruleId)
 {
-    setModal(false);
-    setWindowModality(Qt::NonModal);
+    setModal(true);
+    setWindowModality(Qt::WindowModal);
     setOnButtonClickedClose(false);
     setCloseButtonVisible(false);
     setWindowTitle(editorMode == Mode::Edit ? tr("Edit smart directory")
@@ -1620,8 +1620,9 @@ void SmartDirEditorDialog::handleExternalNavigation(const QUrl &url)
     if (!previewActive && entry.isValid() && url == entry)
         return;
 
-    // The user navigated elsewhere while editing: end the draft without
-    // pulling them back (guide section 3.2).
+    // Programmatic external navigation while editing (user interaction with
+    // the modal parent window is blocked): end the draft without pulling the
+    // user back (guide section 3.2).
     finished = true;
     if (parseTimer)
         parseTimer->stop();
@@ -1940,9 +1941,9 @@ void SmartDirEditorDialog::finishScheduledClose()
     // deleteLater() here would process DeferredDelete inside that nested loop,
     // destroying this dialog (and its children) while the modal stack frame
     // is still active. Retry until the nested loop has unwound.
-    QWidget *blocker = QApplication::activeModalWidget();
+    QWidget *blocker = QApplication::activePopupWidget();
     if (!blocker)
-        blocker = QApplication::activePopupWidget();
+        blocker = QApplication::activeModalWidget();
     if (blocker && blocker != this) {
         QTimer::singleShot(50, this, [this]() { finishScheduledClose(); });
         return;
