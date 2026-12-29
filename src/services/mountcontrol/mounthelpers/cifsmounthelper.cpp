@@ -12,6 +12,7 @@
 #include <QDBusContext>
 #include <QDBusUnixFileDescriptor>
 #include <QDir>
+#include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QUrl>
@@ -277,8 +278,16 @@ QString CifsMountHelper::generateMountPath(const QString &address)
     // assume that all address is like 'smb://1.2.3.4/share'
     QUrl smbUrl = mergedSmbUrl(address);
     QString host = smbUrl.host();
-    QString path = smbUrl.path().mid(1);   // remove first /
+    QString path = smbUrl.path();
+    while (path.endsWith('/'))
+        path.chop(1);
+    if (path.startsWith('/'))
+        path.remove(0, 1);
     int port = smbUrl.port();
+
+    if (path.contains('/') || path.contains('\\') || path.contains(QChar('\0'))
+            || path == "." || path == "..")
+        return "";
 
     //    smb-share:port=448,server=1.2.3.4,share=share
     QString dirName;
@@ -286,7 +295,14 @@ QString CifsMountHelper::generateMountPath(const QString &address)
         dirName = QString("smb-share:server=%1,share=%2").arg(host).arg(path);
     else
         dirName = QString("smb-share:port=%1,server=%2,share=%3").arg(port).arg(host).arg(path);
-    QString fullPath = QString("%1/%2").arg(mountRoot()).arg(dirName);
+    const QString &mntRoot = mountRoot();
+    if (mntRoot.isEmpty() || QFileInfo(mntRoot).isSymLink() || !QFileInfo(mntRoot).isDir())
+        return "";
+    QString fullPath = QString("%1/%2").arg(mntRoot).arg(dirName);
+    const QString &cleanedPath = QDir::cleanPath(fullPath);
+    if (!cleanedPath.startsWith(mntRoot + '/')
+            || cleanedPath.mid(mntRoot.size() + 1).contains('/'))
+        return "";
 
     int cnt = 2;
     QString finalFullPath = fullPath;
