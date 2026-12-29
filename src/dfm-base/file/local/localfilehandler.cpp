@@ -793,9 +793,21 @@ QString LocalFileHandlerPrivate::getFileMimetype(const QUrl &url)
     QString result = QString();
 
     file = g_file_new_for_uri(url.toString().toStdString().c_str());
-    info = g_file_query_info(file, "standard::content-type", G_FILE_QUERY_INFO_NONE, nullptr, nullptr);
-    if (info)
-        result = g_file_info_get_content_type(info);
+    // 与 g_file_query_default_handler 保持一致：gvfs 远端后端在按文件名猜类型不确定时
+    // （如 .png 同时匹配 image/png 与 image/apng）不会设置 standard::content-type，
+    // 只设置 standard::fast-content-type，需回退取值，否则会得到空 MIME 而弹“打开方式”。
+    info = g_file_query_info(file,
+                             "standard::content-type,standard::fast-content-type",
+                             G_FILE_QUERY_INFO_NONE,
+                             nullptr,
+                             nullptr);
+    if (info) {
+        const char *contentType = g_file_info_get_attribute_string(info, G_FILE_ATTRIBUTE_STANDARD_CONTENT_TYPE);
+        if (!contentType || !*contentType)
+            contentType = g_file_info_get_attribute_string(info, G_FILE_ATTRIBUTE_STANDARD_FAST_CONTENT_TYPE);
+        if (contentType)
+            result = QString::fromUtf8(contentType);
+    }
 
     return result;
 }
