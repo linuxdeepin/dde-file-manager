@@ -98,6 +98,7 @@ private:
     DTK_WIDGET_NAMESPACE::DToolButton *advancedButton { nullptr };   // 高级搜索按钮
     DTK_WIDGET_NAMESPACE::DSearchEdit *searchEdit { nullptr };
     QSpacerItem *spacingItem { nullptr };   // Dynamic spacing between searchEdit and advancedButton
+    int currentSpacing { -1 };
 
     int selectPosStart { 0 };
     int selectLength { 0 };

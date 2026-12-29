@@ -331,13 +331,16 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     // 5. Run each target once; all time conditions are ANDed in one query.
     // fileName may have both indexed and realtime roots: they run as separate
     // queries so a non-indexed root does not drag indexed roots into a
-    // realtime scan.
-    QHash<QString, SmartDirSearchHit> hitMap;
-    QStringList hitOrder;
+    // realtime scan. Merge and post-filter in one pass while deduplicating.
     QSet<QString> seenPaths;
+    QList<SmartDirSearchHit> filteredHits;
     int successfulTargets = 0;
     int failedTargets = 0;
     QString firstError;
+
+    QSet<QString> userExcluded;
+    for (const QString &path : userExclusions)
+        userExcluded.insert(path);
 
     struct RootGroup
     {
@@ -373,7 +376,6 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
         appendGroups(DFMSEARCH::SearchMethod::Indexed, targetRoots.roots);
         appendGroups(DFMSEARCH::SearchMethod::Realtime, targetRoots.realtimeRoots);
 
-        QHash<QString, SmartDirSearchHit> targetHits;
         for (const RootGroup &group : groups) {
             if (cancelFlag.load(std::memory_order_acquire)) {
                 outcome.cancelled = true;
@@ -425,61 +427,45 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
 
             ++successfulTargets;
 
+            // Single-pass merge/filter: dedup by path across targets and root
+            // groups while applying the post-filters, instead of building and
+            // sorting intermediate path/hash containers for every target.
             for (const SmartDirSearchHit &hit : result.hits) {
-                if (!targetHits.contains(hit.path))
-                    targetHits.insert(hit.path, hit);
-            }
-        }
+                if (seenPaths.contains(hit.path))
+                    continue;
+                seenPaths.insert(hit.path);
 
-        QStringList targetPaths = targetHits.keys();
-        targetPaths.sort();
-        for (const QString &path : targetPaths) {
-            if (seenPaths.contains(path))
-                continue;
-            seenPaths.insert(path);
-            hitOrder.append(path);
-            hitMap.insert(path, targetHits.value(path));
-        }
-    }
-
-    // 6. Post-filter user exclusions, root recursion semantics and exact size.
-    QSet<QString> userExcluded;
-    for (const QString &path : userExclusions)
-        userExcluded.insert(path);
-
-    QList<SmartDirSearchHit> filteredHits;
-    filteredHits.reserve(hitOrder.size());
-    for (const QString &path : hitOrder) {
-        const SmartDirSearchHit hit = hitMap.value(path);
-        if (userExcluded.contains(path))
-            continue;
-        if (!definition.excludeNamePatterns.isEmpty()) {
-            const QString fileName = QFileInfo(path).fileName();
-            bool excluded = false;
-            for (const QString &pattern : definition.excludeNamePatterns) {
-                if (QDir::match(pattern, fileName)) {
-                    excluded = true;
-                    break;
+                if (userExcluded.contains(hit.path))
+                    continue;
+                if (!definition.excludeNamePatterns.isEmpty()) {
+                    const QString fileName = QFileInfo(hit.path).fileName();
+                    bool excluded = false;
+                    for (const QString &pattern : definition.excludeNamePatterns) {
+                        if (QDir::match(pattern, fileName)) {
+                            excluded = true;
+                            break;
+                        }
+                    }
+                    if (excluded)
+                        continue;
                 }
+                if (entryKind == SmartDirEntryKind::FilesOnly && hit.isDir)
+                    continue;
+                if (entryKind == SmartDirEntryKind::DirectoriesOnly && !hit.isDir)
+                    continue;
+                // Hidden filtering is done by SearchOptions in the engine (the
+                // same path dfm-searcher uses); post-filtering here would
+                // diverge when the index metadata and filesystem disagree.
+                if (!pathAllowedByRoots(hit.path, definition.roots))
+                    continue;
+                if (!sizeMatches(hit.size, definition.size))
+                    continue;
+                filteredHits.append(hit);
             }
-            if (excluded)
-                continue;
         }
-        if (entryKind == SmartDirEntryKind::FilesOnly && hit.isDir)
-            continue;
-        if (entryKind == SmartDirEntryKind::DirectoriesOnly && !hit.isDir)
-            continue;
-        // Hidden filtering is done by SearchOptions in the engine (the same
-        // path dfm-searcher uses); post-filtering here would diverge when the
-        // index metadata and filesystem disagree.
-        if (!pathAllowedByRoots(path, definition.roots))
-            continue;
-        if (!sizeMatches(hit.size, definition.size))
-            continue;
-        filteredHits.append(hit);
     }
 
-    // 7. Aggregate status.
+    // 6. Aggregate status.
     state.resultCount = filteredHits.size();
     state.degradedTargets = degradedTargets;
     state.degradedRoots = degradedRoots;
