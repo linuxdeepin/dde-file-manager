@@ -298,7 +298,15 @@ void WindowFrame::buildBaseWindow()
             return;
         }
         fmInfo() << "primary screen:" << primary->name();
+        QSet<QString> processedScreens;
         for (ScreenPointer s : screens) {
+            if (processedScreens.contains(s->name())) {
+                fmWarning() << "Skip duplicate screen in window build:" << s->name()
+                            << "geometry:" << s->geometry();
+                continue;
+            }
+            processedScreens.insert(s->name());
+
             BaseWindowPointer winPtr = d->windows.value(s->name());
             bool screenExisted = !winPtr.isNull();
             bool screenRecreated = false;
@@ -330,6 +338,7 @@ void WindowFrame::buildBaseWindow()
             if (screenExisted && !screenRecreated) {
                 skippedHide.insert(s->name());
             } else {
+                skippedHide.remove(s->name());
                 winPtr->hide();
             }
         }
