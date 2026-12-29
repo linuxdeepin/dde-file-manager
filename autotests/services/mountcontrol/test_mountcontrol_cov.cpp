@@ -122,11 +122,16 @@ public:
 TEST_F(CifsPureLogicTest, GenerateMountPath_NoPort_UsesServerSharePattern)
 {
     // Arrange
+    QTemporaryDir temp;
+    ASSERT_TRUE(temp.isValid());
+    const QString root = QFileInfo(temp.path()).canonicalFilePath() + "/smbmounts";
+    ASSERT_TRUE(QDir().mkpath(root));
+
     stub.set_lamda(&CifsMountHelper::mkdirMountRootPath, [](CifsMountHelper *) -> bool {
         return true;
     });
-    stub.set_lamda(&CifsMountHelper::mountRoot, [](CifsMountHelper *) -> QString {
-        return QString("/media/ut-user/smbmounts");
+    stub.set_lamda(&CifsMountHelper::mountRoot, [root](CifsMountHelper *) -> QString {
+        return root;
     });
     CifsMountHelper helper(nullptr);
 
@@ -134,19 +139,24 @@ TEST_F(CifsPureLogicTest, GenerateMountPath_NoPort_UsesServerSharePattern)
     const QString path = helper.generateMountPath("smb://1.2.3.4/share");
 
     // Assert
-    EXPECT_EQ(path, QString("/media/ut-user/smbmounts/smb-share:server=1.2.3.4,share=share"));
-    EXPECT_TRUE(path.startsWith("/media/"));
+    EXPECT_EQ(path, root + "/smb-share:server=1.2.3.4,share=share");
+    EXPECT_TRUE(path.startsWith(root + "/"));
 }
 
 // generateMountPath 带端口时必须把端口编入目录名。
 TEST_F(CifsPureLogicTest, GenerateMountPath_WithPort_EncodesPortInDirName)
 {
     // Arrange
+    QTemporaryDir temp;
+    ASSERT_TRUE(temp.isValid());
+    const QString root = QFileInfo(temp.path()).canonicalFilePath() + "/smbmounts";
+    ASSERT_TRUE(QDir().mkpath(root));
+
     stub.set_lamda(&CifsMountHelper::mkdirMountRootPath, [](CifsMountHelper *) -> bool {
         return true;
     });
-    stub.set_lamda(&CifsMountHelper::mountRoot, [](CifsMountHelper *) -> QString {
-        return QString("/media/ut-user/smbmounts");
+    stub.set_lamda(&CifsMountHelper::mountRoot, [root](CifsMountHelper *) -> QString {
+        return root;
     });
     CifsMountHelper helper(nullptr);
 
@@ -154,7 +164,7 @@ TEST_F(CifsPureLogicTest, GenerateMountPath_WithPort_EncodesPortInDirName)
     const QString path = helper.generateMountPath("smb://1.2.3.4:445/share");
 
     // Assert
-    EXPECT_EQ(path, QString("/media/ut-user/smbmounts/smb-share:port=445,server=1.2.3.4,share=share"));
+    EXPECT_EQ(path, root + "/smb-share:port=445,server=1.2.3.4,share=share");
     EXPECT_TRUE(path.contains("port=445"));
 }
 
@@ -162,11 +172,16 @@ TEST_F(CifsPureLogicTest, GenerateMountPath_WithPort_EncodesPortInDirName)
 TEST_F(CifsPureLogicTest, GenerateMountPath_ExistingDir_AppendsSequenceSuffix)
 {
     // Arrange
+    QTemporaryDir temp;
+    ASSERT_TRUE(temp.isValid());
+    const QString root = QFileInfo(temp.path()).canonicalFilePath() + "/smbmounts";
+    ASSERT_TRUE(QDir().mkpath(root));
+
     stub.set_lamda(&CifsMountHelper::mkdirMountRootPath, [](CifsMountHelper *) -> bool {
         return true;
     });
-    stub.set_lamda(&CifsMountHelper::mountRoot, [](CifsMountHelper *) -> QString {
-        return QString("/media/ut-user/smbmounts");
+    stub.set_lamda(&CifsMountHelper::mountRoot, [root](CifsMountHelper *) -> QString {
+        return root;
     });
     // QDir::exists() 无参重载：首次返回 true（目录已占用），其后返回 false
     static int existsCalls = 0;
@@ -181,8 +196,130 @@ TEST_F(CifsPureLogicTest, GenerateMountPath_ExistingDir_AppendsSequenceSuffix)
     const QString path = helper.generateMountPath("smb://1.2.3.4/share");
 
     // Assert
-    EXPECT_EQ(path, QString("/media/ut-user/smbmounts/smb-share:server=1.2.3.4,share=share,2"));
+    EXPECT_EQ(path, root + "/smb-share:server=1.2.3.4,share=share,2");
     EXPECT_EQ(existsCalls, 2);
+}
+
+// generateMountPath 必须拒绝路径穿越、多级路径、非法字符及空 host/share，且不触发清理或建目录副作用。
+TEST_F(CifsPureLogicTest, GenerateMountPath_PathTraversalAndInvalidUrl_RejectedBeforeSideEffects)
+{
+    // Arrange
+    QTemporaryDir temp;
+    ASSERT_TRUE(temp.isValid());
+    const QString root = QFileInfo(temp.path()).canonicalFilePath() + "/smbmounts";
+    ASSERT_TRUE(QDir().mkpath(root));
+
+    static int cleanCalls = 0;
+    static int mkdirRootCalls = 0;
+    cleanCalls = 0;
+    mkdirRootCalls = 0;
+    stub.set_lamda(&CifsMountHelper::cleanMountPoint, [](CifsMountHelper *) {
+        ++cleanCalls;
+    });
+    stub.set_lamda(&CifsMountHelper::mkdirMountRootPath, [](CifsMountHelper *) -> bool {
+        ++mkdirRootCalls;
+        return true;
+    });
+    stub.set_lamda(&CifsMountHelper::mountRoot, [root](CifsMountHelper *) -> QString {
+        return root;
+    });
+    CifsMountHelper helper(nullptr);
+
+    const QStringList badAddresses {
+        "smb://1.2.3.4/..",
+        "smb://1.2.3.4/.",
+        "smb://1.2.3.4/share/../../../etc",
+        "smb://1.2.3.4/..%2f..%2fetc",
+        "smb://1.2.3.4/%2e%2e",
+        "smb://1.2.3.4/share%5c..%5cetc",
+        "smb://1.2.3.4/share%00/../etc",
+        "smb://1.2.3.4/share#../../etc",
+        "smb://1.2.3.4#../../etc",
+        "smb://1.2.3.4/share/sub",
+        "smb://1.2.3.4/",
+        "smb://1.2.3.4",
+        "smb:///share",
+        "smb://../share",
+    };
+
+    // Act / Assert
+    for (const QString &addr : badAddresses) {
+        EXPECT_TRUE(helper.generateMountPath(addr).isEmpty()) << addr.toStdString();
+    }
+    EXPECT_EQ(cleanCalls, 0);
+    EXPECT_EQ(mkdirRootCalls, 0);
+}
+
+// generateMountPath 兼容带尾斜杠和含 '#' 的合法共享名。
+TEST_F(CifsPureLogicTest, GenerateMountPath_TrailingSlashAndHashShare_Accepted)
+{
+    // Arrange
+    QTemporaryDir temp;
+    ASSERT_TRUE(temp.isValid());
+    const QString root = QFileInfo(temp.path()).canonicalFilePath() + "/smbmounts";
+    ASSERT_TRUE(QDir().mkpath(root));
+
+    stub.set_lamda(&CifsMountHelper::mkdirMountRootPath, [](CifsMountHelper *) -> bool {
+        return true;
+    });
+    stub.set_lamda(&CifsMountHelper::mountRoot, [root](CifsMountHelper *) -> QString {
+        return root;
+    });
+    CifsMountHelper helper(nullptr);
+
+    // Act / Assert
+    EXPECT_EQ(helper.generateMountPath("smb://1.2.3.4/share/"),
+              root + "/smb-share:server=1.2.3.4,share=share");
+    EXPECT_EQ(helper.generateMountPath("smb://1.2.3.4/share#1"),
+              root + "/smb-share:server=1.2.3.4,share=share#1");
+}
+
+// generateMountPath 必须拒绝缺失、非目录、直连符号链接及父目录为符号链接的 mountRoot。
+TEST_F(CifsPureLogicTest, GenerateMountPath_UnsafeMountRoot_Rejected)
+{
+    // Arrange
+    QTemporaryDir temp;
+    ASSERT_TRUE(temp.isValid());
+    const QString base = QFileInfo(temp.path()).canonicalFilePath();
+    const QString realRoot = base + "/real_parent/smbmounts";
+    ASSERT_TRUE(QDir().mkpath(realRoot));
+
+    const QString fileRoot = base + "/regular_file";
+    {
+        QFile f(fileRoot);
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    }
+
+    const QString directLink = base + "/link_smbmounts";
+    ASSERT_TRUE(QFile::link(realRoot, directLink));
+
+    const QString parentLink = base + "/link_parent";
+    ASSERT_TRUE(QFile::link(base + "/real_parent", parentLink));
+
+    stub.set_lamda(&CifsMountHelper::mkdirMountRootPath, [](CifsMountHelper *) -> bool {
+        return true;
+    });
+    CifsMountHelper helper(nullptr);
+
+    const QStringList badRoots {
+        QString(),
+        base + "/missing/smbmounts",
+        fileRoot,
+        directLink,
+        parentLink + "/smbmounts",
+    };
+
+    QString currentRoot;
+    stub.set_lamda(&CifsMountHelper::mountRoot, [&currentRoot](CifsMountHelper *) -> QString {
+        return currentRoot;
+    });
+
+    // Act / Assert
+    for (const QString &badRoot : badRoots) {
+        currentRoot = badRoot;
+        EXPECT_TRUE(helper.generateMountPath("smb://1.2.3.4/share").isEmpty())
+                << badRoot.toStdString();
+    }
 }
 
 // generateMountPath 挂载根目录创建失败必须返回空串。
