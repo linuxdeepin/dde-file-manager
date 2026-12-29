@@ -6,6 +6,7 @@
 
 #include "query/smartdirtypeextensions.h"
 
+#include <dfm-base/utils/protocolutils.h>
 #include <dfm-search/semantic_types.h>
 #include <dfm-search/semanticsearcher.h>
 
@@ -526,6 +527,10 @@ bool SmartDirEditorModel::isAvailableRootPath(const QString &path)
     const QFileInfo info(cleaned);
     if (!info.exists() || !info.isDir() || !info.isReadable())
         return false;
+    if (DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMountOrContains(
+                QUrl::fromLocalFile(cleaned))) {
+        return false;
+    }
 
     const QString trashDir = QDir::cleanPath(
             QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
@@ -738,14 +743,18 @@ bool SmartDirEditorModel::conditionComplete(const SmartDirEditorCondition &condi
             if (condition.sizeMax.has_value() && condition.sizeMax.value() > 0)
                 return true;
             return fail(tr("Enter a value greater than 0."));
-        case SmartDirSizeOperator::Between:
+        case SmartDirSizeOperator::Between: {
+            const bool minValid = condition.sizeMin.has_value()
+                    && (condition.sizeMin.value() > 0
+                        || (condition.sizeZeroMinAllowed && condition.sizeMin.value() == 0));
             if (!condition.sizeMin.has_value() || !condition.sizeMax.has_value()
-                || condition.sizeMin.value() <= 0 || condition.sizeMax.value() <= 0) {
+                || !minValid || condition.sizeMax.value() <= 0) {
                 return fail(tr("Enter a value greater than 0."));
             }
             if (condition.sizeMax.value() <= condition.sizeMin.value())
                 return fail(tr("Size upper limit must be greater than the lower limit."));
             return true;
+        }
         }
         return fail(tr("Enter a value greater than 0."));
     }
@@ -999,6 +1008,7 @@ SmartDirEditorState SmartDirEditorModel::fromDefinition(const SmartDirDefinition
     state.entryKind = definition.entryKind;
     state.hiddenOnly = definition.hiddenOnly;
     state.includeHidden = definition.includeHidden;
+    state.mimeCategories = definition.mimeCategories;
     state.excludeNamePatterns = definition.excludeNamePatterns;
 
     if (!definition.keywords.isEmpty())
@@ -1023,6 +1033,7 @@ SmartDirEditorState SmartDirEditorModel::fromDefinition(const SmartDirDefinition
             sizeCondition.sizeMax = definition.size.max;
             sizeCondition.sizeMinInclusive = definition.size.minInclusive;
             sizeCondition.sizeMaxInclusive = definition.size.maxInclusive;
+            sizeCondition.sizeZeroMinAllowed = definition.size.min.value() == 0;
         } else if (definition.size.min.has_value()) {
             sizeCondition = SmartDirEditorCondition::makeSize(SmartDirSizeOperator::GreaterThan);
             sizeCondition.sizeMin = definition.size.min;
@@ -1049,6 +1060,11 @@ SmartDirDefinition SmartDirEditorModel::buildDefinition(
 
     const QList<SmartDirEditorCondition> conditions =
             conditionsOverride ? *conditionsOverride : state.conditions;
+    const bool hadLocationCondition = std::any_of(
+            state.conditions.cbegin(), state.conditions.cend(),
+            [](const SmartDirEditorCondition &condition) {
+                return condition.dimension == SmartDirEditorDimension::Location;
+            });
 
     SmartDirDefinition definition;
     definition.kind = SmartDirKind::User;
@@ -1061,8 +1077,9 @@ SmartDirDefinition SmartDirEditorModel::buildDefinition(
     definition.entryKind = state.entryKind;
     definition.hiddenOnly = state.hiddenOnly;
     definition.includeHidden = state.includeHidden;
+    definition.mimeCategories = state.mimeCategories;
     definition.excludeNamePatterns = state.excludeNamePatterns;
-    if (definition.targets == defaultTargets()) {
+    if (!state.targetsExplicit && definition.targets == defaultTargets()) {
         definition.targets = deriveImplicitTargets(conditions, state.hiddenOnly,
                                                    state.entryKind);
     }
@@ -1155,6 +1172,10 @@ SmartDirDefinition SmartDirEditorModel::buildDefinition(
         return definition;
 
     if (!sawLocation) {
+        // A present-but-invalid location must block preview/save instead of
+        // silently widening the search scope to home.
+        if (hadLocationCondition)
+            return definition;
         definition.roots = { SmartDirRoot { QUrl::fromLocalFile(QDir::homePath()), true } };
     }
 

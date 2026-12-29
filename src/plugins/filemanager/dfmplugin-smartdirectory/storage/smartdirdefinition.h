@@ -138,6 +138,9 @@ struct SmartDirDefinition
     QStringList keywords;
     QStringList fileTypes;
     QStringList extensions;
+    // Search-advanced-filter MIME categories (translation-independent ids).
+    // Implicit rule data: never shown in the editor or rule bar.
+    QStringList mimeCategories;
     SmartDirEntryKind entryKind { SmartDirEntryKind::Any };
     bool hiddenOnly { false };
     bool includeHidden { false };

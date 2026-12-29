@@ -907,6 +907,11 @@ void FileViewModel::setFilterData(const QVariant &data)
     Q_EMIT requestSetFilterData(data);
 }
 
+QVariant FileViewModel::filterDataValue() const
+{
+    return filterData;
+}
+
 void FileViewModel::setFilterCallback(const FileViewFilterCallback callback)
 {
     fmDebug() << "Setting filter callback for URL:" << dirRootUrl.toString();

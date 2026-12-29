@@ -8,6 +8,7 @@
 #include "storage/smartdirstorage.h"
 #include "views/smartdireditordialog.h"
 #include "views/smartdirhomeview.h"
+#include "views/smartdirsearchsnapshot.h"
 
 #include <dfm-base/dfm_event_defines.h>
 #include <dfm-base/dfm_global_defines.h>
@@ -129,7 +130,14 @@ void SmartDirEventReceiver::handleEditSmartDirRequested(quint64 winId, const QSt
     openEditor(winId, static_cast<int>(SmartDirEditorDialog::Mode::Edit), ruleId);
 }
 
-void SmartDirEventReceiver::openEditor(quint64 winId, int mode, const QString &ruleId)
+void SmartDirEventReceiver::handleSaveAsSmartDirRequested(quint64 winId, const QVariantMap &snapshot)
+{
+    const SmartDirEditorState state = SmartDirSearchSnapshotImporter::import(snapshot);
+    openEditor(winId, static_cast<int>(SmartDirEditorDialog::Mode::Create), QString(), &state);
+}
+
+void SmartDirEventReceiver::openEditor(quint64 winId, int mode, const QString &ruleId,
+                                       const SmartDirEditorState *initialState)
 {
     const auto existing = editorDialogs.constFind(winId);
     if (existing != editorDialogs.constEnd() && existing.value()) {
@@ -145,7 +153,8 @@ void SmartDirEventReceiver::openEditor(quint64 winId, int mode, const QString &r
                     ? SmartDirEditorDialog::Mode::Edit
                     : SmartDirEditorDialog::Mode::Create,
             ruleId,
-            window ? static_cast<QWidget *>(window) : nullptr);
+            window ? static_cast<QWidget *>(window) : nullptr,
+            initialState);
     editorDialogs.insert(winId, dialog);
     connect(dialog, &SmartDirEditorDialog::closed, this, [this, winId, dialog]() {
         if (editorDialogs.value(winId) == dialog)

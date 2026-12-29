@@ -75,7 +75,8 @@ class SmartDirIndexStatus
 public:
     static SmartDirTargetRoots resolve(SmartDirTarget target,
                                        const QStringList &validRoots,
-                                       const SmartDirIndexSnapshot &snapshot);
+                                       const SmartDirIndexSnapshot &snapshot,
+                                       bool includeHidden = false);
 
     // Pure path predicates matching DFMSEARCH::Global::isPathIn*IndexDirectory
     // without re-reading index availability from disk.

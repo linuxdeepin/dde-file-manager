@@ -86,8 +86,10 @@ void AdvanceSearchBarPrivate::initUI()
 
     asbCombos[kSearchRange]->addItem(tr("All subdirectories"), QVariant::fromValue(true));
     asbCombos[kSearchRange]->addItem(tr("Current directory"), QVariant::fromValue(false));
-    auto addItemToFileTypeCombo = [this](const QString &typeStr) {
-        asbCombos[kFileType]->addItem(typeStr, QVariant::fromValue(typeStr));
+    auto addItemToFileTypeCombo = [this](FileInfo::FileType type, const QString &typeStr) {
+        asbCombos[kFileType]->addItem(
+                typeStr,
+                QVariant::fromValue(MimeTypeDisplayManager::categoryIdForFileType(type)));
     };
 
     asbCombos[kFileType]->addItem("--", QVariant());
@@ -106,7 +108,7 @@ void AdvanceSearchBarPrivate::initUI()
     };
     for (const auto &pair : fileTypes) {
         if (MimeTypeDisplayManager::instance()->isCategoryRegistered(pair.first))
-            addItemToFileTypeCombo(pair.second);
+            addItemToFileTypeCombo(pair.first, pair.second);
     }
 
     asbCombos[kSizeRange]->addItem("--", QVariant());
@@ -218,7 +220,8 @@ void AdvanceSearchBarPrivate::refreshOptions(const QUrl &url)
     // 文件类型
     const auto &fileType = filter[kFileType];
     if (fileType.isValid()) {
-        asbCombos[kFileType]->setCurrentText(fileType.toString());
+        const int index = asbCombos[kFileType]->findData(fileType.toString());
+        asbCombos[kFileType]->setCurrentIndex(index >= 0 ? index : 0);
         fmDebug() << "Set file type filter to:" << fileType.toString();
     } else {
         asbCombos[kFileType]->setCurrentIndex(0);
@@ -379,8 +382,9 @@ bool AdvanceSearchBarPrivate::shouldVisiableByFilterRule(SortFileInfo *info, QVa
                 path = fileInfo->urlOf(dfmbase::UrlInfoType::kRedirectedFileUrl).toLocalFile();
             }
         }
-        QString fileTypeStr = dfmbase::MimeTypeDisplayManager::instance()->accurateDisplayTypeFromPath(path);
-        if (!fileTypeStr.startsWith(filter.typeString))
+        const QString categoryId =
+                dfmbase::MimeTypeDisplayManager::instance()->accurateCategoryIdFromPath(path);
+        if (categoryId != filter.typeString)
             return false;
     }
 

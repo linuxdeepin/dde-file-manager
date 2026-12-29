@@ -76,6 +76,7 @@ public slots:
     QList<QUrl> handleGetSelectedUrls(const quint64 windowID);
 
     void handleSetCustomFilterData(quint64 windowID, const QUrl &url, const QVariant &data);
+    QVariant handleGetCustomFilterData(quint64 windowID, const QUrl &url);
     void handleSetCustomFilterCallback(quint64 windowID, const QUrl &url, const QVariant callback);
     bool handleRegisterRoutePrehandle(const QString &scheme, const FileViewRoutePrehaldler &prehandler);
     void handleRegisterDataCache(const QString &scheme);

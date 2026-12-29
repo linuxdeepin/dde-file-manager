@@ -10,6 +10,7 @@
 #include "plugins/common/dfmplugin-menu/menuscene/action_defines.h"
 
 #include <dfm-base/dfm_menu_defines.h>
+#include <dfm-base/base/application/application.h>
 #include <dfm-base/base/schemefactory.h>
 #include <dfm-base/file/local/private/syncfileinfo_p.h>
 #include <dfm-base/utils/sysinfoutils.h>
@@ -199,6 +200,89 @@ TEST(SearchMenuScenePrivateTest, ut_updateMenu_2)
     SearchMenuScene scene;
     scene.d->isEmptyArea = false;
     EXPECT_NO_FATAL_FAILURE(scene.d->updateMenu(&menu));
+}
+
+TEST(SearchMenuScenePrivateTest, SaveAsSmartDirHiddenForNonFileTarget)
+{
+    stub_ext::StubExt st;
+    auto genericAttribute =
+            static_cast<QVariant (*)(Application::GenericAttribute)>(&Application::genericAttribute);
+    st.set_lamda(genericAttribute, [](Application::GenericAttribute) {
+        return QVariant(false);
+    });
+
+    QMenu menu;
+    auto *act = menu.addAction(QStringLiteral("Save as Smart Directory"));
+    act->setProperty(ActionPropertyKey::kActionID, SearchActionId::kSaveAsSmartDir);
+
+    SearchMenuScene scene;
+    scene.d->isEmptyArea = true;
+    scene.d->predicateAction.insert(SearchActionId::kSaveAsSmartDir, act);
+
+    scene.d->currentDir = SearchHelper::fromSearchFile(
+            QUrl::fromLocalFile(QStringLiteral("/tmp")), QStringLiteral("invoice"), QStringLiteral("1"));
+    scene.d->updateMenu(&menu);
+    EXPECT_TRUE(act->isVisible());
+
+    scene.d->currentDir = SearchHelper::fromSearchFile(
+            QUrl(QStringLiteral("smb://server/share")), QStringLiteral("invoice"), QStringLiteral("1"));
+    scene.d->updateMenu(&menu);
+    EXPECT_FALSE(act->isVisible());
+
+    scene.d->currentDir = SearchHelper::fromSearchFile(
+            QUrl(QStringLiteral("recent:///")), QStringLiteral("invoice"), QStringLiteral("1"));
+    scene.d->updateMenu(&menu);
+    EXPECT_FALSE(act->isVisible());
+
+    scene.d->currentDir = SearchHelper::fromSearchFile(
+            QUrl(QStringLiteral("sftp://user@127.0.0.1:13222/home/user/Downloads")),
+            QStringLiteral("invoice"), QStringLiteral("1"));
+    scene.d->updateMenu(&menu);
+    EXPECT_FALSE(act->isVisible());
+
+    // Search targets on remote mounts are sometimes represented as a local
+    // GVFS path; still not eligible for saving.
+    scene.d->currentDir = SearchHelper::fromSearchFile(
+            QUrl::fromLocalFile(QStringLiteral(
+                    "/run/user/1000/gvfs/sftp:host=127.0.0.1,user=user/home/user/Downloads")),
+            QStringLiteral("invoice"), QStringLiteral("1"));
+    scene.d->updateMenu(&menu);
+    EXPECT_FALSE(act->isVisible());
+}
+
+TEST(SearchMenuScenePrivateTest, SaveAsSmartDirHiddenWhenSearchIncludesHiddenFiles)
+{
+    bool showHidden = false;
+    stub_ext::StubExt st;
+    auto genericAttribute =
+            static_cast<QVariant (*)(Application::GenericAttribute)>(&Application::genericAttribute);
+    st.set_lamda(genericAttribute, [&showHidden](Application::GenericAttribute) {
+        return QVariant(showHidden);
+    });
+
+    QMenu menu;
+    auto *act = menu.addAction(QStringLiteral("Save as Smart Directory"));
+    act->setProperty(ActionPropertyKey::kActionID, SearchActionId::kSaveAsSmartDir);
+
+    SearchMenuScene scene;
+    scene.d->isEmptyArea = true;
+    scene.d->predicateAction.insert(SearchActionId::kSaveAsSmartDir, act);
+
+    scene.d->currentDir = SearchHelper::fromSearchFile(
+            QUrl::fromLocalFile(QStringLiteral("/tmp")), QStringLiteral("invoice"), QStringLiteral("1"));
+    scene.d->updateMenu(&menu);
+    EXPECT_TRUE(act->isVisible());
+
+    showHidden = true;
+    scene.d->updateMenu(&menu);
+    EXPECT_FALSE(act->isVisible());
+
+    showHidden = false;
+    scene.d->currentDir = SearchHelper::fromSearchFile(
+            QUrl::fromLocalFile(QStringLiteral("/tmp/.hiddenDir/sub")),
+            QStringLiteral("invoice"), QStringLiteral("1"));
+    scene.d->updateMenu(&menu);
+    EXPECT_FALSE(act->isVisible());
 }
 
 TEST(SearchMenuScenePrivateTest, ut_openFileLocation)

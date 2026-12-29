@@ -11,6 +11,7 @@
 #include "query/smartdirtypeextensions.h"
 #include "query/smartdirqueryplanner.h"
 
+#include <dfm-base/mimetype/mimetypedisplaymanager.h>
 #include <dfm-base/utils/protocolutils.h>
 #include <dfm-search/dsearch_global.h>
 
@@ -258,7 +259,6 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     QHash<int, SmartDirTargetRoots> rootsByTarget;
     QList<SmartDirTarget> availableTargets;
     QStringList degradedTargets;
-    const bool skippedContentForKeywords = plan.contentSkippedForShortKeywords;
 
     for (SmartDirTarget target : targets) {
         if (target == SmartDirTarget::Content && !context.runtime.content.enabled) {
@@ -270,7 +270,8 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
             continue;
         }
         const SmartDirTargetRoots targetRoots = SmartDirIndexStatus::resolve(
-                target, validRoots, context.index);
+                target, validRoots, context.index,
+                definition.includeHidden || definition.hiddenOnly);
         if (!targetRoots.available) {
             appendUnique(&degradedTargets, targetName(target));
             continue;
@@ -287,15 +288,6 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
     }
 
     if (availableTargets.isEmpty()) {
-        if (skippedContentForKeywords) {
-            state.degradedTargets = degradedTargets;
-            state.degradedRoots = degradedRoots;
-            state.status = SmartDirQueryStatus::Empty;
-            outcome.state = state;
-            emitState(state);
-            logCompletion();
-            return outcome;
-        }
         // The only way the file-name target is unavailable is that there is
         // no searchable index data (first build / rebuild without an old
         // index). Realtime scanning is deliberately not used in that case, so
@@ -460,6 +452,13 @@ SmartDirQueryOutcome SmartDirQueryController::query(const SmartDirDefinition &de
                     continue;
                 if (!sizeMatches(hit.size, definition.size))
                     continue;
+                if (!definition.mimeCategories.isEmpty()) {
+                    const QString category =
+                            DFMBASE_NAMESPACE::MimeTypeDisplayManager::instance()
+                                    ->accurateCategoryIdFromPath(hit.path);
+                    if (!definition.mimeCategories.contains(category))
+                        continue;
+                }
                 filteredHits.append(hit);
             }
         }

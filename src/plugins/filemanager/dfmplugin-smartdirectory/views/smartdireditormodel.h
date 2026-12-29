@@ -21,9 +21,15 @@ struct SmartDirEditorState
     QString description;
     QList<SmartDirEditorCondition> conditions;
     QStringList targets { QStringLiteral("fileName"), QStringLiteral("content"), QStringLiteral("ocr") };
+    // Snapshot-imported targets must survive condition edits even when they
+    // equal the default list; normal dialog drafts keep deriving implicit ones.
+    bool targetsExplicit { false };
     SmartDirEntryKind entryKind { SmartDirEntryKind::Any };
     bool hiddenOnly { false };
     bool includeHidden { false };
+    // Search-advanced-filter MIME categories. Entirely implicit in the editor
+    // UI and rule bar; kept through condition edits and serialized as a rule.
+    QStringList mimeCategories;
     QStringList excludeNamePatterns;
     QString name;
     bool nameManuallyEdited { false };

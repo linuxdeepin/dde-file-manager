@@ -18,6 +18,7 @@
 
 #include <QString>
 #include <QDir>
+#include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QFile>
 #include <QMimeDatabase>
@@ -161,4 +162,49 @@ TEST(MimeTypeDisplayManagerTest, IsCategoryRegisteredCachesPerType)
     bool first = m->isCategoryRegistered(FileInfo::FileType::kArchives);
     bool second = m->isCategoryRegistered(FileInfo::FileType::kArchives);
     EXPECT_EQ(first, second);
+}
+
+TEST(MimeTypeDisplayManagerTest, CategoryIdsAreStableAndSelectable)
+{
+    EXPECT_EQ(MimeTypeDisplayManager::categoryIdForFileType(
+                      FileInfo::FileType::kDesktopApplication),
+              QStringLiteral("application"));
+    EXPECT_EQ(MimeTypeDisplayManager::categoryIdForFileType(FileInfo::FileType::kVideos),
+              QStringLiteral("video"));
+    EXPECT_EQ(MimeTypeDisplayManager::categoryIdForFileType(FileInfo::FileType::kAudios),
+              QStringLiteral("audio"));
+    EXPECT_EQ(MimeTypeDisplayManager::categoryIdForFileType(FileInfo::FileType::kImages),
+              QStringLiteral("image"));
+    EXPECT_EQ(MimeTypeDisplayManager::categoryIdForFileType(FileInfo::FileType::kArchives),
+              QStringLiteral("archive"));
+    EXPECT_EQ(MimeTypeDisplayManager::categoryIdForFileType(FileInfo::FileType::kDocuments),
+              QStringLiteral("text"));
+    EXPECT_EQ(MimeTypeDisplayManager::categoryIdForFileType(FileInfo::FileType::kExecutable),
+              QStringLiteral("executable"));
+    EXPECT_EQ(MimeTypeDisplayManager::categoryIdForFileType(FileInfo::FileType::kBackups),
+              QStringLiteral("backup"));
+    EXPECT_EQ(MimeTypeDisplayManager::categoryIdForFileType(FileInfo::FileType::kDirectory),
+              QStringLiteral("directory"));
+    EXPECT_EQ(MimeTypeDisplayManager::categoryIdForFileType(FileInfo::FileType::kUnknown),
+              QStringLiteral("unknown"));
+
+    EXPECT_EQ(MimeTypeDisplayManager::selectableCategoryIds().size(), 8);
+    EXPECT_TRUE(MimeTypeDisplayManager::isSelectableCategoryId(QStringLiteral("video")));
+    EXPECT_FALSE(MimeTypeDisplayManager::isSelectableCategoryId(QStringLiteral("directory")));
+    EXPECT_FALSE(MimeTypeDisplayManager::isSelectableCategoryId(QStringLiteral("unknown")));
+}
+
+TEST(MimeTypeDisplayManagerTest, AccurateCategoryIdMatchesDisplayClassification)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString pngPath = dir.path() + QStringLiteral("/image.png");
+    {
+        QFile file(pngPath);
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write("\x89PNG\r\n\x1a\n", 8);
+    }
+    auto *m = MimeTypeDisplayManager::instance();
+    EXPECT_EQ(m->accurateCategoryIdFromPath(pngPath), QStringLiteral("image"));
+    EXPECT_EQ(m->accurateCategoryIdFromPath(dir.path()), QStringLiteral("directory"));
 }

@@ -123,7 +123,8 @@ bool SmartDirIndexStatus::isPathBlacklisted(const QString &path,
 
 SmartDirTargetRoots SmartDirIndexStatus::resolve(SmartDirTarget target,
                                                   const QStringList &validRoots,
-                                                  const SmartDirIndexSnapshot &snapshot)
+                                                  const SmartDirIndexSnapshot &snapshot,
+                                                  bool includeHidden)
 {
     SmartDirTargetRoots result;
     if (validRoots.isEmpty())
@@ -162,6 +163,19 @@ SmartDirTargetRoots SmartDirIndexStatus::resolve(SmartDirTarget target,
                     && !containsPath(snapshot.isInFileNameIndex, canonical)) {
                     rootIndexed = false;
                 }
+            }
+
+            // DFMSearcher::getSearchMethod() falls back to realtime when the
+            // global show-hidden option is on and the root covers home, since
+            // the index omits first-level hidden entries under home.
+            if (rootIndexed && includeHidden) {
+                static const QString homePath = QDir::homePath();
+                const QString rootWithSlash = root.endsWith(QLatin1Char('/'))
+                        ? root
+                        : root + QLatin1Char('/');
+                const bool coversHome = root == homePath || homePath.startsWith(rootWithSlash);
+                if (coversHome)
+                    rootIndexed = false;
             }
 
             if (rootIndexed)

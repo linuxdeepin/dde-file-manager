@@ -5,6 +5,7 @@
 #include "smartdirtimeevaluator.h"
 
 #include <QDate>
+#include <QLocale>
 #include <QTime>
 
 DPSMARTDIR_USE_NAMESPACE
@@ -13,7 +14,7 @@ namespace {
 
 QDateTime localMidnight(const QDate &date)
 {
-    return QDateTime(date, QTime(0, 0, 0));
+    return date.startOfDay();
 }
 
 QDate firstOfMonth(const QDate &date)
@@ -21,51 +22,59 @@ QDate firstOfMonth(const QDate &date)
     return QDate(date.year(), date.month(), 1);
 }
 
-QDate mondayOfWeek(const QDate &date)
+int dayDistanceFromWeekStart(const QDate &date)
 {
-    return date.addDays(-(date.dayOfWeek() - 1));
+    int distance = date.dayOfWeek() - QLocale::system().firstDayOfWeek();
+    if (distance < 0)
+        distance += 7;
+    return distance;
 }
 
 std::optional<SmartDirResolvedTimeRange> calendarRange(SmartDirCalendar calendar,
                                                        const QDateTime &now)
 {
     const QDate today = now.date();
+    const QDate tomorrow = today.addDays(1);
     SmartDirResolvedTimeRange range;
     range.includeLower = true;
-    range.includeUpper = false;
+    // The normal search filter treats both ends as inclusive; advance-filter
+    // presets must reproduce its July-December current-period boundaries too.
+    range.includeUpper = true;
 
     switch (calendar) {
     case SmartDirCalendar::Today:
         range.start = localMidnight(today);
-        range.end = localMidnight(today.addDays(1));
+        range.end = localMidnight(tomorrow);
         break;
     case SmartDirCalendar::Yesterday:
         range.start = localMidnight(today.addDays(-1));
         range.end = localMidnight(today);
         break;
     case SmartDirCalendar::DayBeforeYesterday: {
-        // Mirrors SemanticQueryBuilder's custom preset bounds.
+        // Matches SemanticQueryBuilder's custom preset bounds; not exposed by
+        // the advanced filter and kept as-is.
         const QDate dayBefore = today.addDays(-2);
         range.start = localMidnight(dayBefore);
         range.end = QDateTime(dayBefore, QTime(23, 59, 59));
+        range.includeUpper = false;
         break;
     }
     case SmartDirCalendar::ThisWeek: {
-        const QDate monday = mondayOfWeek(today);
-        range.start = localMidnight(monday);
-        range.end = localMidnight(monday.addDays(7));
+        const QDate weekStart = today.addDays(-dayDistanceFromWeekStart(today));
+        range.start = localMidnight(weekStart);
+        range.end = localMidnight(tomorrow);
         break;
     }
     case SmartDirCalendar::LastWeek: {
-        const QDate monday = mondayOfWeek(today).addDays(-7);
-        range.start = localMidnight(monday);
-        range.end = localMidnight(monday.addDays(7));
+        const QDate weekStart = today.addDays(-dayDistanceFromWeekStart(today));
+        range.start = localMidnight(weekStart.addDays(-7));
+        range.end = localMidnight(weekStart);
         break;
     }
     case SmartDirCalendar::ThisMonth: {
         const QDate first = firstOfMonth(today);
         range.start = localMidnight(first);
-        range.end = localMidnight(first.addMonths(1));
+        range.end = localMidnight(tomorrow);
         break;
     }
     case SmartDirCalendar::LastMonth: {
@@ -77,7 +86,7 @@ std::optional<SmartDirResolvedTimeRange> calendarRange(SmartDirCalendar calendar
     case SmartDirCalendar::ThisYear: {
         const QDate first(today.year(), 1, 1);
         range.start = localMidnight(first);
-        range.end = localMidnight(first.addYears(1));
+        range.end = localMidnight(tomorrow);
         break;
     }
     case SmartDirCalendar::LastYear: {

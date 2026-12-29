@@ -546,3 +546,41 @@ TEST(SmartDirDefinitionTest, ExcludeNamePatternsRoundTrip)
                       .toString(),
               QStringLiteral("*_thumb.jpg"));
 }
+
+TEST(SmartDirDefinitionTest, MimeCategoriesRoundTripAndRejectUnknownId)
+{
+    QJsonObject object = userRuleObject(QStringLiteral("sd-1234"), QStringLiteral("/tmp"));
+    object.insert(QStringLiteral("mimeCategories"),
+                  QJsonArray { QStringLiteral("video"), QStringLiteral("image") });
+
+    SmartDirDefinition definition;
+    ASSERT_EQ(errorCode(SmartDirDefinition::fromJson(
+                      object, SmartDirKind::User, &definition)),
+              errorCode(SmartDirError::NoError));
+    EXPECT_EQ(definition.mimeCategories,
+              (QStringList { QStringLiteral("video"), QStringLiteral("image") }));
+
+    const QJsonObject serialized = definition.toJson();
+    const QJsonArray categories = serialized.value(QStringLiteral("mimeCategories")).toArray();
+    ASSERT_EQ(categories.size(), 2);
+    EXPECT_EQ(categories.at(0).toString(), QStringLiteral("video"));
+    EXPECT_EQ(categories.at(1).toString(), QStringLiteral("image"));
+
+    SmartDirDefinition reparsed;
+    ASSERT_EQ(errorCode(SmartDirDefinition::fromJson(
+                      serialized, SmartDirKind::User, &reparsed)),
+              errorCode(SmartDirError::NoError));
+    EXPECT_EQ(reparsed.mimeCategories, definition.mimeCategories);
+
+    SmartDirDefinition normalized = definition;
+    normalized.mimeCategories = { QStringLiteral("video"), QStringLiteral("video") };
+    normalized.normalize();
+    EXPECT_EQ(normalized.mimeCategories, QStringList { QStringLiteral("video") });
+
+    object.insert(QStringLiteral("mimeCategories"),
+                  QJsonArray { QStringLiteral("not-a-category") });
+    SmartDirDefinition invalid;
+    EXPECT_EQ(errorCode(SmartDirDefinition::fromJson(
+                      object, SmartDirKind::User, &invalid)),
+              errorCode(SmartDirError::InvalidField));
+}

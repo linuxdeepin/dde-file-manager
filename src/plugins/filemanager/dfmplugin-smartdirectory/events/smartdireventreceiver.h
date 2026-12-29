@@ -27,6 +27,7 @@ Q_DECLARE_METATYPE(dfmplugin_smartdirectory::ContextMenuCallback);
 namespace dfmplugin_smartdirectory {
 
 class SmartDirEditorDialog;
+struct SmartDirEditorState;
 
 class SmartDirEventReceiver : public QObject
 {
@@ -42,6 +43,7 @@ public slots:
     bool handleSearchRequest(quint64 winId, const QString &text, bool *handled);
     void handleNewSmartDirRequested(quint64 winId);
     void handleEditSmartDirRequested(quint64 winId, const QString &ruleId);
+    void handleSaveAsSmartDirRequested(quint64 winId, const QVariantMap &snapshot);
     void handleWindowUrlChanged(quint64 winId, const QUrl &url);
 
     bool handleShortCutCutFiles(quint64 winId, const QList<QUrl> &urls, const QUrl &rootUrl);
@@ -60,7 +62,8 @@ public slots:
 
 private:
     explicit SmartDirEventReceiver(QObject *parent = nullptr);
-    void openEditor(quint64 winId, int mode, const QString &ruleId);
+    void openEditor(quint64 winId, int mode, const QString &ruleId,
+                    const SmartDirEditorState *initialState = nullptr);
 
     QHash<quint64, QPointer<SmartDirEditorDialog>> editorDialogs;
 };

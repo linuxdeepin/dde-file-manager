@@ -39,6 +39,19 @@ bool SearchManager::search(quint64 winId, const QString &taskId, const QUrl &url
         taskIdMap[winId] = taskId;
         const bool ok = mainController->doSearchTask(taskId, url, keyword);
 
+        // Record what this search actually used at start time. A later
+        // save-as-smart-directory action must inherit these actual targets and
+        // query syntax instead of re-reading current settings.
+        const bool semantic = ok && SearchHelper::shouldEnableSemanticSearch(keyword);
+        if (ok) {
+            SearchSnapshotContext context;
+            context.syntax = SearchSnapshotBuilder::syntaxForKeyword(keyword);
+            context.semantic = semantic;
+            context.targets = SearchHelper::enabledSearchTargets();
+            context.valid = true;
+            windowContexts.insert(winId, context);
+        }
+
         // T1: auto-apply the MatchMethod grouping for this search when a
         // SemanticAdapter will actually be created (C2). Stateless per-search
         // — re-applied on every search start. The user can still switch to any
@@ -56,7 +69,7 @@ bool SearchManager::search(quint64 winId, const QString &taskId, const QUrl &url
         // (Ascending↔Descending) — that's a UI affordance for menu clicks, not
         // desired here. Re-pushing on every keyword change would otherwise
         // flip the group order (Exact/Smart) on the second search.
-        if (ok && SearchHelper::shouldEnableSemanticSearch(keyword)) {
+        if (ok && semantic) {
             const SearchSignature signature { url, keyword };
             QMetaObject::invokeMethod(this, [this, winId, signature]() {
                 const QString current = dpfSlotChannel->push(
@@ -75,6 +88,11 @@ bool SearchManager::search(quint64 winId, const QString &taskId, const QUrl &url
 
     fmWarning() << "MainController not available, cannot start search task:" << taskId;
     return false;
+}
+
+SearchSnapshotContext SearchManager::contextForWindow(quint64 winId) const
+{
+    return windowContexts.value(winId);
 }
 
 DFMSearchResultMap SearchManager::matchedResults(const QString &taskId)
@@ -160,13 +178,16 @@ void SearchManager::onDConfigValueChanged(const QString &config, const QString &
 
 void SearchManager::onWindowUrlChanged(quint64 winId, const QUrl &url)
 {
-    if (url.scheme() != SearchHelper::scheme())
+    if (url.scheme() != SearchHelper::scheme()) {
         autoGroupedSearches.remove(winId);
+        windowContexts.remove(winId);
+    }
 }
 
 void SearchManager::onWindowClosed(quint64 winId)
 {
     autoGroupedSearches.remove(winId);
+    windowContexts.remove(winId);
     winTasksMap.remove(winId);
     taskIdMap.remove(winId);
 }

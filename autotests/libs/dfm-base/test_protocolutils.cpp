@@ -766,3 +766,14 @@ TEST(TestNetworkMountHelpers, LaterStackedMountWins)
     };
     EXPECT_TRUE(ProtocolUtils::isPathOnNetworkMount("/mnt/x/a", hiddenByNetwork));
 }
+
+TEST(TestNetworkMountHelpers, RemoteOrContainsHandlesRemoteAndLocalPaths)
+{
+    EXPECT_TRUE(ProtocolUtils::isRemoteOrNetworkMountOrContains(
+            QUrl(QStringLiteral("smb://server/share"))));
+    EXPECT_FALSE(ProtocolUtils::isRemoteOrNetworkMountOrContains(QUrl()));
+    EXPECT_FALSE(ProtocolUtils::isRemoteOrNetworkMountOrContains(
+            QUrl(QStringLiteral("recent:///"))));
+    EXPECT_FALSE(ProtocolUtils::isRemoteOrNetworkMountOrContains(
+            QUrl::fromLocalFile(QStringLiteral("/etc"))));
+}

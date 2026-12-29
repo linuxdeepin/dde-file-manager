@@ -81,7 +81,7 @@ TEST(SmartDirQueryPlannerTest, HiddenAndDirectoryOnlyForceFileName)
     EXPECT_EQ(dirsPlan.effectiveTargets, QList<SmartDirTarget> { SmartDirTarget::FileName });
 }
 
-TEST(SmartDirQueryPlannerTest, ShortKeywordsSkipContentDependency)
+TEST(SmartDirQueryPlannerTest, ShortKeywordsStillUseContentDependency)
 {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
@@ -92,10 +92,10 @@ TEST(SmartDirQueryPlannerTest, ShortKeywordsSkipContentDependency)
     const SmartDirTargetPlan plan = SmartDirQueryPlanner::planTargets(
             definition, rootsFor(dir.path()), coveredSnapshot(true, true));
 
-    EXPECT_EQ(plan.effectiveTargets, QList<SmartDirTarget> { SmartDirTarget::FileName });
-    EXPECT_EQ(plan.dependencyTargets, QList<SmartDirTarget> { SmartDirTarget::FileName });
-    EXPECT_TRUE(plan.contentSkippedForShortKeywords);
-    EXPECT_FALSE(plan.hasValidContentKeyword);
+    EXPECT_EQ(plan.effectiveTargets,
+              (QList<SmartDirTarget> { SmartDirTarget::FileName, SmartDirTarget::Content }));
+    EXPECT_EQ(plan.dependencyTargets,
+              (QList<SmartDirTarget> { SmartDirTarget::FileName, SmartDirTarget::Content }));
 }
 
 TEST(SmartDirQueryPlannerTest, DependencyRequiresRootCoveredByIndexDirectory)

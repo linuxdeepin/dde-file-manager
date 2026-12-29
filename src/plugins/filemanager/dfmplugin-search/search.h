@@ -24,6 +24,7 @@ class Search : public dpf::Plugin
 
     // signal events
     DPF_EVENT_REG_SIGNAL(signal_ReportLog_Commit)
+    DPF_EVENT_REG_SIGNAL(signal_SaveAsSmartDirRequested)
 
     // hook events
     DPF_EVENT_REG_HOOK(hook_Url_IsSubFile)

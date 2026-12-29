@@ -11,6 +11,9 @@ namespace ProtocolUtils {
 bool isLocalFile(const QUrl &url);
 bool isRemoteFile(const QUrl &url);
 bool isRemoteOrNetworkMount(const QUrl &url);
+// True when the url itself is remote/on a network mount, or when the local
+// directory subtree rooted at url contains any network filesystem mount.
+bool isRemoteOrNetworkMountOrContains(const QUrl &url);
 bool isMTPFile(const QUrl &url);
 bool isGphotoFile(const QUrl &url);
 bool isFTPFile(const QUrl &url);

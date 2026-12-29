@@ -52,7 +52,8 @@ public:
     explicit SmartDirEditorDialog(quint64 winId,
                                   Mode mode,
                                   const QString &ruleId,
-                                  QWidget *parent = nullptr);
+                                  QWidget *parent = nullptr,
+                                  const SmartDirEditorState *initialState = nullptr);
     ~SmartDirEditorDialog() override;
 
     SmartDirEditorState currentState() const;
@@ -206,9 +207,11 @@ private:
 
     QList<SmartDirConditionRow *> conditionRows;
     QStringList targets;
+    bool targetsExplicit { false };
     SmartDirEntryKind entryKind { SmartDirEntryKind::Any };
     bool hiddenOnly { false };
     bool includeHidden { false };
+    QStringList mimeCategories;
     QStringList excludeNamePatterns;
 };
 

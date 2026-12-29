@@ -143,18 +143,17 @@ void SimplifiedSearchWorker::createSearchersForUrl(const QUrl &url)
 
 QList<SearchType> SimplifiedSearchWorker::resolveEnabledSearchTypes() const
 {
-    QList<SearchType> types { SearchType::FileName };
-
-    if (DConfigManager::instance()->value(
-                DConfig::kSearchCfgPath, DConfig::kEnableFullTextSearch, false).toBool()) {
-        types.append(SearchType::Content);
+    QList<SearchType> types;
+    for (const QString &target : SearchHelper::enabledSearchTargets()) {
+        if (target == QLatin1String("content"))
+            types.append(SearchType::Content);
+        else if (target == QLatin1String("ocr"))
+            types.append(SearchType::Ocr);
+        else
+            types.append(SearchType::FileName);
     }
-
-    if (DConfigManager::instance()->value(
-                DConfig::kSearchCfgPath, DConfig::kEnableOcrTextSearch, false).toBool()) {
-        types.append(SearchType::Ocr);
-    }
-
+    if (types.isEmpty())
+        types.append(SearchType::FileName);
     return types;
 }
 

@@ -37,8 +37,6 @@ struct SmartDirTargetPlan
     // index directory.
     QList<SmartDirTarget> dependencyTargets;
     QStringList unknownTargets;
-    bool contentSkippedForShortKeywords { false };
-    bool hasValidContentKeyword { false };
     bool entryKindForcedFileName { false };
 };
 

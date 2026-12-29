@@ -255,10 +255,12 @@ TEST(SmartDirOptionsBuilderTest, ContentAndOcrEnableMixedAndSearch)
 
         if (target == SmartDirTarget::Content) {
             DFMSEARCH::ContentOptionsAPI api(options);
+            EXPECT_FALSE(api.isFullTextRetrievalEnabled());
             EXPECT_TRUE(api.isFilenameContentMixedAndSearchEnabled());
             EXPECT_EQ(api.fileExtensions(), QStringList { QStringLiteral("pdf") });
         } else {
             DFMSEARCH::OcrTextOptionsAPI api(options);
+            EXPECT_FALSE(api.isFullTextRetrievalEnabled());
             EXPECT_TRUE(api.isFilenameOcrContentMixedAndSearchEnabled());
             EXPECT_EQ(api.fileExtensions(), QStringList { QStringLiteral("pdf") });
         }
@@ -288,4 +290,48 @@ TEST(SmartDirOptionsBuilderTest, RelativeDaysMatchesSemanticRollingWindow)
     EXPECT_EQ(filter.endTime(), request.now);
     EXPECT_TRUE(filter.includeLower());
     EXPECT_FALSE(filter.includeUpper());
+}
+
+TEST(SmartDirOptionsBuilderTest, WildcardKeywordAppliesOnlyToFileNameTarget)
+{
+    const auto wildcardFileName = SmartDirOptionsBuilder::buildQuery(
+            { QStringLiteral("*.abc?.test") }, false, SmartDirTarget::FileName);
+    EXPECT_EQ(wildcardFileName.type(), DFMSEARCH::SearchQuery::Type::Wildcard);
+    EXPECT_EQ(wildcardFileName.keyword(), QStringLiteral("*.abc?.test"));
+
+    const auto wildcardContent = SmartDirOptionsBuilder::buildQuery(
+            { QStringLiteral("*.abc?.test") }, false, SmartDirTarget::Content);
+    EXPECT_EQ(wildcardContent.type(), DFMSEARCH::SearchQuery::Type::Simple);
+    EXPECT_EQ(wildcardContent.keyword(), QStringLiteral("*.abc?.test"));
+
+    const auto wildcardOcr = SmartDirOptionsBuilder::buildQuery(
+            { QStringLiteral("*.abc?.test") }, false, SmartDirTarget::Ocr);
+    EXPECT_EQ(wildcardOcr.type(), DFMSEARCH::SearchQuery::Type::Simple);
+
+    const auto plainFileName = SmartDirOptionsBuilder::buildQuery(
+            { QStringLiteral("invoice") }, false, SmartDirTarget::FileName);
+    EXPECT_EQ(plainFileName.type(), DFMSEARCH::SearchQuery::Type::Simple);
+
+    const auto booleanQuery = SmartDirOptionsBuilder::buildQuery(
+            { QStringLiteral("*.abc?.test"), QStringLiteral("invoice") }, false,
+            SmartDirTarget::FileName);
+    EXPECT_EQ(booleanQuery.type(), DFMSEARCH::SearchQuery::Type::Boolean);
+    EXPECT_EQ(booleanQuery.booleanOperator(), DFMSEARCH::SearchQuery::BooleanOperator::AND);
+}
+
+TEST(SmartDirOptionsBuilderTest, BuildUsesTargetAwareWildcardQuery)
+{
+    SmartDirOptionsRequest request = baseRequest();
+    request.keywords = { QStringLiteral("*.abc?.test") };
+    request.target = SmartDirTarget::FileName;
+
+    DFMSEARCH::SearchQuery query;
+    DFMSEARCH::SearchOptions options;
+    ASSERT_TRUE(SmartDirOptionsBuilder::build(request, &query, &options));
+    EXPECT_EQ(query.type(), DFMSEARCH::SearchQuery::Type::Wildcard);
+
+    request.target = SmartDirTarget::Ocr;
+    request.method = DFMSEARCH::SearchMethod::Indexed;
+    ASSERT_TRUE(SmartDirOptionsBuilder::build(request, &query, &options));
+    EXPECT_EQ(query.type(), DFMSEARCH::SearchQuery::Type::Simple);
 }

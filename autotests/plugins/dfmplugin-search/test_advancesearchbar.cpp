@@ -7,6 +7,7 @@
 #include "topwidget/advancesearchbar.h"
 #include "topwidget/advancesearchbar_p.h"
 #include "utils/searchhelper.h"
+#include "utils/searchsnapshot.h"
 
 #include <dfm-base/widgets/filemanagerwindowsmanager.h>
 #include <dfm-base/file/local/syncfileinfo.h>
@@ -389,4 +390,110 @@ TEST(AdvanceSearchBarPrivateTest, ut_parseFilterData_3)
 
     AdvanceSearchBar bar;
     EXPECT_NO_FATAL_FAILURE(bar.d->parseFilterData(formData));
+}
+
+TEST(SearchSnapshotBuilderTest, BuildsNormalizedSnapshotFromFilterData)
+{
+    AdvanceSearchBarPrivate::FilterData data;
+    data[AdvanceSearchBarPrivate::kSearchRange] = false;
+    data[AdvanceSearchBarPrivate::kFileType] = QStringLiteral("video");
+    data[AdvanceSearchBarPrivate::kSizeRange] =
+            QVariant::fromValue(QPair<quint64, quint64>(0, 100));
+    data[AdvanceSearchBarPrivate::kDateRange] = 1;
+    data[AdvanceSearchBarPrivate::kAccessDateRange] = 14;
+    data[AdvanceSearchBarPrivate::kCreateDateRange] = 365;
+    data[AdvanceSearchBarPrivate::kCurrentUrl] = QUrl();
+
+    SearchSnapshotContext context;
+    context.syntax = QStringLiteral("wildcard");
+    context.semantic = false;
+    context.targets = { QStringLiteral("fileName") };
+    context.valid = true;
+
+    const QUrl target = QUrl::fromLocalFile(QStringLiteral("/tmp/search-root"));
+    const QVariantMap snapshot = SearchSnapshotBuilder::build(
+            target, QStringLiteral("*.abc?.test"), QVariant::fromValue(data), context, true);
+
+    EXPECT_EQ(snapshot.value(QStringLiteral("version")).toInt(), 1);
+    EXPECT_EQ(snapshot.value(QStringLiteral("targetUrl")).toUrl(), target);
+    EXPECT_EQ(snapshot.value(QStringLiteral("keyword")).toString(),
+              QStringLiteral("*.abc?.test"));
+    EXPECT_EQ(snapshot.value(QStringLiteral("syntax")).toString(),
+              QStringLiteral("wildcard"));
+    EXPECT_FALSE(snapshot.value(QStringLiteral("semantic")).toBool());
+    EXPECT_EQ(snapshot.value(QStringLiteral("targets")).toStringList(),
+              QStringList { QStringLiteral("fileName") });
+    EXPECT_FALSE(snapshot.value(QStringLiteral("recursive")).toBool());
+    EXPECT_EQ(snapshot.value(QStringLiteral("mimeCategory")).toString(),
+              QStringLiteral("video"));
+    EXPECT_TRUE(snapshot.value(QStringLiteral("includeHidden")).toBool());
+
+    const QVariantMap size = snapshot.value(QStringLiteral("size")).toMap();
+    EXPECT_EQ(size.value(QStringLiteral("minBytes")).toLongLong(), 0);
+    EXPECT_EQ(size.value(QStringLiteral("maxBytes")).toLongLong(), 100 * 1024);
+    EXPECT_TRUE(size.value(QStringLiteral("minInclusive")).toBool());
+    EXPECT_TRUE(size.value(QStringLiteral("maxInclusive")).toBool());
+
+    const QVariantList times = snapshot.value(QStringLiteral("times")).toList();
+    ASSERT_EQ(times.size(), 3);
+    const QVariantMap modified = times.at(0).toMap();
+    EXPECT_EQ(modified.value(QStringLiteral("field")).toString(),
+              QStringLiteral("modified"));
+    EXPECT_EQ(modified.value(QStringLiteral("preset")).toString(),
+              QStringLiteral("today"));
+    const QVariantMap created = times.at(1).toMap();
+    EXPECT_EQ(created.value(QStringLiteral("field")).toString(),
+              QStringLiteral("created"));
+    EXPECT_EQ(created.value(QStringLiteral("preset")).toString(),
+              QStringLiteral("thisYear"));
+    const QVariantMap accessed = times.at(2).toMap();
+    EXPECT_EQ(accessed.value(QStringLiteral("field")).toString(),
+              QStringLiteral("accessed"));
+    EXPECT_EQ(accessed.value(QStringLiteral("preset")).toString(),
+              QStringLiteral("lastWeek"));
+}
+
+TEST(SearchSnapshotBuilderTest, DefaultsWhenFilterDataMissing)
+{
+    SearchSnapshotContext context;
+    context.syntax = QStringLiteral("simple");
+    context.targets = { QStringLiteral("fileName") };
+    context.valid = true;
+
+    const QVariantMap snapshot = SearchSnapshotBuilder::build(
+            QUrl::fromLocalFile(QStringLiteral("/etc")), QStringLiteral("invoice"),
+            QVariant(), context, false);
+
+    EXPECT_TRUE(snapshot.value(QStringLiteral("recursive")).toBool());
+    EXPECT_FALSE(snapshot.contains(QStringLiteral("mimeCategory")));
+    EXPECT_FALSE(snapshot.contains(QStringLiteral("size")));
+    EXPECT_FALSE(snapshot.contains(QStringLiteral("times")));
+    EXPECT_FALSE(snapshot.value(QStringLiteral("includeHidden")).toBool());
+}
+
+TEST(SearchSnapshotBuilderTest, UnwrapsNestedVariantFilterData)
+{
+    AdvanceSearchBarPrivate::FilterData data;
+    data[AdvanceSearchBarPrivate::kFileType] = QStringLiteral("audio");
+    const QVariant nested = QVariant::fromValue(QVariant::fromValue(data));
+
+    SearchSnapshotContext context;
+    context.syntax = QStringLiteral("simple");
+    context.targets = { QStringLiteral("fileName") };
+    context.valid = true;
+    const QVariantMap snapshot = SearchSnapshotBuilder::build(
+            QUrl::fromLocalFile(QStringLiteral("/etc")), QStringLiteral("invoice"),
+            nested, context, false);
+    EXPECT_EQ(snapshot.value(QStringLiteral("mimeCategory")).toString(),
+              QStringLiteral("audio"));
+}
+
+TEST(SearchSnapshotBuilderTest, SyntaxMappingMatchesQueryDetection)
+{
+    EXPECT_EQ(SearchSnapshotBuilder::syntaxForKeyword(QStringLiteral("invoice")),
+              QStringLiteral("simple"));
+    EXPECT_EQ(SearchSnapshotBuilder::syntaxForKeyword(QStringLiteral("foo bar")),
+              QStringLiteral("boolean"));
+    EXPECT_EQ(SearchSnapshotBuilder::syntaxForKeyword(QStringLiteral("*.abc?.test")),
+              QStringLiteral("wildcard"));
 }

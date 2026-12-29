@@ -8,8 +8,11 @@
 #include <dfm-base/base/device/deviceproxymanager.h>
 
 #include <QDir>
+#include <QFileInfo>
 #include <QMutex>
 #include <QMutexLocker>
+
+#include <algorithm>
 
 #include <libmount.h>
 #include <sys/stat.h>
@@ -246,6 +249,45 @@ bool isRemoteOrNetworkMount(const QUrl &url)
     if (path.isEmpty())
         return false;
     return isPathOnNetworkMount(path, cachedMountTable());
+}
+
+bool isRemoteOrNetworkMountOrContains(const QUrl &url)
+{
+    if (!url.isValid())
+        return false;
+    if (isRemoteFile(url))
+        return true;
+    if (!url.isLocalFile())
+        return false;
+
+    const QString rawPath = url.toLocalFile();
+    if (rawPath.isEmpty())
+        return false;
+
+    const QList<MountEntry> mounts = cachedMountTable();
+    const QString path = QDir::cleanPath(rawPath);
+    if (isPathOnNetworkMount(path, mounts))
+        return true;
+
+    const QString canonical = QFileInfo(path).canonicalFilePath();
+    if (!canonical.isEmpty() && canonical != path
+        && isPathOnNetworkMount(canonical, mounts)) {
+        return true;
+    }
+
+    if (path == QLatin1String("/")) {
+        return std::any_of(mounts.cbegin(), mounts.cend(), [](const MountEntry &entry) {
+            return isNetworkFileSystemType(entry.fsType);
+        });
+    }
+
+    const QString prefix = path + QLatin1Char('/');
+    return std::any_of(mounts.cbegin(), mounts.cend(), [&path, &prefix](const MountEntry &entry) {
+        if (!isNetworkFileSystemType(entry.fsType))
+            return false;
+        const QString mountPoint = QDir::cleanPath(entry.mountPoint);
+        return mountPoint == path || mountPoint.startsWith(prefix);
+    });
 }
 
 bool isMTPFile(const QUrl &url)
