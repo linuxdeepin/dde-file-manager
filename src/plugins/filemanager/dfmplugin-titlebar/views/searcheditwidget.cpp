@@ -611,6 +611,9 @@ void SearchEditWidget::updateSpacing(bool showAdvancedButton)
     // Apply spacing based on advanced button visibility
     // 10px spacing when button is visible, 0px when hidden for consistent right margin
     int spacing = showAdvancedButton ? 10 : 0;
+    if (spacing == currentSpacing)
+        return;
+    currentSpacing = spacing;
     spacingItem->changeSize(spacing, 0, QSizePolicy::Fixed, QSizePolicy::Minimum);
 
     // Layout will be re-activated by setFixedWidth() in animateToLayout()
