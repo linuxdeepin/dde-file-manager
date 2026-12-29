@@ -29,8 +29,16 @@ public:
     QStringList supportVideoMimeTypes() const;
     QStringList supportAudioMimeTypes() const;
     QString accurateDisplayTypeFromPath(const QString &filePath) const;
+    // Stable, translation-independent category id for the same 8 user-facing
+    // file-type buckets exposed by the search advanced filter. Storage and
+    // cross-plugin snapshots must use these ids rather than display strings.
+    QString accurateCategoryIdFromPath(const QString &filePath) const;
     QString accurateLocalMimeTypeName(const QString &filePath) const;
     bool isCategoryRegistered(FileInfo::FileType type) const;
+
+    static QString categoryIdForFileType(FileInfo::FileType type);
+    static QStringList selectableCategoryIds();
+    static bool isSelectableCategoryId(const QString &categoryId);
 
 private:
     explicit MimeTypeDisplayManager(QObject *parent = nullptr);

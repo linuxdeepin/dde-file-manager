@@ -66,6 +66,7 @@ class Workspace : public dpf::Plugin
     DPF_EVENT_REG_SLOT(slot_View_GetColumnWidth)
 
     DPF_EVENT_REG_SLOT(slot_Model_SetCustomFilterData)
+    DPF_EVENT_REG_SLOT(slot_Model_GetCustomFilterData)
     DPF_EVENT_REG_SLOT(slot_Model_SetCustomFilterCallback)
     DPF_EVENT_REG_SLOT(slot_Model_RegisterRoutePrehandle)
     DPF_EVENT_REG_SLOT(slot_Model_SetNameFilter)

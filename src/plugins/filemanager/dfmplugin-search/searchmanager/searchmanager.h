@@ -7,6 +7,7 @@
 
 #include "dfmplugin_search_global.h"
 #include "searchmanager/searcher/searchresult_define.h"
+#include "utils/searchsnapshot.h"
 
 #include <QObject>
 #include <QMap>
@@ -38,6 +39,9 @@ public:
     void stop(const QString &taskId);
     void stop(quint64 winId);
 
+    // Query context captured when the window's latest search started.
+    SearchSnapshotContext contextForWindow(quint64 winId) const;
+
 public Q_SLOTS:
     void onDConfigValueChanged(const QString &config, const QString &key);
     void onWindowUrlChanged(quint64 winId, const QUrl &url);
@@ -67,6 +71,7 @@ private:
     QMultiMap<quint64, QString> winTasksMap;  // 窗口ID对应的所有搜索任务ID
     QMap<QString, QPair<QUrl, QString>> taskInfoMap; // 保存任务ID对应的url和keyword
     QMap<quint64, SearchSignature> autoGroupedSearches; // 每个窗口最近一次自动应用匹配方式分组的搜索签名
+    QHash<quint64, SearchSnapshotContext> windowContexts; // 窗口最近一次搜索的实际查询上下文
 };
 
 }

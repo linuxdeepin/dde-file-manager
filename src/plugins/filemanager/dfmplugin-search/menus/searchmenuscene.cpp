@@ -5,14 +5,18 @@
 #include "searchmenuscene.h"
 #include "searchmenuscene_p.h"
 #include "utils/searchhelper.h"
+#include "utils/searchsnapshot.h"
 #include "utils/custommanager.h"
 
 #include "plugins/common/dfmplugin-menu/menuscene/action_defines.h"
 #include "plugins/common/dfmplugin-menu/menu_eventinterface_helper.h"
 
 #include <dfm-base/utils/sysinfoutils.h>
+#include <dfm-base/utils/protocolutils.h>
 #include <dfm-base/base/schemefactory.h>
 #include <dfm-base/dfm_menu_defines.h>
+#include <dfm-base/dfm_global_defines.h>
+#include <dfm-framework/dpf.h>
 
 #include <DDesktopServices>
 #include <DGuiApplicationHelper>
@@ -53,6 +57,7 @@ SearchMenuScenePrivate::SearchMenuScenePrivate(SearchMenuScene *qq)
                    << kDisplayAsActId
                    << SearchActionId::kSortByPath
                    << SearchActionId::kGroupByPath
+                   << SearchActionId::kSaveAsSmartDir
                    << dfmplugin_menu::ActionID::kSelectAll;
 }
 
@@ -87,6 +92,16 @@ void SearchMenuScenePrivate::updateMenu(QMenu *menu)
 
             auto sceneName = actionScene->name();
             auto actId = act->property(ActionPropertyKey::kActionID).toString();
+            if (actId == SearchActionId::kSaveAsSmartDir) {
+                const QUrl targetUrl = SearchHelper::searchTargetUrl(currentDir);
+                const bool canSave = currentDir.scheme() == SearchHelper::scheme()
+                        && targetUrl.scheme() == Global::Scheme::kFile
+                        && !ProtocolUtils::isRemoteOrNetworkMountOrContains(targetUrl)
+                        && !SearchSnapshotBuilder::currentSearchIncludesHidden(targetUrl);
+                act->setVisible(canSave);
+                if (!canSave)
+                    continue;
+            }
             if (!emptyWhitelist.contains(actId)) {
                 act->setVisible(false);
                 continue;
@@ -223,6 +238,7 @@ SearchMenuScene::SearchMenuScene(QObject *parent)
       d(new SearchMenuScenePrivate(this))
 {
     d->predicateName[SearchActionId::kOpenFileLocation] = tr("Open file location");
+    d->predicateName[SearchActionId::kSaveAsSmartDir] = tr("Save as Smart Directory");
     d->predicateName[dfmplugin_menu::ActionID::kSelectAll] = tr("Select all");
     d->predicateName[SearchActionId::kSortByPath] = tr("Path");
     d->predicateName[SearchActionId::kGroupByPath] = QObject::tr("Path");
@@ -303,6 +319,7 @@ bool SearchMenuScene::create(QMenu *parent)
     AbstractMenuScene::create(parent);
 
     if (d->isEmptyArea) {
+        d->createAction(parent, SearchActionId::kSaveAsSmartDir);
         d->createAction(parent, dfmplugin_menu::ActionID::kSelectAll);
 
         auto roles = dpfSlotChannel->push("dfmplugin_workspace", "slot_Model_ColumnRoles", d->windowId).value<QList<Global::ItemRoles>>();
@@ -340,6 +357,16 @@ bool SearchMenuScene::triggered(QAction *action)
         // select all
         if (actionId == dfmplugin_menu::ActionID::kSelectAll) {
             dpfSlotChannel->push("dfmplugin_workspace", "slot_View_SelectAll", d->windowId);
+            return true;
+        }
+
+        // save as smart directory
+        if (actionId == SearchActionId::kSaveAsSmartDir) {
+            const QVariantMap snapshot =
+                    SearchSnapshotBuilder::buildForWindow(d->windowId, d->currentDir);
+            dpfSignalDispatcher->publish("dfmplugin_search",
+                                        "signal_SaveAsSmartDirRequested",
+                                        d->windowId, snapshot);
             return true;
         }
 

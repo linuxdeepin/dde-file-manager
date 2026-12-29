@@ -4,6 +4,7 @@
 
 #include "smartdirdefinition.h"
 
+#include <dfm-base/mimetype/mimetypedisplaymanager.h>
 #include <dfm-base/utils/protocolutils.h>
 
 #include <QDir>
@@ -40,6 +41,7 @@ const QSet<QString> &knownTopLevelKeys()
         QStringLiteral("keywords"),
         QStringLiteral("fileTypes"),
         QStringLiteral("extensions"),
+        QStringLiteral("mimeCategories"),
         QStringLiteral("entryKind"),
         QStringLiteral("hiddenOnly"),
         QStringLiteral("includeHidden"),
@@ -730,6 +732,13 @@ void SmartDirDefinition::normalize()
     }
     fileTypes = normalizedFileTypes;
 
+    QStringList normalizedMimeCategories;
+    for (const QString &category : mimeCategories) {
+        if (!normalizedMimeCategories.contains(category))
+            normalizedMimeCategories.append(category);
+    }
+    mimeCategories = normalizedMimeCategories;
+
     QList<SmartDirRoot> normalizedRoots;
     QSet<QString> seenRoots;
     for (const SmartDirRoot &root : roots) {
@@ -853,6 +862,11 @@ SmartDirError SmartDirDefinition::validate(bool forPreset, int maxDescriptionLen
     for (const QString &type : fileTypes) {
         if (!isKnownFileType(type))
             return fail(SmartDirError::InvalidField, QStringLiteral("fileTypes[]"));
+    }
+
+    for (const QString &category : mimeCategories) {
+        if (!DFMBASE_NAMESPACE::MimeTypeDisplayManager::isSelectableCategoryId(category))
+            return fail(SmartDirError::InvalidField, QStringLiteral("mimeCategories[]"));
     }
 
     if (size.min.has_value() && size.min.value() < 0)
@@ -1015,6 +1029,12 @@ SmartDirError SmartDirDefinition::fromJson(const QJsonObject &object, SmartDirKi
         return fail(SmartDirError::InvalidField, QStringLiteral("extensions"));
     }
 
+    if (object.contains(QStringLiteral("mimeCategories"))
+        && !readStringArray(object.value(QStringLiteral("mimeCategories")),
+                            &parsed.mimeCategories)) {
+        return fail(SmartDirError::InvalidField, QStringLiteral("mimeCategories"));
+    }
+
     if (object.contains(QStringLiteral("entryKind"))) {
         QString entryKindText;
         if (!readString(object.value(QStringLiteral("entryKind")), &entryKindText)
@@ -1158,6 +1178,13 @@ QJsonObject SmartDirDefinition::toJson() const
     for (const QString &extension : extensions)
         extensionArray.append(extension);
     object.insert(QStringLiteral("extensions"), extensionArray);
+
+    if (!mimeCategories.isEmpty()) {
+        QJsonArray mimeCategoryArray;
+        for (const QString &category : mimeCategories)
+            mimeCategoryArray.append(category);
+        object.insert(QStringLiteral("mimeCategories"), mimeCategoryArray);
+    }
 
     if (entryKind != SmartDirEntryKind::Any)
         object.insert(QStringLiteral("entryKind"), entryKindToString(entryKind));

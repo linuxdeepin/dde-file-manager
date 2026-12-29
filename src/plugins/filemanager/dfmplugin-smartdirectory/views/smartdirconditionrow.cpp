@@ -1462,7 +1462,8 @@ bool SmartDirConditionRow::applyLocationSelection(const QUrl &url)
 {
     if (!url.isValid())
         return false;
-    const bool networkOrRemote = DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(url);
+    const bool networkOrRemote =
+            DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMountOrContains(url);
     const QString rawPath = url.isLocalFile() ? url.toLocalFile() : url.toString();
     if (networkOrRemote) {
         data.locationInvalid = true;
@@ -1694,6 +1695,7 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
     connect(sizeOperatorCombo, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
         if (index < 0)
             return;
+        data.sizeZeroMinAllowed = false;
         data.sizeOperator = static_cast<SmartDirSizeOperator>(
                 sizeOperatorCombo->itemData(index).toInt());
         updateSizeOperatorVisibility();
@@ -1716,6 +1718,7 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
     minSpin->setPlaceholderText(tr("Value"));
     sizeLayout->addWidget(sizeMinEdit);
     connect(minSpin, &SizeSpinBox::textEdited, this, [this](const QString &) {
+        data.sizeZeroMinAllowed = false;
         updateSizeFromUi();
         checkSizeAfterTyping(false);
         Q_EMIT conditionChanged();
@@ -1732,6 +1735,7 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
         QTimer::singleShot(0, this, [this, guard]() {
             if (!guard || updatingUi)
                 return;
+            data.sizeZeroMinAllowed = false;
             updateSizeFromUi();
             checkSizeAfterTyping(false);
             Q_EMIT conditionChanged();
@@ -1752,6 +1756,7 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
     maxSpin->setPlaceholderText(tr("Upper limit"));
     sizeLayout->addWidget(sizeMaxEdit);
     connect(maxSpin, &SizeSpinBox::textEdited, this, [this](const QString &) {
+        data.sizeZeroMinAllowed = false;
         updateSizeFromUi();
         checkSizeAfterTyping(true);
         Q_EMIT conditionChanged();
@@ -1768,6 +1773,7 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
         QTimer::singleShot(0, this, [this, guard]() {
             if (!guard || updatingUi)
                 return;
+            data.sizeZeroMinAllowed = false;
             updateSizeFromUi();
             checkSizeAfterTyping(true);
             Q_EMIT conditionChanged();
@@ -1789,6 +1795,7 @@ void SmartDirConditionRow::buildSizeBody(QHBoxLayout *topLine)
             [this](int) {
                 if (updatingUi)
                     return;
+                data.sizeZeroMinAllowed = false;
                 updateSizeFromUi();
                 checkSizeAfterUnitChange();
                 Q_EMIT conditionChanged();
@@ -1873,12 +1880,17 @@ void SmartDirConditionRow::updateSizeFromUi()
 
     data.sizeUnitIndex = sizeUnitCombo->currentIndex();
     const int unitIndex = sizeUnitCombo->currentIndex();
-    const auto parseValue = [unitIndex](const QString &text) -> std::optional<qint64> {
+    const auto parseValue = [unitIndex, this](const QString &text,
+                                              bool allowZero) -> std::optional<qint64> {
         const SizeParseResult result = parseSizeText(text, unitIndex);
+        if (result.status == SizeParseStatus::Zero && allowZero)
+            return qint64(0);
         if (result.status != SizeParseStatus::Valid)
             return std::nullopt;
         return result.bytes;
     };
+    const bool allowZeroMin = data.sizeZeroMinAllowed
+            && data.sizeOperator == SmartDirSizeOperator::Between;
     const auto rawOf = [](QDoubleSpinBox *edit) {
         auto *spin = qobject_cast<SizeSpinBox *>(edit);
         return spin ? spin->rawText() : QString();
@@ -1886,20 +1898,20 @@ void SmartDirConditionRow::updateSizeFromUi()
 
     switch (data.sizeOperator) {
     case SmartDirSizeOperator::GreaterThan:
-        data.sizeMin = parseValue(rawOf(sizeMinEdit));
+        data.sizeMin = parseValue(rawOf(sizeMinEdit), allowZeroMin);
         data.sizeMax.reset();
         data.sizeMinInclusive = true;
         data.sizeMaxInclusive = true;
         break;
     case SmartDirSizeOperator::LessThan:
         data.sizeMin.reset();
-        data.sizeMax = parseValue(rawOf(sizeMinEdit));
+        data.sizeMax = parseValue(rawOf(sizeMinEdit), false);
         data.sizeMinInclusive = true;
         data.sizeMaxInclusive = true;
         break;
     case SmartDirSizeOperator::Between:
-        data.sizeMin = parseValue(rawOf(sizeMinEdit));
-        data.sizeMax = parseValue(rawOf(sizeMaxEdit));
+        data.sizeMin = parseValue(rawOf(sizeMinEdit), allowZeroMin);
+        data.sizeMax = parseValue(rawOf(sizeMaxEdit), false);
         data.sizeMinInclusive = true;
         data.sizeMaxInclusive = true;
         break;
@@ -2178,6 +2190,10 @@ QString SmartDirConditionRow::computeSizeMessage(bool upperField) const
     case SizeParseStatus::Empty:
         return QString();
     case SizeParseStatus::Zero:
+        if (!upperField && data.sizeOperator == SmartDirSizeOperator::Between
+            && data.sizeZeroMinAllowed) {
+            return QString();
+        }
         return tr("Enter a value greater than 0.");
     case SizeParseStatus::Overflow:
         return tr("Size value is out of range.");
@@ -2189,7 +2205,12 @@ QString SmartDirConditionRow::computeSizeMessage(bool upperField) const
         auto *minSpin = qobject_cast<SizeSpinBox *>(sizeMinEdit);
         const QString minRaw = minSpin ? minSpin->rawText() : QString();
         const SizeParseResult minResult = parseSizeText(minRaw, unitIndex);
-        if (minResult.status == SizeParseStatus::Valid && result.bytes <= minResult.bytes)
+        qint64 minBytes = -1;
+        if (minResult.status == SizeParseStatus::Valid)
+            minBytes = minResult.bytes;
+        else if (minResult.status == SizeParseStatus::Zero && data.sizeZeroMinAllowed)
+            minBytes = 0;
+        if (minBytes >= 0 && result.bytes <= minBytes)
             return tr("Size upper limit must be greater than the lower limit.");
     }
     return QString();
@@ -2323,18 +2344,47 @@ QList<SmartDirFieldIssue> SmartDirConditionRow::applySubmitChecks()
         record(QStringLiteral("loc"), computeLocationMessage());
         break;
     case SmartDirEditorDimension::Size: {
+        const auto parseField = [this](bool upperField, bool allowZero,
+                                       qint64 *bytesOut) -> QString {
+            QDoubleSpinBox *edit = upperField ? sizeMaxEdit : sizeMinEdit;
+            auto *spin = qobject_cast<SizeSpinBox *>(edit);
+            if (!spin || !sizeUnitCombo)
+                return tr("Enter a value greater than 0.");
+            const QString raw = spin->rawText();
+            if (raw.isEmpty())
+                return tr("Enter a value greater than 0.");
+            const SizeParseResult result = parseSizeText(raw, sizeUnitCombo->currentIndex());
+            switch (result.status) {
+            case SizeParseStatus::Empty:
+            case SizeParseStatus::Zero:
+                if (allowZero && result.status == SizeParseStatus::Zero) {
+                    *bytesOut = 0;
+                    return QString();
+                }
+                return tr("Enter a value greater than 0.");
+            case SizeParseStatus::Overflow:
+                return tr("Size value is out of range.");
+            case SizeParseStatus::Valid:
+                *bytesOut = result.bytes;
+                return QString();
+            }
+            return tr("Enter a value greater than 0.");
+        };
+
         const bool between = data.sizeOperator == SmartDirSizeOperator::Between;
         if (between) {
-            const QString minMsg = computeSizeMessage(false);
-            record(QStringLiteral("sizeMin"),
-                   minMsg.isEmpty() ? tr("Enter a value greater than 0.") : minMsg);
-            const QString maxMsg = computeSizeMessage(true);
-            record(QStringLiteral("sizeMax"),
-                   maxMsg.isEmpty() ? tr("Enter a value greater than 0.") : maxMsg);
+            qint64 minBytes = 0;
+            qint64 maxBytes = 0;
+            const QString minMsg = parseField(false, data.sizeZeroMinAllowed, &minBytes);
+            QString maxMsg = parseField(true, false, &maxBytes);
+            if (minMsg.isEmpty() && maxMsg.isEmpty() && maxBytes <= minBytes)
+                maxMsg = tr("Size upper limit must be greater than the lower limit.");
+            record(QStringLiteral("sizeMin"), minMsg);
+            record(QStringLiteral("sizeMax"), maxMsg);
         } else {
-            const QString minMsg = computeSizeMessage(false);
-            record(QStringLiteral("sizeMin"),
-                   minMsg.isEmpty() ? tr("Enter a value greater than 0.") : minMsg);
+            qint64 bytes = 0;
+            const QString minMsg = parseField(false, false, &bytes);
+            record(QStringLiteral("sizeMin"), minMsg);
         }
         break;
     }

@@ -124,6 +124,8 @@ void WorkspaceEventReceiver::initConnection()
                             WorkspaceEventReceiver::instance(), &WorkspaceEventReceiver::handleSetAlwaysOpenInCurrentWindow);
     dpfSlotChannel->connect(kCurrentEventSpace, "slot_Model_SetCustomFilterData",
                             WorkspaceEventReceiver::instance(), &WorkspaceEventReceiver::handleSetCustomFilterData);
+    dpfSlotChannel->connect(kCurrentEventSpace, "slot_Model_GetCustomFilterData",
+                            WorkspaceEventReceiver::instance(), &WorkspaceEventReceiver::handleGetCustomFilterData);
     dpfSlotChannel->connect(kCurrentEventSpace, "slot_Model_SetCustomFilterCallback",
                             WorkspaceEventReceiver::instance(), &WorkspaceEventReceiver::handleSetCustomFilterCallback);
     dpfSlotChannel->connect(kCurrentEventSpace, "slot_Model_RegisterRoutePrehandle",
@@ -501,6 +503,11 @@ void WorkspaceEventReceiver::handleSetCustomFilterData(quint64 windowID, const Q
 {
     fmDebug() << "WorkspaceEventReceiver: Handling set custom filter data request for window ID:" << windowID << "URL:" << url.toString() << "data valid:" << data.isValid();
     WorkspaceHelper::instance()->setFilterData(windowID, url, data);
+}
+
+QVariant WorkspaceEventReceiver::handleGetCustomFilterData(quint64 windowID, const QUrl &url)
+{
+    return WorkspaceHelper::instance()->getFilterData(windowID, url);
 }
 
 void WorkspaceEventReceiver::handleSetCustomFilterCallback(quint64 windowID, const QUrl &url, const QVariant callback)

@@ -102,6 +102,7 @@ public:
     void setViewSelectState(bool isSelect);
 
     void setFilterData(const QUrl &url, const QVariant &data);
+    QVariant filterData(const QUrl &url) const;
     void setFilterCallback(const QUrl &url, const FileViewFilterCallback callback);
 
     void setAlwaysOpenInCurrentWindow(bool openInCurrentWindow);

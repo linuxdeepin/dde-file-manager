@@ -79,6 +79,55 @@ QString MimeTypeDisplayManager::accurateDisplayTypeFromPath(const QString &fileP
     return displayName(mimeType.name());
 }
 
+QString MimeTypeDisplayManager::accurateCategoryIdFromPath(const QString &filePath) const
+{
+    const QMimeType mimeType = accurateLocalMimeType(filePath);
+    if (!mimeType.isValid())
+        return categoryIdForFileType(FileInfo::FileType::kUnknown);
+
+    return categoryIdForFileType(displayNameToEnum(mimeType.name()));
+}
+
+QString MimeTypeDisplayManager::categoryIdForFileType(FileInfo::FileType type)
+{
+    switch (type) {
+    case FileInfo::FileType::kDesktopApplication:
+        return QStringLiteral("application");
+    case FileInfo::FileType::kVideos:
+        return QStringLiteral("video");
+    case FileInfo::FileType::kAudios:
+        return QStringLiteral("audio");
+    case FileInfo::FileType::kImages:
+        return QStringLiteral("image");
+    case FileInfo::FileType::kArchives:
+        return QStringLiteral("archive");
+    case FileInfo::FileType::kDocuments:
+        return QStringLiteral("text");
+    case FileInfo::FileType::kExecutable:
+        return QStringLiteral("executable");
+    case FileInfo::FileType::kBackups:
+        return QStringLiteral("backup");
+    case FileInfo::FileType::kDirectory:
+        return QStringLiteral("directory");
+    case FileInfo::FileType::kUnknown:
+        return QStringLiteral("unknown");
+    }
+    return QStringLiteral("unknown");
+}
+
+QStringList MimeTypeDisplayManager::selectableCategoryIds()
+{
+    return { QStringLiteral("application"), QStringLiteral("video"),
+             QStringLiteral("audio"), QStringLiteral("image"),
+             QStringLiteral("archive"), QStringLiteral("text"),
+             QStringLiteral("executable"), QStringLiteral("backup") };
+}
+
+bool MimeTypeDisplayManager::isSelectableCategoryId(const QString &categoryId)
+{
+    return selectableCategoryIds().contains(categoryId);
+}
+
 QString MimeTypeDisplayManager::accurateLocalMimeTypeName(const QString &filePath) const
 {
     QMimeType mimeType = accurateLocalMimeType(filePath);

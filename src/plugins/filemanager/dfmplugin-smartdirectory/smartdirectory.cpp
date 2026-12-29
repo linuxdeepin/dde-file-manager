@@ -218,6 +218,9 @@ void SmartDirectory::followEvents()
     dpfSignalDispatcher->subscribe("dfmplugin_smartdirectory", "signal_EditSmartDirRequested",
                                    SmartDirEventReceiver::instance(),
                                    &SmartDirEventReceiver::handleEditSmartDirRequested);
+    dpfSignalDispatcher->subscribe("dfmplugin_search", "signal_SaveAsSmartDirRequested",
+                                   SmartDirEventReceiver::instance(),
+                                   &SmartDirEventReceiver::handleSaveAsSmartDirRequested);
     dpfSignalDispatcher->subscribe(GlobalEventType::kChangeCurrentUrl,
                                    SmartDirEventReceiver::instance(),
                                    &SmartDirEventReceiver::handleWindowUrlChanged);

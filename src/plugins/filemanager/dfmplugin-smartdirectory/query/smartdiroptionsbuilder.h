@@ -39,7 +39,8 @@ struct SmartDirOptionsRequest
 class SmartDirOptionsBuilder
 {
 public:
-    static DFMSEARCH::SearchQuery buildQuery(const QStringList &keywords, bool hasExtensions);
+    static DFMSEARCH::SearchQuery buildQuery(const QStringList &keywords, bool hasExtensions,
+                                             SmartDirTarget target = SmartDirTarget::FileName);
 
     static bool build(const SmartDirOptionsRequest &request,
                       DFMSEARCH::SearchQuery *query,

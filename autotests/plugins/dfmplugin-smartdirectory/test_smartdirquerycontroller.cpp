@@ -762,6 +762,30 @@ TEST(SmartDirIndexStatusTest, IndexedDirectoryBoundary)
             QStringLiteral("/home/u/Desktop"), { QStringLiteral("/home/u/") }));
 }
 
+TEST(SmartDirIndexStatusTest, HiddenHomeRootUsesRealtimeWhenShowingHidden)
+{
+    SmartDirIndexSnapshot snapshot;
+    snapshot.fileIndexSearchEnabled = true;
+    snapshot.fileNameIndexReady = true;
+    snapshot.fileNameIndexDirectoryAvailable = true;
+    snapshot.isExternalMount = [](const QString &) { return false; };
+    snapshot.isHiddenPathOrInHiddenDir = [](const QString &) { return false; };
+    snapshot.isInFileNameIndex = [](const QString &) { return true; };
+
+    const QString home = QDir::homePath();
+    const SmartDirTargetRoots hidden =
+            SmartDirIndexStatus::resolve(SmartDirTarget::FileName, { home }, snapshot, true);
+    EXPECT_TRUE(hidden.roots.isEmpty());
+    EXPECT_EQ(hidden.realtimeRoots, QStringList { home });
+    EXPECT_TRUE(hidden.degraded);
+
+    const SmartDirTargetRoots normal =
+            SmartDirIndexStatus::resolve(SmartDirTarget::FileName, { home }, snapshot, false);
+    EXPECT_EQ(normal.roots, QStringList { home });
+    EXPECT_TRUE(normal.realtimeRoots.isEmpty());
+    EXPECT_FALSE(normal.degraded);
+}
+
 TEST(SmartDirIndexStatusTest, BlacklistBoundaryAndSegments)
 {
     const QStringList absoluteRules { QStringLiteral("/home/u/.cache") };
@@ -924,7 +948,7 @@ TEST(SmartDirQueryControllerTest, HiddenFlagsReachOptionsAndAllowHiddenHits)
     EXPECT_EQ(outcome.hits.size(), 2);
 }
 
-TEST(SmartDirQueryControllerTest, ShortContentKeywordSkipsContentTarget)
+TEST(SmartDirQueryControllerTest, ShortContentKeywordAlsoSearchesContentTarget)
 {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
@@ -943,11 +967,12 @@ TEST(SmartDirQueryControllerTest, ShortContentKeywordSkipsContentTarget)
             definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
 
     EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Ok);
-    ASSERT_EQ(backend.requests.size(), 1);
-    EXPECT_EQ(backend.requests.first().target, SmartDirTarget::FileName);
+    ASSERT_EQ(backend.requests.size(), 2);
+    EXPECT_EQ(backend.requests.at(0).target, SmartDirTarget::FileName);
+    EXPECT_EQ(backend.requests.at(1).target, SmartDirTarget::Content);
 }
 
-TEST(SmartDirQueryControllerTest, ShortKeywordOnlyContentReturnsEmpty)
+TEST(SmartDirQueryControllerTest, ShortKeywordOnlyContentSearchesContent)
 {
     QTemporaryDir dir;
     ASSERT_TRUE(dir.isValid());
@@ -957,12 +982,17 @@ TEST(SmartDirQueryControllerTest, ShortKeywordOnlyContentReturnsEmpty)
     definition.targets = { QStringLiteral("content") };
 
     FakeBackend backend;
+    backend.handler = [&](const SmartDirSearchRequest &) {
+        return resultWith({ root + QStringLiteral("/a.pdf") });
+    };
     SmartDirQueryController controller(&backend, queryContext(root));
     const SmartDirQueryOutcome outcome = controller.query(
             definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
 
-    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Empty);
-    EXPECT_TRUE(backend.requests.isEmpty());
+    EXPECT_EQ(outcome.state.status, SmartDirQueryStatus::Ok);
+    ASSERT_EQ(backend.requests.size(), 1);
+    EXPECT_EQ(backend.requests.first().target, SmartDirTarget::Content);
+    ASSERT_EQ(outcome.hits.size(), 1);
 }
 
 TEST(SmartDirQueryControllerTest, EntryKindFlagsReachFileNameOptions)
@@ -1159,4 +1189,38 @@ TEST(SmartDirQueryControllerTest, DisabledContentAndOcrTargetsAreNotSearched)
     EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("content")));
     EXPECT_TRUE(outcome.state.degradedTargets.contains(QStringLiteral("ocr")));
     EXPECT_EQ(outcome.hits.size(), 1);
+}
+
+TEST(SmartDirQueryControllerTest, MimeCategoriesUseSharedClassificationPostFilter)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QString root = dir.path();
+    const QString pngPath = root + QStringLiteral("/image.png");
+    const QString txtPath = root + QStringLiteral("/notes.txt");
+    {
+        QFile png(pngPath);
+        ASSERT_TRUE(png.open(QIODevice::WriteOnly));
+        png.write("\x89PNG\r\n\x1a\n", 8);
+    }
+    {
+        QFile txt(txtPath);
+        ASSERT_TRUE(txt.open(QIODevice::WriteOnly));
+        txt.write("hello");
+    }
+
+    SmartDirDefinition definition = singleRootDefinition(root);
+    definition.mimeCategories = { QStringLiteral("image") };
+
+    FakeBackend backend;
+    backend.handler = [pngPath, txtPath](const SmartDirSearchRequest &) {
+        return resultWith({ pngPath, txtPath });
+    };
+    SmartDirQueryContext context = queryContext(root);
+    SmartDirQueryController controller(&backend, context);
+    const SmartDirQueryOutcome outcome = controller.query(
+            definition, {}, QUrl(QStringLiteral("smartdirectory:///sd-test")));
+
+    ASSERT_EQ(outcome.hits.size(), 1);
+    EXPECT_EQ(outcome.hits.first().path, pngPath);
 }

@@ -1572,6 +1572,13 @@ void FileView::setFilterData(const QUrl &url, const QVariant &data)
     }
 }
 
+QVariant FileView::filterData(const QUrl &url) const
+{
+    if (url != rootUrl() || !isVisible() || !model())
+        return QVariant();
+    return model()->filterDataValue();
+}
+
 void FileView::setFilterCallback(const QUrl &url, const FileViewFilterCallback callback)
 {
     fmDebug() << "Setting filter callback for URL:" << url << "current URL:" << rootUrl();

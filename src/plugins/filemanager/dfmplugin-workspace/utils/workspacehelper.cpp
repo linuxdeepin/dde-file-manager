@@ -94,6 +94,14 @@ void WorkspaceHelper::setFilterCallback(quint64 windowId, const QUrl &url, const
         view->setFilterCallback(url, callback);
 }
 
+QVariant WorkspaceHelper::getFilterData(quint64 windowId, const QUrl &url)
+{
+    FileView *view = findFileViewByWindowID(windowId);
+    if (!view)
+        return QVariant();
+    return view->filterData(url);
+}
+
 void WorkspaceHelper::setWorkspaceMenuScene(const QString &scheme, const QString &scene)
 {
     if (!scheme.isEmpty() && !scene.isEmpty())

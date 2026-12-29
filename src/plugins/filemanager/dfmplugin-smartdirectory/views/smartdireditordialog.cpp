@@ -462,7 +462,8 @@ private:
 SmartDirEditorDialog::SmartDirEditorDialog(quint64 winId,
                                            Mode mode,
                                            const QString &ruleId,
-                                           QWidget *parent)
+                                           QWidget *parent,
+                                           const SmartDirEditorState *initialState)
     : DDialog(parent)
     , editorMode(mode)
     , windowId(winId)
@@ -512,6 +513,14 @@ SmartDirEditorDialog::SmartDirEditorDialog(quint64 winId,
         } else {
             populateState(SmartDirEditorState());
         }
+    } else if (initialState) {
+        nameManuallyEdited = false;
+        nameFollowsDescription = true;
+        populateState(*initialState);
+        QTimer::singleShot(0, this, [this]() {
+            if (!finished && !previewActive && !inPlacePreview)
+                applyPreviewNow();
+        });
     } else {
         nameManuallyEdited = false;
         nameFollowsDescription = true;
@@ -811,9 +820,11 @@ void SmartDirEditorDialog::populateState(const SmartDirEditorState &state)
     descriptionEdit->setText(state.description);
     nameEdit->setText(state.name);
     targets = state.targets;
+    targetsExplicit = state.targetsExplicit;
     entryKind = state.entryKind;
     hiddenOnly = state.hiddenOnly;
     includeHidden = state.includeHidden;
+    mimeCategories = state.mimeCategories;
     excludeNamePatterns = state.excludeNamePatterns;
     clearFieldAlerts();
     clearConditionRows();
@@ -1367,9 +1378,11 @@ SmartDirEditorState SmartDirEditorDialog::currentState() const
     state.nameManuallyEdited = nameManuallyEdited;
     state.conditions = rowConditions();
     state.targets = targets;
+    state.targetsExplicit = targetsExplicit;
     state.entryKind = entryKind;
     state.hiddenOnly = hiddenOnly;
     state.includeHidden = includeHidden;
+    state.mimeCategories = mimeCategories;
     state.excludeNamePatterns = excludeNamePatterns;
     return state;
 }
@@ -1393,9 +1406,11 @@ void SmartDirEditorDialog::applyParsedDescription()
     for (const SmartDirEditorCondition &condition : parsed.conditions)
         addConditionRow(condition);
     targets = parsed.targets;
+    targetsExplicit = false;
     entryKind = parsed.entryKind;
     hiddenOnly = parsed.hiddenOnly;
     includeHidden = parsed.includeHidden;
+    mimeCategories.clear();
     excludeNamePatterns = parsed.excludeNamePatterns;
     updatingUi = false;
 

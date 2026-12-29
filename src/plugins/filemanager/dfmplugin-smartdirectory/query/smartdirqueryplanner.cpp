@@ -5,7 +5,6 @@
 #include "smartdirqueryplanner.h"
 
 #include <dfm-base/utils/protocolutils.h>
-#include <dfm-search/dsearch_global.h>
 
 #include <QDir>
 #include <QFileInfo>
@@ -13,7 +12,6 @@
 #include <optional>
 
 DPSMARTDIR_USE_NAMESPACE
-DFM_SEARCH_USE_NS
 
 namespace {
 
@@ -60,7 +58,7 @@ SmartDirValidRoots SmartDirQueryPlanner::resolveValidRoots(const SmartDirDefinit
         const QString path = cleanRootPath(root.url.toLocalFile());
         const QFileInfo info(path);
         const bool valid = !path.isEmpty() && info.exists() && info.isDir() && info.isReadable()
-                && !DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMount(QUrl::fromLocalFile(path));
+                && !DFMBASE_NAMESPACE::ProtocolUtils::isRemoteOrNetworkMountOrContains(QUrl::fromLocalFile(path));
         if (!valid) {
             roots.invalidRoots.append(path);
             continue;
@@ -77,11 +75,6 @@ SmartDirTargetPlan SmartDirQueryPlanner::planTargets(const SmartDirDefinition &d
                                                      const SmartDirIndexSnapshot &index)
 {
     SmartDirTargetPlan plan;
-    plan.hasValidContentKeyword = std::any_of(
-            definition.keywords.cbegin(), definition.keywords.cend(),
-            [](const QString &keyword) {
-                return keyword.trimmed().length() >= DFMSEARCH::Global::kMinContentSearchKeywordLength;
-            });
 
     const SmartDirEntryKind entryKind = definition.effectiveEntryKind();
     if (definition.keywords.isEmpty()) {
@@ -98,10 +91,9 @@ SmartDirTargetPlan SmartDirQueryPlanner::planTargets(const SmartDirDefinition &d
                     plan.unknownTargets.append(targetText);
                 continue;
             }
-            if (target.value() == SmartDirTarget::Content && !plan.hasValidContentKeyword) {
-                plan.contentSkippedForShortKeywords = true;
-                continue;
-            }
+            // Short keywords are intentionally not skipped here: the normal
+            // search filename/content engines accept them as-is, and a saved
+            // search rule must keep the same result set.
             appendUnique(&plan.effectiveTargets, target.value());
         }
     }

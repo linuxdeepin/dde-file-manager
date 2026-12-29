@@ -7,6 +7,7 @@
 #include "query/smartdirtimeevaluator.h"
 
 #include <QDateTime>
+#include <QLocale>
 
 #include <gtest/gtest.h>
 
@@ -47,31 +48,69 @@ TEST(SmartDirTimeEvaluatorTest, CalendarRanges)
     EXPECT_EQ(today->start, localDateTime(2026, 12, 10));
     EXPECT_EQ(today->end, localDateTime(2026, 12, 11));
     EXPECT_TRUE(today->includeLower);
-    EXPECT_FALSE(today->includeUpper);
+    EXPECT_TRUE(today->includeUpper);
 
     const auto yesterday = SmartDirTimeEvaluator::resolve(
             calendarCondition(SmartDirCalendar::Yesterday), now);
     ASSERT_TRUE(yesterday.has_value());
     EXPECT_EQ(yesterday->start, localDateTime(2026, 12, 9));
     EXPECT_EQ(yesterday->end, localDateTime(2026, 12, 10));
+    EXPECT_TRUE(yesterday->includeUpper);
 
+    // Advanced-filter presets use the system's first day of week and end at
+    // the next midnight instead of a whole calendar period.
+    int dayDistance = QDate(2026, 12, 10).dayOfWeek() - QLocale::system().firstDayOfWeek();
+    if (dayDistance < 0)
+        dayDistance += 7;
+    const QDate weekStart = QDate(2026, 12, 10).addDays(-dayDistance);
     const auto thisWeek = SmartDirTimeEvaluator::resolve(
             calendarCondition(SmartDirCalendar::ThisWeek), now);
     ASSERT_TRUE(thisWeek.has_value());
-    EXPECT_EQ(thisWeek->start, localDateTime(2026, 12, 7));
-    EXPECT_EQ(thisWeek->end, localDateTime(2026, 12, 14));
+    EXPECT_EQ(thisWeek->start, weekStart.startOfDay());
+    EXPECT_EQ(thisWeek->end, localDateTime(2026, 12, 11));
+    EXPECT_TRUE(thisWeek->includeUpper);
+
+    const auto thisMonth = SmartDirTimeEvaluator::resolve(
+            calendarCondition(SmartDirCalendar::ThisMonth), now);
+    ASSERT_TRUE(thisMonth.has_value());
+    EXPECT_EQ(thisMonth->start, localDateTime(2026, 12, 1));
+    EXPECT_EQ(thisMonth->end, localDateTime(2026, 12, 11));
+    EXPECT_TRUE(thisMonth->includeUpper);
+
+    const auto thisYear = SmartDirTimeEvaluator::resolve(
+            calendarCondition(SmartDirCalendar::ThisYear), now);
+    ASSERT_TRUE(thisYear.has_value());
+    EXPECT_EQ(thisYear->start, localDateTime(2026, 1, 1));
+    EXPECT_EQ(thisYear->end, localDateTime(2026, 12, 11));
+    EXPECT_TRUE(thisYear->includeUpper);
+
+    const auto lastWeek = SmartDirTimeEvaluator::resolve(
+            calendarCondition(SmartDirCalendar::LastWeek), now);
+    ASSERT_TRUE(lastWeek.has_value());
+    EXPECT_EQ(lastWeek->end, weekStart.startOfDay());
+    EXPECT_TRUE(lastWeek->includeUpper);
 
     const auto lastMonth = SmartDirTimeEvaluator::resolve(
             calendarCondition(SmartDirCalendar::LastMonth), now);
     ASSERT_TRUE(lastMonth.has_value());
     EXPECT_EQ(lastMonth->start, localDateTime(2026, 11, 1));
     EXPECT_EQ(lastMonth->end, localDateTime(2026, 12, 1));
+    EXPECT_TRUE(lastMonth->includeUpper);
 
     const auto lastYear = SmartDirTimeEvaluator::resolve(
             calendarCondition(SmartDirCalendar::LastYear), now);
     ASSERT_TRUE(lastYear.has_value());
     EXPECT_EQ(lastYear->start, localDateTime(2025, 1, 1));
     EXPECT_EQ(lastYear->end, localDateTime(2026, 1, 1));
+    EXPECT_TRUE(lastYear->includeUpper);
+
+    // Not part of the advanced filter; existing semantic-aligned bounds stay.
+    const auto dayBefore = SmartDirTimeEvaluator::resolve(
+            calendarCondition(SmartDirCalendar::DayBeforeYesterday), now);
+    ASSERT_TRUE(dayBefore.has_value());
+    EXPECT_EQ(dayBefore->start, localDateTime(2026, 12, 8));
+    EXPECT_EQ(dayBefore->end, QDateTime(QDate(2026, 12, 8), QTime(23, 59, 59)));
+    EXPECT_FALSE(dayBefore->includeUpper);
 }
 
 TEST(SmartDirTimeEvaluatorTest, RelativeRanges)

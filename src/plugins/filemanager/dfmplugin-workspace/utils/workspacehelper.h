@@ -45,6 +45,7 @@ public:
     CustomTopWidgetInterface *createTopWidgetByScheme(const QString &scheme);
     void setCustomTopWidgetVisible(quint64 windowId, const QString &scheme, bool visible);
     void setFilterData(quint64 windowId, const QUrl &url, const QVariant &data);
+    QVariant getFilterData(quint64 windowId, const QUrl &url);
     void setFilterCallback(quint64 windowId, const QUrl &url, const FileViewFilterCallback callback);
     void setWorkspaceMenuScene(const QString &scheme, const QString &scene);
     void setSelectionMode(const quint64 windowID, const QAbstractItemView::SelectionMode &mode);

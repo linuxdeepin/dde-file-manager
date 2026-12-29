@@ -44,6 +44,10 @@ public:
     // and adapter creation use the same predicate. Explicit traditional search
     // syntax (for example Boolean / wildcard) vetoes semantic search here.
     static bool shouldEnableSemanticSearch(const QString &keyword);
+    // Targets enabled by the search settings, in fileName/content/ocr names.
+    // Shared by the search worker and the save-as-smart-directory snapshot so
+    // both observe the same selection without re-reading configuration later.
+    static QStringList enabledSearchTargets();
 
     static QUrl fromSearchFile(const QString &filePath);
     static QUrl fromSearchFile(const QUrl &targetUrl, const QString &keyword, const QString &winId);

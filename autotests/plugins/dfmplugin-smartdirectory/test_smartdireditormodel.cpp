@@ -5,9 +5,12 @@
 #include "test_utils.h"
 
 #include "views/smartdireditormodel.h"
+#include "views/smartdirsearchsnapshot.h"
 
 #include <QDir>
 #include <QTemporaryDir>
+#include <QVariantList>
+#include <QVariantMap>
 
 #include <gtest/gtest.h>
 
@@ -708,6 +711,264 @@ TEST(SmartDirEditorModelTest, BuildDefinitionAppliesImplicitTargetsButPreservesE
     ASSERT_TRUE(ok);
     EXPECT_EQ(explicitTargets.targets,
               (QStringList { QStringLiteral("content"), QStringLiteral("ocr") }));
+}
+
+TEST(SmartDirEditorModelTest, ZeroLowerSizeBoundOnlyAllowedWhenImported)
+{
+    SmartDirEditorCondition condition =
+            SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    condition.sizeMin = 0;
+    condition.sizeMax = 100 * 1024;
+    EXPECT_FALSE(SmartDirEditorModel::conditionComplete(condition));
+
+    condition.sizeZeroMinAllowed = true;
+    EXPECT_TRUE(SmartDirEditorModel::conditionComplete(condition));
+}
+
+TEST(SmartDirEditorModelTest, BuildPreservesImplicitMimeAndExplicitImportedTargets)
+{
+    SmartDirEditorState state = validKeywordState();
+    state.description = QStringLiteral("docs");
+    state.conditions.append(
+            SmartDirEditorCondition::makeFileType({ QStringLiteral("pdf") }));
+    state.targets = SmartDirEditorModel::defaultTargets();
+    state.targetsExplicit = true;
+    state.mimeCategories = { QStringLiteral("video"), QStringLiteral("text") };
+
+    bool ok = false;
+    const SmartDirDefinition definition =
+            SmartDirEditorModel::buildDefinition(state, buildOptions(), nullptr, &ok);
+    ASSERT_TRUE(ok);
+    EXPECT_EQ(definition.targets, SmartDirEditorModel::defaultTargets());
+    EXPECT_EQ(definition.mimeCategories,
+              (QStringList { QStringLiteral("video"), QStringLiteral("text") }));
+
+    const SmartDirEditorState reloaded = SmartDirEditorModel::fromDefinition(definition);
+    EXPECT_EQ(reloaded.mimeCategories, definition.mimeCategories);
+}
+
+TEST(SmartDirSearchSnapshotImporterTest, MapsRegularSearchFilters)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QUrl root = QUrl::fromLocalFile(dir.path());
+
+    QVariantMap size;
+    size.insert(QStringLiteral("minBytes"), qint64(0));
+    size.insert(QStringLiteral("maxBytes"), qint64(100 * 1024));
+    size.insert(QStringLiteral("minInclusive"), true);
+    size.insert(QStringLiteral("maxInclusive"), true);
+
+    QVariantMap modified;
+    modified.insert(QStringLiteral("field"), QStringLiteral("modified"));
+    modified.insert(QStringLiteral("preset"), QStringLiteral("today"));
+    QVariantMap created;
+    created.insert(QStringLiteral("field"), QStringLiteral("created"));
+    created.insert(QStringLiteral("preset"), QStringLiteral("lastMonth"));
+
+    QVariantMap snapshot;
+    snapshot.insert(QStringLiteral("version"), 1);
+    snapshot.insert(QStringLiteral("targetUrl"), root);
+    snapshot.insert(QStringLiteral("keyword"), QStringLiteral("invoice"));
+    snapshot.insert(QStringLiteral("syntax"), QStringLiteral("simple"));
+    snapshot.insert(QStringLiteral("semantic"), false);
+    snapshot.insert(QStringLiteral("targets"), QStringList { QStringLiteral("fileName") });
+    snapshot.insert(QStringLiteral("recursive"), false);
+    snapshot.insert(QStringLiteral("mimeCategory"), QStringLiteral("video"));
+    snapshot.insert(QStringLiteral("size"), size);
+    snapshot.insert(QStringLiteral("times"), QVariantList { modified, created });
+    snapshot.insert(QStringLiteral("includeHidden"), true);
+
+    SmartDirEditorState state = SmartDirSearchSnapshotImporter::import(snapshot);
+    EXPECT_EQ(state.description, QStringLiteral("invoice"));
+    EXPECT_EQ(state.name, QStringLiteral("invoice"));
+    EXPECT_TRUE(state.includeHidden);
+    EXPECT_EQ(state.targets, QStringList { QStringLiteral("fileName") });
+    EXPECT_TRUE(state.targetsExplicit);
+    EXPECT_EQ(state.mimeCategories, QStringList { QStringLiteral("video") });
+
+    const auto keywordIt = std::find_if(state.conditions.cbegin(), state.conditions.cend(),
+            [](const SmartDirEditorCondition &c) {
+                return c.dimension == SmartDirEditorDimension::Keyword;
+            });
+    ASSERT_NE(keywordIt, state.conditions.cend());
+    EXPECT_EQ(keywordIt->keywords, QStringList { QStringLiteral("invoice") });
+
+    const auto locationIt = std::find_if(state.conditions.cbegin(), state.conditions.cend(),
+            [](const SmartDirEditorCondition &c) {
+                return c.dimension == SmartDirEditorDimension::Location;
+            });
+    ASSERT_NE(locationIt, state.conditions.cend());
+    ASSERT_EQ(locationIt->roots.size(), 1);
+    EXPECT_EQ(locationIt->roots.first().url, root);
+    EXPECT_FALSE(locationIt->roots.first().recursive);
+
+    const auto sizeIt = std::find_if(state.conditions.cbegin(), state.conditions.cend(),
+            [](const SmartDirEditorCondition &c) {
+                return c.dimension == SmartDirEditorDimension::Size;
+            });
+    ASSERT_NE(sizeIt, state.conditions.cend());
+    ASSERT_TRUE(sizeIt->sizeMin.has_value());
+    EXPECT_EQ(sizeIt->sizeMin.value(), 0);
+    EXPECT_EQ(sizeIt->sizeMax.value(), 100 * 1024);
+    EXPECT_TRUE(sizeIt->sizeZeroMinAllowed);
+    EXPECT_TRUE(SmartDirEditorModel::conditionComplete(*sizeIt));
+
+    int timeCount = 0;
+    for (const SmartDirEditorCondition &c : state.conditions) {
+        if (c.dimension == SmartDirEditorDimension::Time) {
+            ++timeCount;
+            if (c.time.field == SmartDirTimeField::Modified)
+                EXPECT_EQ(c.time.calendar, SmartDirCalendar::Today);
+            if (c.time.field == SmartDirTimeField::Created)
+                EXPECT_EQ(c.time.calendar, SmartDirCalendar::LastMonth);
+        }
+    }
+    EXPECT_EQ(timeCount, 2);
+}
+
+TEST(SmartDirSearchSnapshotImporterTest, SplitsBooleanKeywordsAndKeepsWildcard)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    QUrl root = QUrl::fromLocalFile(dir.path());
+
+    auto buildSnapshot = [&](const QString &keyword, const QString &syntax) {
+        QVariantMap snapshot;
+        snapshot.insert(QStringLiteral("version"), 1);
+        snapshot.insert(QStringLiteral("targetUrl"), root);
+        snapshot.insert(QStringLiteral("keyword"), keyword);
+        snapshot.insert(QStringLiteral("syntax"), syntax);
+        snapshot.insert(QStringLiteral("semantic"), false);
+        snapshot.insert(QStringLiteral("targets"), QStringList { QStringLiteral("fileName"),
+                                                                  QStringLiteral("ocr") });
+        snapshot.insert(QStringLiteral("recursive"), true);
+        return snapshot;
+    };
+
+    SmartDirEditorState booleanState = SmartDirSearchSnapshotImporter::import(
+            buildSnapshot(QStringLiteral("foo  bar"), QStringLiteral("boolean")));
+    const auto booleanKeyword = std::find_if(booleanState.conditions.cbegin(),
+                                             booleanState.conditions.cend(),
+            [](const SmartDirEditorCondition &c) {
+                return c.dimension == SmartDirEditorDimension::Keyword;
+            });
+    ASSERT_NE(booleanKeyword, booleanState.conditions.cend());
+    EXPECT_EQ(booleanKeyword->keywords,
+              (QStringList { QStringLiteral("foo"), QStringLiteral("bar") }));
+    EXPECT_EQ(booleanState.targets,
+              (QStringList { QStringLiteral("fileName"), QStringLiteral("ocr") }));
+    EXPECT_TRUE(booleanState.targetsExplicit);
+
+    SmartDirEditorState wildcardState = SmartDirSearchSnapshotImporter::import(
+            buildSnapshot(QStringLiteral("*.abc?.test"), QStringLiteral("wildcard")));
+    const auto wildcardKeyword = std::find_if(wildcardState.conditions.cbegin(),
+                                              wildcardState.conditions.cend(),
+            [](const SmartDirEditorCondition &c) {
+                return c.dimension == SmartDirEditorDimension::Keyword;
+            });
+    ASSERT_NE(wildcardKeyword, wildcardState.conditions.cend());
+    EXPECT_EQ(wildcardKeyword->keywords,
+              QStringList { QStringLiteral("*.abc?.test") });
+}
+
+TEST(SmartDirSearchSnapshotImporterTest, NaturalLanguageWinsAndKeepsImplicitFilters)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QUrl root = QUrl::fromLocalFile(dir.path());
+
+    QVariantMap today;
+    today.insert(QStringLiteral("field"), QStringLiteral("modified"));
+    today.insert(QStringLiteral("preset"), QStringLiteral("today"));
+
+    QVariantMap snapshot;
+    snapshot.insert(QStringLiteral("version"), 1);
+    snapshot.insert(QStringLiteral("targetUrl"), root);
+    snapshot.insert(QStringLiteral("keyword"), QStringLiteral("昨天修改的发票"));
+    snapshot.insert(QStringLiteral("syntax"), QStringLiteral("simple"));
+    snapshot.insert(QStringLiteral("semantic"), true);
+    snapshot.insert(QStringLiteral("targets"), QStringList { QStringLiteral("fileName"),
+                                                             QStringLiteral("content") });
+    snapshot.insert(QStringLiteral("recursive"), true);
+    snapshot.insert(QStringLiteral("mimeCategory"), QStringLiteral("text"));
+    snapshot.insert(QStringLiteral("times"), QVariantList { today });
+
+    SmartDirEditorState state = SmartDirSearchSnapshotImporter::import(snapshot);
+    EXPECT_EQ(state.description, QStringLiteral("昨天修改的发票"));
+    EXPECT_EQ(state.targets,
+              (QStringList { QStringLiteral("fileName"), QStringLiteral("content") }));
+    EXPECT_TRUE(state.targetsExplicit);
+    EXPECT_EQ(state.mimeCategories, QStringList { QStringLiteral("text") });
+
+    int modifiedCount = 0;
+    bool sawYesterday = false;
+    for (const SmartDirEditorCondition &c : state.conditions) {
+        if (c.dimension == SmartDirEditorDimension::Time
+            && c.time.field == SmartDirTimeField::Modified) {
+            ++modifiedCount;
+            sawYesterday = c.time.semantic == SmartDirTimeSemantic::Calendar
+                    && c.time.calendar == SmartDirCalendar::Yesterday;
+        }
+    }
+    EXPECT_EQ(modifiedCount, 1);
+    EXPECT_TRUE(sawYesterday);
+
+    const bool hasLocation = std::any_of(state.conditions.cbegin(), state.conditions.cend(),
+            [](const SmartDirEditorCondition &c) {
+                return c.dimension == SmartDirEditorDimension::Location;
+            });
+    EXPECT_TRUE(hasLocation);
+}
+
+TEST(SmartDirSearchSnapshotImporterTest, UnknownVersionReturnsEmptyDraft)
+{
+    QVariantMap snapshot;
+    snapshot.insert(QStringLiteral("version"), 99);
+    snapshot.insert(QStringLiteral("keyword"), QStringLiteral("invoice"));
+    const SmartDirEditorState state = SmartDirSearchSnapshotImporter::import(snapshot);
+    EXPECT_TRUE(state.conditions.isEmpty());
+    EXPECT_TRUE(state.mimeCategories.isEmpty());
+}
+
+TEST(SmartDirSearchSnapshotImporterTest, MissingRootDoesNotFallBackToHome)
+{
+    QVariantMap snapshot;
+    snapshot.insert(QStringLiteral("version"), 1);
+    snapshot.insert(QStringLiteral("keyword"), QStringLiteral("invoice"));
+    snapshot.insert(QStringLiteral("syntax"), QStringLiteral("simple"));
+    snapshot.insert(QStringLiteral("recursive"), true);
+    const SmartDirEditorState state = SmartDirSearchSnapshotImporter::import(snapshot);
+    EXPECT_TRUE(state.conditions.isEmpty());
+}
+
+TEST(SmartDirSearchSnapshotImporterTest, RemoteGvfsRootIsRejectedBeforeDialog)
+{
+    QVariantMap snapshot;
+    snapshot.insert(QStringLiteral("version"), 1);
+    snapshot.insert(QStringLiteral("targetUrl"),
+                    QUrl::fromLocalFile(QStringLiteral(
+                            "/run/user/1000/gvfs/sftp:host=127.0.0.1,user=user/home/user/Downloads")));
+    snapshot.insert(QStringLiteral("keyword"), QStringLiteral("invoice"));
+    snapshot.insert(QStringLiteral("syntax"), QStringLiteral("simple"));
+    snapshot.insert(QStringLiteral("recursive"), true);
+    const SmartDirEditorState state = SmartDirSearchSnapshotImporter::import(snapshot);
+    EXPECT_TRUE(state.conditions.isEmpty());
+}
+
+TEST(SmartDirEditorModelTest, InvalidLocationDoesNotWidenPreviewToHome)
+{
+    SmartDirEditorState state = validKeywordState();
+    state.conditions.append(SmartDirEditorCondition::makeLocation(
+            { SmartDirRoot { QUrl::fromLocalFile(QStringLiteral("/no/such/dir")), true } }));
+    const QList<SmartDirEditorCondition> complete =
+            SmartDirEditorModel::completeConditions(state.conditions);
+
+    bool ok = false;
+    const SmartDirDefinition definition = SmartDirEditorModel::buildDefinition(
+            state, buildOptions(), &complete, &ok);
+    EXPECT_FALSE(ok);
+    EXPECT_TRUE(definition.roots.isEmpty());
 }
 
 

@@ -145,6 +145,22 @@ bool SearchHelper::shouldEnableSemanticSearch(const QString &keyword)
     return checker.isSemanticQuery(keyword);
 }
 
+QStringList SearchHelper::enabledSearchTargets()
+{
+    QStringList targets { QStringLiteral("fileName") };
+    if (DConfigManager::instance()->value(DConfig::kSearchCfgPath,
+                                          DConfig::kEnableFullTextSearch, false)
+                .toBool()) {
+        targets.append(QStringLiteral("content"));
+    }
+    if (DConfigManager::instance()->value(DConfig::kSearchCfgPath,
+                                          DConfig::kEnableOcrTextSearch, false)
+                .toBool()) {
+        targets.append(QStringLiteral("ocr"));
+    }
+    return targets;
+}
+
 QUrl SearchHelper::viewModelUrl(const QUrl &url)
 {
     if (url.scheme() != scheme() || !url.hasQuery())

@@ -11,6 +11,8 @@
 #include <dfm-search/ocrtextsearchapi.h>
 #include <dfm-search/searchfactory.h>
 
+#include <algorithm>
+
 DPSMARTDIR_USE_NAMESPACE
 DFM_SEARCH_USE_NS
 
@@ -31,12 +33,22 @@ SearchEntryKind searchEntryKind(SmartDirEntryKind kind)
 
 }   // namespace
 
-SearchQuery SmartDirOptionsBuilder::buildQuery(const QStringList &keywords, bool hasExtensions)
+SearchQuery SmartDirOptionsBuilder::buildQuery(const QStringList &keywords, bool hasExtensions,
+                                               SmartDirTarget target)
 {
-    // Mirrors SemanticQueryBuilder::build so stored rules produce the same
-    // query as dfm-searcher's semantic path.
-    if (keywords.size() == 1)
-        return SearchFactory::createQuery(keywords.first());
+    // Mirrors the normal search query syntax: whitespace splits into Boolean
+    // AND terms; a single no-whitespace pattern with * or ? is Wildcard only
+    // for the filename target, while content/OCR keep a Simple query.
+    if (keywords.size() == 1) {
+        const QString &keyword = keywords.first();
+        const bool hasWhitespace = std::any_of(keyword.cbegin(), keyword.cend(),
+                                               [](QChar ch) { return ch.isSpace(); });
+        if (target == SmartDirTarget::FileName && !hasWhitespace
+            && (keyword.contains(QLatin1Char('*')) || keyword.contains(QLatin1Char('?')))) {
+            return SearchQuery(keyword, SearchQuery::Type::Wildcard);
+        }
+        return SearchFactory::createQuery(keyword);
+    }
 
     if (keywords.size() > 1)
         return SearchFactory::createQuery(keywords, SearchQuery::Type::Boolean);
@@ -93,11 +105,13 @@ bool SmartDirOptionsBuilder::build(const SmartDirOptionsRequest &request,
             api.setFileExtensions(request.extensions);
     } else if (request.target == SmartDirTarget::Content) {
         ContentOptionsAPI api(built);
+        api.setFullTextRetrievalEnabled(false);
         api.setFilenameContentMixedAndSearchEnabled(true);
         if (!request.extensions.isEmpty())
             api.setFileExtensions(request.extensions);
     } else {
         OcrTextOptionsAPI api(built);
+        api.setFullTextRetrievalEnabled(false);
         api.setFilenameOcrContentMixedAndSearchEnabled(true);
         if (!request.extensions.isEmpty())
             api.setFileExtensions(request.extensions);
@@ -132,7 +146,7 @@ bool SmartDirOptionsBuilder::build(const SmartDirOptionsRequest &request,
         built.setTimeRangeFilters(timeFilters);
     }
 
-    *query = buildQuery(request.keywords, !request.extensions.isEmpty());
+    *query = buildQuery(request.keywords, !request.extensions.isEmpty(), request.target);
     *options = built;
     return true;
 }

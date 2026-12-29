@@ -90,6 +90,7 @@ public:
     QStringList getNameFilters() const;
 
     void setFilterData(const QVariant &data);
+    QVariant filterDataValue() const;
     void setFilterCallback(const FileViewFilterCallback callback);
 
     void toggleHiddenFiles();

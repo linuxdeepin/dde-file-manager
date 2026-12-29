@@ -1342,3 +1342,30 @@ TEST(SmartDirConditionRowTest, SpinBoxAlertBubbleHidesWhenCleared)
     }
     EXPECT_FALSE(doubleStillVisible);
 }
+
+TEST(SmartDirConditionRowTest, ImportedZeroLowerSizeBoundPassesSubmitChecks)
+{
+    SmartDirEditorCondition condition =
+            SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    condition.sizeMin = 0;
+    condition.sizeMax = 100 * 1024;
+    condition.sizeZeroMinAllowed = true;
+    SmartDirConditionRow row(condition);
+
+    const QList<SmartDirFieldIssue> issues = row.applySubmitChecks();
+    EXPECT_TRUE(issues.isEmpty());
+    EXPECT_EQ(row.condition().sizeMin.value(), 0);
+    EXPECT_EQ(row.condition().sizeMin.value(), 0);
+}
+
+TEST(SmartDirConditionRowTest, ZeroLowerSizeBoundWithoutImportFlagStillRejected)
+{
+    SmartDirEditorCondition condition =
+            SmartDirEditorCondition::makeSize(SmartDirSizeOperator::Between);
+    condition.sizeMin = 0;
+    condition.sizeMax = 100 * 1024;
+    SmartDirConditionRow row(condition);
+
+    const QList<SmartDirFieldIssue> issues = row.applySubmitChecks();
+    EXPECT_FALSE(issues.isEmpty());
+}
