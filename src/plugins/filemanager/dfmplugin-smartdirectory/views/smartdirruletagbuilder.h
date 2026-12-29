@@ -8,6 +8,7 @@
 #include "dfmplugin_smartdirectory_global.h"
 #include "storage/smartdirdefinition.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QList>
 #include <QString>
@@ -27,6 +28,8 @@ struct SmartDirRuleTag
 
 class SmartDirRuleTagBuilder
 {
+    Q_DECLARE_TR_FUNCTIONS(SmartDirRuleBar)
+
 public:
     // Optional: expand a type category (e.g. "document") to the extensions it
     // contains. Kept injectable so the builder stays a pure function in tests.

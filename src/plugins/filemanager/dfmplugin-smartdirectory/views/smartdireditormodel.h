@@ -9,6 +9,7 @@
 #include "storage/smartdirdefinition.h"
 #include "views/smartdireditorcondition.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QList>
 #include <QString>
@@ -61,6 +62,8 @@ struct SmartDirMappedIntent
 // automation, conversion between UI condition rows and the stored definition.
 class SmartDirEditorModel
 {
+    Q_DECLARE_TR_FUNCTIONS(SmartDirEditorDialog)
+
 public:
     static QStringList defaultTargets();
     static QStringList deriveImplicitTargets(const QList<SmartDirEditorCondition> &conditions,
@@ -79,8 +82,7 @@ public:
     static QString autoName(const QString &description,
                             const QList<SmartDirEditorCondition> &conditions);
     static SmartDirMappedIntent mapDescription(const QString &description);
-    static bool conditionComplete(const SmartDirEditorCondition &condition,
-                                  QString *error = nullptr);
+    static bool conditionComplete(const SmartDirEditorCondition &condition);
     static QString descriptionError(const QString &description, int maxDescriptionLength);
     static QString nameError(const SmartDirEditorState &state);
     static bool validateState(const SmartDirEditorState &state,

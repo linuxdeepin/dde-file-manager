@@ -29,11 +29,6 @@ DFM_SEARCH_USE_NS
 
 namespace {
 
-QString tr(const char *text)
-{
-    return QCoreApplication::translate("SmartDirEditorDialog", text);
-}
-
 QString trimmedPath(const QString &path)
 {
     if (path.isEmpty())
@@ -63,9 +58,9 @@ QString timeValueSummary(const SmartDirEditorCondition &condition)
         return SmartDirEditorModel::calendarLabel(condition.time.calendar);
     case SmartDirTimeSemantic::Relative:
         return QStringLiteral("%1 %2 %3")
-                .arg(tr("last"))
+                .arg(SmartDirEditorModel::tr("last"))
                 .arg(condition.time.durationValue)
-                .arg(tr("days"));
+                .arg(SmartDirEditorModel::tr("days"));
     case SmartDirTimeSemantic::Fixed: {
         const bool hasStart = condition.time.start.isValid();
         const bool hasEnd = condition.time.end.isValid();
@@ -439,15 +434,15 @@ QString SmartDirEditorModel::dimensionLabel(SmartDirEditorDimension dimension)
 {
     switch (dimension) {
     case SmartDirEditorDimension::Keyword:
-        return tr("Keyword");
+        return SmartDirEditorModel::tr("Keyword");
     case SmartDirEditorDimension::FileType:
-        return tr("File type");
+        return SmartDirEditorModel::tr("File type");
     case SmartDirEditorDimension::Time:
-        return tr("Time");
+        return SmartDirEditorModel::tr("Time");
     case SmartDirEditorDimension::Location:
-        return tr("Location");
+        return SmartDirEditorModel::tr("Location");
     case SmartDirEditorDimension::Size:
-        return tr("Size");
+        return SmartDirEditorModel::tr("Size");
     }
     return QString();
 }
@@ -455,19 +450,19 @@ QString SmartDirEditorModel::dimensionLabel(SmartDirEditorDimension dimension)
 QString SmartDirEditorModel::typeLabel(const QString &type)
 {
     static const QHash<QString, QString> names {
-        { QStringLiteral("word"), tr("Word document") },
-        { QStringLiteral("pdf"), tr("PDF document") },
-        { QStringLiteral("excel"), tr("Excel spreadsheet") },
-        { QStringLiteral("ppt"), tr("PPT presentation") },
-        { QStringLiteral("document"), tr("Documents") },
-        { QStringLiteral("spreadsheet"), tr("Spreadsheets") },
-        { QStringLiteral("presentation"), tr("Presentations") },
-        { QStringLiteral("image"), tr("Images") },
-        { QStringLiteral("video"), tr("Videos") },
-        { QStringLiteral("audio"), tr("Audio") },
-        { QStringLiteral("archive"), tr("Archives") },
-        { QStringLiteral("application"), tr("Applications") },
-        { QStringLiteral("design"), tr("Design files") }
+        { QStringLiteral("word"), SmartDirEditorModel::tr("Word document") },
+        { QStringLiteral("pdf"), SmartDirEditorModel::tr("PDF document") },
+        { QStringLiteral("excel"), SmartDirEditorModel::tr("Excel spreadsheet") },
+        { QStringLiteral("ppt"), SmartDirEditorModel::tr("PPT presentation") },
+        { QStringLiteral("document"), SmartDirEditorModel::tr("Documents") },
+        { QStringLiteral("spreadsheet"), SmartDirEditorModel::tr("Spreadsheets") },
+        { QStringLiteral("presentation"), SmartDirEditorModel::tr("Presentations") },
+        { QStringLiteral("image"), SmartDirEditorModel::tr("Images") },
+        { QStringLiteral("video"), SmartDirEditorModel::tr("Videos") },
+        { QStringLiteral("audio"), SmartDirEditorModel::tr("Audio") },
+        { QStringLiteral("archive"), SmartDirEditorModel::tr("Archives") },
+        { QStringLiteral("application"), SmartDirEditorModel::tr("Applications") },
+        { QStringLiteral("design"), SmartDirEditorModel::tr("Design files") }
     };
     return names.value(type, type);
 }
@@ -482,38 +477,38 @@ QString SmartDirEditorModel::timeFieldLabel(SmartDirTimeField field)
 {
     switch (field) {
     case SmartDirTimeField::Created:
-        return tr("Created");
+        return SmartDirEditorModel::tr("Created");
     case SmartDirTimeField::Modified:
-        return tr("Modified");
+        return SmartDirEditorModel::tr("Modified");
     case SmartDirTimeField::Accessed:
-        return tr("Accessed");
+        return SmartDirEditorModel::tr("Accessed");
     case SmartDirTimeField::BirthOrModify:
-        return tr("Created or modified");
+        return SmartDirEditorModel::tr("Created or modified");
     }
-    return tr("Modified");
+    return SmartDirEditorModel::tr("Modified");
 }
 
 QString SmartDirEditorModel::calendarLabel(SmartDirCalendar calendar)
 {
     switch (calendar) {
     case SmartDirCalendar::Today:
-        return tr("Today");
+        return SmartDirEditorModel::tr("Today");
     case SmartDirCalendar::Yesterday:
-        return tr("Yesterday");
+        return SmartDirEditorModel::tr("Yesterday");
     case SmartDirCalendar::DayBeforeYesterday:
-        return tr("Day before yesterday");
+        return SmartDirEditorModel::tr("Day before yesterday");
     case SmartDirCalendar::ThisWeek:
-        return tr("This week");
+        return SmartDirEditorModel::tr("This week");
     case SmartDirCalendar::LastWeek:
-        return tr("Last week");
+        return SmartDirEditorModel::tr("Last week");
     case SmartDirCalendar::ThisMonth:
-        return tr("This month");
+        return SmartDirEditorModel::tr("This month");
     case SmartDirCalendar::LastMonth:
-        return tr("Last month");
+        return SmartDirEditorModel::tr("Last month");
     case SmartDirCalendar::ThisYear:
-        return tr("This year");
+        return SmartDirEditorModel::tr("This year");
     case SmartDirCalendar::LastYear:
-        return tr("Last year");
+        return SmartDirEditorModel::tr("Last year");
     }
     return QString();
 }
@@ -558,19 +553,21 @@ QString SmartDirEditorModel::pathLabel(const QUrl &url)
     const QString path = trimmedPath(url.toLocalFile());
     const QString home = trimmedPath(QDir::homePath());
     if (path == home)
-        return tr("Home");
+        return SmartDirEditorModel::tr("Home");
 
-    const QList<QPair<QStandardPaths::StandardLocation, const char *>> standardLocations {
-        { QStandardPaths::DesktopLocation, "Desktop" },
-        { QStandardPaths::DownloadLocation, "Downloads" },
-        { QStandardPaths::DocumentsLocation, "Documents" },
-        { QStandardPaths::PicturesLocation, "Pictures" }
+    const auto matches = [&path](QStandardPaths::StandardLocation location) {
+        const QString candidate =
+                trimmedPath(QStandardPaths::writableLocation(location));
+        return !candidate.isEmpty() && candidate == path;
     };
-    for (const auto &entry : standardLocations) {
-        const QString candidate = trimmedPath(QStandardPaths::writableLocation(entry.first));
-        if (!candidate.isEmpty() && candidate == path)
-            return tr(entry.second);
-    }
+    if (matches(QStandardPaths::DesktopLocation))
+        return SmartDirEditorModel::tr("Desktop");
+    if (matches(QStandardPaths::DownloadLocation))
+        return SmartDirEditorModel::tr("Downloads");
+    if (matches(QStandardPaths::DocumentsLocation))
+        return SmartDirEditorModel::tr("Documents");
+    if (matches(QStandardPaths::PicturesLocation))
+        return SmartDirEditorModel::tr("Pictures");
 
     const QFileInfo info(path);
     const QString name = info.fileName();
@@ -668,25 +665,19 @@ QString SmartDirEditorModel::autoName(const QString &description,
     }
 
     if (parts.isEmpty())
-        return tr("Smart Directory");
+        return SmartDirEditorModel::tr("Smart Directory");
     return parts.join(QStringLiteral(" · ")).left(kMaxSmartDirNameLength);
 }
 
-bool SmartDirEditorModel::conditionComplete(const SmartDirEditorCondition &condition, QString *error)
+bool SmartDirEditorModel::conditionComplete(const SmartDirEditorCondition &condition)
 {
-    const auto fail = [error](const QString &text) {
-        if (error)
-            *error = text;
-        return false;
-    };
-
     switch (condition.dimension) {
     case SmartDirEditorDimension::Keyword:
         for (const QString &keyword : condition.keywords) {
             if (!keyword.trimmed().isEmpty())
                 return true;
         }
-        return fail(tr("Enter at least one keyword."));
+        return false;
     case SmartDirEditorDimension::FileType:
         if (!condition.fileTypes.isEmpty() || !condition.extensions.isEmpty())
             return true;
@@ -695,70 +686,55 @@ bool SmartDirEditorModel::conditionComplete(const SmartDirEditorCondition &condi
             if (!condition.fileTypes.contains(it.key()) && !it.value().isEmpty())
                 return true;
         }
-        return fail(tr("Select at least one file type."));
+        return false;
     case SmartDirEditorDimension::Time:
         if (!condition.timeSelected)
-            return fail(tr("Select a time range."));
+            return false;
         switch (condition.time.semantic) {
         case SmartDirTimeSemantic::Calendar:
             return true;
         case SmartDirTimeSemantic::Relative:
-            if (condition.time.durationValue >= 1 && condition.time.durationValue <= kMaxRelativeDays)
-                return true;
-            return fail(tr("Enter a valid number of days between 1 and %1.").arg(kMaxRelativeDays));
+            return condition.time.durationValue >= 1
+                    && condition.time.durationValue <= kMaxRelativeDays;
         case SmartDirTimeSemantic::Fixed: {
             const bool hasStart = condition.time.start.isValid();
             const bool hasEnd = condition.time.end.isValid();
             if (!hasStart && !hasEnd)
-                return fail(tr("Select at least a start or end date."));
-            if (hasStart && hasEnd && condition.time.start > condition.time.end)
-                return fail(tr("Start date must not be later than end date."));
-            return true;
+                return false;
+            return !(hasStart && hasEnd && condition.time.start > condition.time.end);
         }
         }
-        return fail(tr("Select a time range."));
+        return false;
     case SmartDirEditorDimension::Location:
         if (condition.locationInvalid)
-            return fail(condition.locationInvalidMessage.isEmpty()
-                                ? tr("The selected directory does not exist or is not accessible. "
-                                     "Select another local directory.")
-                                : condition.locationInvalidMessage);
+            return false;
         if (condition.roots.isEmpty())
-            return fail(tr("Select a location."));
+            return false;
         for (const SmartDirRoot &root : condition.roots) {
             if (!SmartDirDefinition::isLocalAbsoluteUrl(root.url)
                 || !isAvailableRootPath(root.url.toLocalFile())) {
-                return fail(tr("The selected directory does not exist or is not accessible. "
-                               "Select another local directory."));
+                return false;
             }
         }
         return true;
     case SmartDirEditorDimension::Size:
         switch (condition.sizeOperator) {
         case SmartDirSizeOperator::GreaterThan:
-            if (condition.sizeMin.has_value() && condition.sizeMin.value() > 0)
-                return true;
-            return fail(tr("Enter a value greater than 0."));
+            return condition.sizeMin.has_value() && condition.sizeMin.value() > 0;
         case SmartDirSizeOperator::LessThan:
-            if (condition.sizeMax.has_value() && condition.sizeMax.value() > 0)
-                return true;
-            return fail(tr("Enter a value greater than 0."));
+            return condition.sizeMax.has_value() && condition.sizeMax.value() > 0;
         case SmartDirSizeOperator::Between: {
             const bool minValid = condition.sizeMin.has_value()
                     && (condition.sizeMin.value() > 0
                         || (condition.sizeZeroMinAllowed && condition.sizeMin.value() == 0));
-            if (!condition.sizeMin.has_value() || !condition.sizeMax.has_value()
-                || !minValid || condition.sizeMax.value() <= 0) {
-                return fail(tr("Enter a value greater than 0."));
-            }
-            if (condition.sizeMax.value() <= condition.sizeMin.value())
-                return fail(tr("Size upper limit must be greater than the lower limit."));
-            return true;
+            return condition.sizeMax.has_value() && minValid
+                    && condition.sizeMax.value() > 0
+                    && condition.sizeMax.value() > condition.sizeMin.value();
         }
         }
-        return fail(tr("Enter a value greater than 0."));
+        return false;
     }
-    return fail(tr("Invalid condition."));
+    return false;
 }
 
 QString SmartDirEditorModel::descriptionError(const QString &description,
@@ -766,7 +742,7 @@ QString SmartDirEditorModel::descriptionError(const QString &description,
 {
     if (maxDescriptionLength > 0
         && description.trimmed().size() > maxDescriptionLength) {
-        return tr("The description must not exceed %1 characters.").arg(maxDescriptionLength);
+        return SmartDirEditorModel::tr("The description must not exceed %1 characters.").arg(maxDescriptionLength);
     }
     return QString();
 }
@@ -774,12 +750,12 @@ QString SmartDirEditorModel::descriptionError(const QString &description,
 QString SmartDirEditorModel::nameError(const SmartDirEditorState &state)
 {
     if (state.name.isEmpty())
-        return tr("Enter a directory name.");
+        return SmartDirEditorModel::tr("Enter a directory name.");
     const QString trimmed = state.name.trimmed();
     if (trimmed.isEmpty())
-        return tr("The name cannot contain only whitespace.");
+        return SmartDirEditorModel::tr("The name cannot contain only whitespace.");
     if (trimmed.size() > kMaxSmartDirNameLength)
-        return tr("The name must not exceed 64 characters.");
+        return SmartDirEditorModel::tr("The name must not exceed 64 characters.");
     return QString();
 }
 
@@ -940,18 +916,17 @@ bool SmartDirEditorModel::validateState(const SmartDirEditorState &state,
         return fail(descriptionProblem);
 
     if (state.conditions.isEmpty())
-        return fail(tr("Add at least one condition before saving."));
+        return fail(SmartDirEditorModel::tr("Invalid condition."));
 
     QSet<int> timeFields;
     bool hasLocationCondition = false;
     for (const SmartDirEditorCondition &condition : state.conditions) {
-        QString detail;
-        if (!conditionComplete(condition, &detail))
-            return fail(detail);
+        if (!conditionComplete(condition))
+            return fail(SmartDirEditorModel::tr("Invalid condition."));
         if (condition.dimension == SmartDirEditorDimension::Time) {
             const int field = static_cast<int>(condition.time.field);
             if (timeFields.contains(field))
-                return fail(tr("Only one condition per time field is allowed."));
+                return fail(SmartDirEditorModel::tr("Invalid condition."));
             timeFields.insert(field);
         } else if (condition.dimension == SmartDirEditorDimension::Location) {
             hasLocationCondition = true;
@@ -959,15 +934,15 @@ bool SmartDirEditorModel::validateState(const SmartDirEditorState &state,
     }
 
     if (!hasLocationCondition && !isAvailableRootPath(QDir::homePath()))
-        return fail(tr("Select at least one location."));
+        return fail(SmartDirEditorModel::tr("Select at least one location."));
 
     if (state.targets.isEmpty())
-        return fail(tr("Select at least one search target."));
+        return fail(SmartDirEditorModel::tr("Invalid condition."));
     for (const QString &target : state.targets) {
         if (target != QLatin1String("fileName")
             && target != QLatin1String("content")
             && target != QLatin1String("ocr")) {
-            return fail(tr("Unknown search target."));
+            return fail(SmartDirEditorModel::tr("Invalid condition."));
         }
     }
 

@@ -15,47 +15,42 @@ DPSMARTDIR_USE_NAMESPACE
 
 namespace {
 
-QString tr(const char *text)
-{
-    return QCoreApplication::translate("SmartDirRuleBar", text);
-}
-
 QString fieldText(SmartDirTimeField field)
 {
     switch (field) {
     case SmartDirTimeField::Created:
-        return tr("created");
+        return SmartDirRuleTagBuilder::tr("created");
     case SmartDirTimeField::Modified:
-        return tr("modified");
+        return SmartDirRuleTagBuilder::tr("modified");
     case SmartDirTimeField::Accessed:
-        return tr("accessed");
+        return SmartDirRuleTagBuilder::tr("accessed");
     case SmartDirTimeField::BirthOrModify:
-        return tr("created or modified");
+        return SmartDirRuleTagBuilder::tr("created or modified");
     }
-    return tr("modified");
+    return SmartDirRuleTagBuilder::tr("modified");
 }
 
 QString calendarText(SmartDirCalendar calendar)
 {
     switch (calendar) {
     case SmartDirCalendar::Today:
-        return tr("today");
+        return SmartDirRuleTagBuilder::tr("today");
     case SmartDirCalendar::Yesterday:
-        return tr("yesterday");
+        return SmartDirRuleTagBuilder::tr("yesterday");
     case SmartDirCalendar::DayBeforeYesterday:
-        return tr("the day before yesterday");
+        return SmartDirRuleTagBuilder::tr("the day before yesterday");
     case SmartDirCalendar::ThisWeek:
-        return tr("this week");
+        return SmartDirRuleTagBuilder::tr("this week");
     case SmartDirCalendar::LastWeek:
-        return tr("last week");
+        return SmartDirRuleTagBuilder::tr("last week");
     case SmartDirCalendar::ThisMonth:
-        return tr("this month");
+        return SmartDirRuleTagBuilder::tr("this month");
     case SmartDirCalendar::LastMonth:
-        return tr("last month");
+        return SmartDirRuleTagBuilder::tr("last month");
     case SmartDirCalendar::ThisYear:
-        return tr("this year");
+        return SmartDirRuleTagBuilder::tr("this year");
     case SmartDirCalendar::LastYear:
-        return tr("last year");
+        return SmartDirRuleTagBuilder::tr("last year");
     }
     return QString();
 }
@@ -67,9 +62,9 @@ QString timeText(const SmartDirTimeCondition &condition)
     case SmartDirTimeSemantic::Calendar:
         return QStringLiteral("%1 %2").arg(calendarText(condition.calendar), field);
     case SmartDirTimeSemantic::Relative:
-        return QStringLiteral("%1 %2 %3").arg(tr("last"),
+        return QStringLiteral("%1 %2 %3").arg(SmartDirRuleTagBuilder::tr("last"),
                                               QString::number(condition.durationValue),
-                                              QStringLiteral("%1 %2").arg(tr("days"), field));
+                                              QStringLiteral("%1 %2").arg(SmartDirRuleTagBuilder::tr("days"), field));
     case SmartDirTimeSemantic::Fixed: {
         const bool hasStart = condition.start.isValid();
         const bool hasEnd = condition.end.isValid();
@@ -97,21 +92,21 @@ QStringList timeDetails(const SmartDirTimeCondition &condition, const QDateTime 
         details.append(QStringLiteral("%1 – %2").arg(range->start.toString(Qt::ISODate),
                                                      range->end.toString(Qt::ISODate)));
         details.append(condition.semantic == SmartDirTimeSemantic::Fixed
-                               ? tr("Fixed range")
-                               : tr("Recalculated on refresh"));
+                               ? SmartDirRuleTagBuilder::tr("Fixed range")
+                               : SmartDirRuleTagBuilder::tr("Recalculated on refresh"));
     }
     switch (condition.field) {
     case SmartDirTimeField::Created:
-        details.append(tr("Creation time"));
+        details.append(SmartDirRuleTagBuilder::tr("Creation time"));
         break;
     case SmartDirTimeField::Modified:
-        details.append(tr("Modification time"));
+        details.append(SmartDirRuleTagBuilder::tr("Modification time"));
         break;
     case SmartDirTimeField::Accessed:
-        details.append(tr("Access time"));
+        details.append(SmartDirRuleTagBuilder::tr("Access time"));
         break;
     case SmartDirTimeField::BirthOrModify:
-        details.append(tr("Creation or modification time"));
+        details.append(SmartDirRuleTagBuilder::tr("Creation or modification time"));
         break;
     }
     return details;
@@ -120,19 +115,19 @@ QStringList timeDetails(const SmartDirTimeCondition &condition, const QDateTime 
 QString typeText(const QString &type)
 {
     static const QHash<QString, QString> names {
-        { QStringLiteral("word"), tr("Word") },
-        { QStringLiteral("pdf"), tr("PDF") },
-        { QStringLiteral("excel"), tr("Excel") },
-        { QStringLiteral("ppt"), tr("PPT") },
-        { QStringLiteral("document"), tr("Documents") },
-        { QStringLiteral("spreadsheet"), tr("Spreadsheets") },
-        { QStringLiteral("presentation"), tr("Presentations") },
-        { QStringLiteral("image"), tr("Images") },
-        { QStringLiteral("video"), tr("Videos") },
-        { QStringLiteral("audio"), tr("Audio") },
-        { QStringLiteral("archive"), tr("Archives") },
-        { QStringLiteral("application"), tr("Applications") },
-        { QStringLiteral("design"), tr("Design files") }
+        { QStringLiteral("word"), SmartDirRuleTagBuilder::tr("Word") },
+        { QStringLiteral("pdf"), SmartDirRuleTagBuilder::tr("PDF") },
+        { QStringLiteral("excel"), SmartDirRuleTagBuilder::tr("Excel") },
+        { QStringLiteral("ppt"), SmartDirRuleTagBuilder::tr("PPT") },
+        { QStringLiteral("document"), SmartDirRuleTagBuilder::tr("Documents") },
+        { QStringLiteral("spreadsheet"), SmartDirRuleTagBuilder::tr("Spreadsheets") },
+        { QStringLiteral("presentation"), SmartDirRuleTagBuilder::tr("Presentations") },
+        { QStringLiteral("image"), SmartDirRuleTagBuilder::tr("Images") },
+        { QStringLiteral("video"), SmartDirRuleTagBuilder::tr("Videos") },
+        { QStringLiteral("audio"), SmartDirRuleTagBuilder::tr("Audio") },
+        { QStringLiteral("archive"), SmartDirRuleTagBuilder::tr("Archives") },
+        { QStringLiteral("application"), SmartDirRuleTagBuilder::tr("Applications") },
+        { QStringLiteral("design"), SmartDirRuleTagBuilder::tr("Design files") }
     };
     return names.value(type, type);
 }
@@ -145,13 +140,13 @@ QString targetScope(const QStringList &targets)
     QStringList names;
     for (const QString &target : targets) {
         if (target == QLatin1String("fileName"))
-            names.append(tr("file name"));
+            names.append(SmartDirRuleTagBuilder::tr("file name"));
         else if (target == QLatin1String("content"))
-            names.append(tr("content"));
+            names.append(SmartDirRuleTagBuilder::tr("content"));
         else if (target == QLatin1String("ocr"))
-            names.append(tr("OCR"));
+            names.append(SmartDirRuleTagBuilder::tr("OCR"));
     }
-    return names.isEmpty() ? QString() : tr("Search in: %1").arg(names.join(QStringLiteral(", ")));
+    return names.isEmpty() ? QString() : SmartDirRuleTagBuilder::tr("Search in: %1").arg(names.join(QStringLiteral(", ")));
 }
 
 struct SizeDisplay
@@ -193,29 +188,29 @@ QString sizeText(const SmartDirSize &size)
         const SizeDisplay maxDisplay = sizeDisplay(size.max.value());
         if (size.minInclusive && size.maxInclusive) {
             if (minDisplay.unit == maxDisplay.unit) {
-                return tr("Between %1-%2 %3")
+                return SmartDirRuleTagBuilder::tr("Between %1-%2 %3")
                         .arg(minDisplay.number, maxDisplay.number, minDisplay.unit);
             }
-            return tr("Between %1 and %2")
+            return SmartDirRuleTagBuilder::tr("Between %1 and %2")
                     .arg(sizeValue(size.min.value()), sizeValue(size.max.value()));
         }
 
         const QString lower = size.minInclusive
-                ? tr("Greater than or equal to %1").arg(sizeValue(size.min.value()))
-                : tr("Greater than %1").arg(sizeValue(size.min.value()));
+                ? SmartDirRuleTagBuilder::tr("Greater than or equal to %1").arg(sizeValue(size.min.value()))
+                : SmartDirRuleTagBuilder::tr("Greater than %1").arg(sizeValue(size.min.value()));
         const QString upper = size.maxInclusive
-                ? tr("Less than or equal to %1").arg(sizeValue(size.max.value()))
-                : tr("Less than %1").arg(sizeValue(size.max.value()));
-        return tr("%1 and %2").arg(lower, upper);
+                ? SmartDirRuleTagBuilder::tr("Less than or equal to %1").arg(sizeValue(size.max.value()))
+                : SmartDirRuleTagBuilder::tr("Less than %1").arg(sizeValue(size.max.value()));
+        return SmartDirRuleTagBuilder::tr("%1 and %2").arg(lower, upper);
     }
     if (size.min.has_value()) {
         return size.minInclusive
-                ? tr("Greater than or equal to %1").arg(sizeValue(size.min.value()))
-                : tr("Greater than %1").arg(sizeValue(size.min.value()));
+                ? SmartDirRuleTagBuilder::tr("Greater than or equal to %1").arg(sizeValue(size.min.value()))
+                : SmartDirRuleTagBuilder::tr("Greater than %1").arg(sizeValue(size.min.value()));
     }
     return size.maxInclusive
-            ? tr("Less than or equal to %1").arg(sizeValue(size.max.value()))
-            : tr("Less than %1").arg(sizeValue(size.max.value()));
+            ? SmartDirRuleTagBuilder::tr("Less than or equal to %1").arg(sizeValue(size.max.value()))
+            : SmartDirRuleTagBuilder::tr("Less than %1").arg(sizeValue(size.max.value()));
 }
 
 QStringList locationDetails(const SmartDirDefinition &definition)
@@ -229,7 +224,7 @@ QStringList locationDetails(const SmartDirDefinition &definition)
     }
 
     if (currentOnly)
-        details.append(tr("Current folder only"));
+        details.append(SmartDirRuleTagBuilder::tr("Current folder only"));
     return details;
 }
 

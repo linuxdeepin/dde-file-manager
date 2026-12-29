@@ -193,19 +193,6 @@ QStringList SmartDirPresetProvider::defaultLocationConfigPaths()
     return paths;
 }
 
-QStringList SmartDirPresetProvider::defaultChatReceivePatterns()
-{
-    SmartDirPresetProvider provider(defaultOverrideDirs(), defaultDataDirs(),
-                                    QString(), QStringList(),
-                                    defaultLocationConfigPaths());
-    return provider.loadChatReceivePatterns();
-}
-
-QList<QUrl> SmartDirPresetProvider::defaultChatReceiveDirs()
-{
-    return detectChatReceiveDirs(QDir::homePath(), defaultChatReceivePatterns());
-}
-
 QStringList SmartDirPresetProvider::loadChatReceivePatterns() const
 {
     const QStringList paths = locationConfigPaths.isEmpty()
