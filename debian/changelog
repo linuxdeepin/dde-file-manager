@@ -1,3 +1,17 @@
+dde-file-manager (6.6.18) unstable; urgency=medium
+
+  * fix: bypass polkit when unmounting own /run/media mount
+  * fix: map renamed EFI image MIME icons to legacy theme icons
+  * fix: resolve desktop crash on display disconnect with empty screen list
+  * fix: eliminate TOCTOU in pkexec env file sourcing
+  * fix(dlnfs): deduplicate trash entries when emptying trash
+  * test: make 26 UT cases pass in minimal CI container
+  * perf(emblem): avoid per-item string event lookups and theme queries
+  * fix(mountcontrol): prevent CIFS mount point path traversal
+  * fix(mountcontrol): harden CIFS mount path validation and fix unit tests
+
+ -- Zhang Sheng <zhangsheng@uniontech.com>  Tue, 29 Dec 2026 21:32:10 +0800
+
 dde-file-manager (6.6.17) unstable; urgency=medium
 
   * fix(usbrepair): load file manager translations in the standalone repair dialog
