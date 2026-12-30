@@ -7409,7 +7409,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="129"/>
         <source>Last month</source>
-        <translation>W ubiegłym miesiącu</translation>
+        <translation>W zeszłym miesiącu</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="130"/>
@@ -7419,7 +7419,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="131"/>
         <source>Last year</source>
-        <translation>W ubiegłym roku</translation>
+        <translation>W zeszłym roku</translation>
     </message>
 </context>
 <context>
