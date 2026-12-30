@@ -35,7 +35,7 @@ class DDialogCloseButton;
 class DLineEdit;
 DWIDGET_END_NAMESPACE
 
-DPSMARTDIR_BEGIN_NAMESPACE
+namespace dfmplugin_smartdirectory {
 
 class SmartDirConditionRow;
 
@@ -207,6 +207,6 @@ private:
     QStringList excludeNamePatterns;
 };
 
-DPSMARTDIR_END_NAMESPACE
+}
 
 #endif   // SMARTDIREDITORDIALOG_H

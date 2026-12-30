@@ -42,6 +42,8 @@
 DPSMARTDIR_USE_NAMESPACE
 DWIDGET_USE_NAMESPACE
 
+namespace dfmplugin_smartdirectory {
+
 namespace {
 
 constexpr int kRuleBarHeight { 40 };
@@ -699,3 +701,5 @@ void SmartDirRuleBar::changeEvent(QEvent *event)
         relayoutTags();
     }
 }
+
+}  // namespace dfmplugin_smartdirectory

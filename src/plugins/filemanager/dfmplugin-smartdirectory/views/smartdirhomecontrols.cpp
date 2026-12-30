@@ -11,6 +11,8 @@
 
 DPSMARTDIR_USE_NAMESPACE
 
+namespace dfmplugin_smartdirectory {
+
 namespace {
 
 constexpr int kControlHeight { 30 };
@@ -235,3 +237,5 @@ void SmartDirNewButton::paintEvent(QPaintEvent *event)
     painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter,
                      fontMetrics().elidedText(text(), Qt::ElideRight, textRect.width()));
 }
+
+}  // namespace dfmplugin_smartdirectory

@@ -54,7 +54,7 @@
 
 DWIDGET_USE_NAMESPACE
 
-DPSMARTDIR_BEGIN_NAMESPACE
+namespace dfmplugin_smartdirectory {
 
 inline constexpr int kRoleKind { Qt::UserRole + 1 };
 inline constexpr int kRoleValue { Qt::UserRole + 2 };
@@ -834,6 +834,6 @@ protected:
     }
 };
 
-DPSMARTDIR_END_NAMESPACE
+}
 
 #endif   // SMARTDIRCONTROLS_H

@@ -15,7 +15,7 @@
 #include <QStringList>
 #include <QUrl>
 
-DPSMARTDIR_BEGIN_NAMESPACE
+namespace dfmplugin_smartdirectory {
 
 class SmartDirMenuCreator : public DFMBASE_NAMESPACE::AbstractSceneCreator
 {
@@ -69,6 +69,6 @@ private:
     bool canRemove { false };
 };
 
-DPSMARTDIR_END_NAMESPACE
+}
 
 #endif   // SMARTDIRMENUSCENE_H

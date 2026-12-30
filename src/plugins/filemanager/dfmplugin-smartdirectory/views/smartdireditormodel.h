@@ -62,7 +62,7 @@ struct SmartDirMappedIntent
 // automation, conversion between UI condition rows and the stored definition.
 class SmartDirEditorModel
 {
-    Q_DECLARE_TR_FUNCTIONS(SmartDirEditorDialog)
+    Q_DECLARE_TR_FUNCTIONS(dfmplugin_smartdirectory::SmartDirEditorDialog)
 
 public:
     static QStringList defaultTargets();

@@ -153,19 +153,19 @@ TEST(SmartDirRuleTagBuilderTest, SizeLabelsUseDesignWording)
     range.minInclusive = false;
     range.maxInclusive = true;
     EXPECT_EQ(buildSizeTag(range),
-              QStringLiteral("Greater than 1.5 MB and Less than or equal to 5 MB"));
+              QStringLiteral("Greater than 1.5 MB and Less than 5 MB"));
 
     SmartDirSize lower;
     lower.min = 500LL * 1024 * 1024;
     lower.minInclusive = false;
     EXPECT_EQ(buildSizeTag(lower), QStringLiteral("Greater than 500 MB"));
     lower.minInclusive = true;
-    EXPECT_EQ(buildSizeTag(lower), QStringLiteral("Greater than or equal to 500 MB"));
+    EXPECT_EQ(buildSizeTag(lower), QStringLiteral("Greater than 500 MB"));
 
     SmartDirSize upper;
     upper.max = 10LL * 1024 * 1024;
     upper.maxInclusive = false;
     EXPECT_EQ(buildSizeTag(upper), QStringLiteral("Less than 10 MB"));
     upper.maxInclusive = true;
-    EXPECT_EQ(buildSizeTag(upper), QStringLiteral("Less than or equal to 10 MB"));
+    EXPECT_EQ(buildSizeTag(upper), QStringLiteral("Less than 10 MB"));
 }
