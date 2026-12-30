@@ -1,6 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!DOCTYPE TS>
-<TS version="2.1" language="zh_CN">
+<?xml version="1.0" ?><!DOCTYPE TS><TS version="2.1" language="zh_CN">
 <context>
     <name>AccessControlDBus</name>
     <message>
@@ -177,17 +175,17 @@ Flash memory may be failing. Please back up data immediately.</source>
     <message>
         <location filename="../src/external/dde-shell-plugins/folder-content/package/FolderView.qml" line="109"/>
         <source>Back</source>
-        <translation>后退</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/external/dde-shell-plugins/folder-content/package/FolderView.qml" line="390"/>
         <source>Open in file manager</source>
-        <translation>在文件管理器中打开</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/external/dde-shell-plugins/folder-content/package/FolderView.qml" line="426"/>
         <source>Network is unreachable</source>
-        <translation>网络不可达</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -242,23 +240,21 @@ Flash memory may be failing. Please back up data immediately.</source>
 <context>
     <name>PluginBlackList</name>
     <message>
-        <location filename="../src/apps/common/safemode/pluginblacklist.cpp" line="407"/>
-        <source>Crash-disabled plugins</source>
-        <translation>因崩溃被禁用的插件</translation>
-    </message>
-    <message>
         <location filename="../src/apps/common/safemode/pluginblacklist.cpp" line="388"/>
         <source>Plugin &quot;%1&quot; caused repeated file manager crashes and has been temporarily disabled. It will auto-recover after the plugin is updated.</source>
-        <translation>插件“%1”导致文件管理器反复崩溃,现已被暂时禁用。插件更新后将自动恢复。</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/apps/common/safemode/pluginblacklist.cpp" line="393"/>
         <source>The following plugins caused repeated file manager crashes and have been temporarily disabled:
 %1
 They will auto-recover after being updated.</source>
-        <translation>以下插件导致文件管理器反复崩溃,现已被暂时禁用:
-%1
-这些插件将在更新后自动恢复。</translation>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <location filename="../src/apps/common/safemode/pluginblacklist.cpp" line="407"/>
+        <source>Crash-disabled plugins</source>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -1050,7 +1046,7 @@ Enter user and password for %1</source>
     <message>
         <location filename="../src/dfm-base/utils/fileutils.cpp" line="1117"/>
         <source>This system wallpaper is locked. Please contact your admin.</source>
-        <translation>当前系统壁纸已被锁定，请联系管理员。</translation>
+        <translation>当前系统壁纸已被锁定，请联系管理员</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/filenameutils.cpp" line="139"/>
@@ -1602,12 +1598,12 @@ Enter user and password for %1</source>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="290"/>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="305"/>
         <source>You do not have permission to access &quot;%1&quot;</source>
-        <translation>您没有权限访问&quot;%1&quot;</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="300"/>
         <source>The path &quot;%1&quot; does not exist</source>
-        <translation>路径&quot;%1&quot;不存在</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/views/crumbbar.cpp" line="392"/>
@@ -2090,6 +2086,16 @@ You need to upgrade this vault to continue using it.</source>
         <translation>侧边栏</translation>
     </message>
     <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="257"/>
+        <source>Sidebar tree directory</source>
+        <translation>侧边栏树形目录</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="259"/>
+        <source>Display sidebar disk partitions as a tree structure</source>
+        <translation>侧边栏磁盘分区以树形结构显示</translation>
+    </message>
+    <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="25"/>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="28"/>
         <source>or</source>
@@ -2128,7 +2134,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="592"/>
         <source>Recovery key export path cannot be a symlink or non-directory!</source>
-        <translation>恢复密钥导出路径不能是符号链接或非目录！</translation>
+        <translation> 恢复密钥导出路径不能是符号链接或非目录！</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="600"/>
@@ -2138,12 +2144,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="606"/>
         <source>This directory can be written by other users, please choose a safer directory!</source>
-        <translation>此目录可被其他用户写入，请选择更安全的目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="612"/>
         <source>The export path directory is not writable, please choose a writable directory!</source>
-        <translation>导出路径目录不可写，请选择一个可写的目录！</translation>
+        <translation>导出路径目录不可写，请选择一个可写目录！</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="620"/>
@@ -2158,7 +2164,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="661"/>
         <source>The partition is encrypted, please export to a non-encrypted partition or external device such as a USB flash drive.</source>
-        <translation>该分区已加密，请导出至非加密分区或外部设备（如U盘）。</translation>
+        <translation>该分区已加密，请导出到未加密的分区或外部设备（如U盘）。</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="897"/>
@@ -2374,16 +2380,6 @@ You need to upgrade this vault to continue using it.</source>
         <translation>树形视图</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="257"/>
-        <source>Sidebar tree directory</source>
-        <translation>侧边栏树形目录</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="259"/>
-        <source>Display sidebar disk partitions as a tree structure</source>
-        <translation>侧边栏磁盘分区以树形结构显示</translation>
-    </message>
-    <message>
         <location filename="../src/external/dde-dock-plugins/disk-mount/repair_dialog_main.cpp" line="87"/>
         <source>Cannot connect to repair service</source>
         <translation>无法连接至修复服务</translation>
@@ -2396,12 +2392,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="45"/>
         <source>Unable to get files for this directory</source>
-        <translation>无法获取此目录的文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="46"/>
         <source>File index is off. Click “Enable” in the notification below or go to “Settings - Search” to enable it.</source>
-        <translation>文件索引已关闭。请点击下方通知中的“启用”，或前往“设置 - 搜索”启用。</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="51"/>
@@ -2409,44 +2405,44 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="77"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="79"/>
         <source>Search failed</source>
-        <translation>查询失败</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="52"/>
         <source>File index error; unable to get directory files</source>
-        <translation>文件索引异常，无法获取目录文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="56"/>
         <source>No files match the current conditions</source>
-        <translation>没有符合当前条件的文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="57"/>
         <source>File index is being built. Click Refresh after it completes to view complete results.</source>
-        <translation>文件索引正在构建，完成后请点击“刷新”查看完整结果。</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="75"/>
         <source>Search locations are unavailable</source>
-        <translation>搜索位置不可用</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="78"/>
         <source>Selected search targets are unavailable</source>
-        <translation>所选搜索目标不可用</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="80"/>
         <source>Unable to complete the search</source>
-        <translation>无法完成搜索</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="169"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="184"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/events/smartdireventreceiver.cpp" line="82"/>
         <source>Smart Directory</source>
-        <translation>智能目录</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -2528,7 +2524,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/common/dfmplugin-utils/reportlog/reportlogworker.cpp" line="232"/>
         <source>Network access timeout, network unreachable</source>
-        <translation>网络访问超时，网络不可达</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -2544,88 +2540,88 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="76"/>
         <source>%1 index paused on battery</source>
-        <translation>%1索引因使用电池已暂停</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="78"/>
         <source>%1 index paused in power saving mode</source>
-        <translation>%1索引因节能模式已暂停</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="80"/>
         <source>%1 index waiting for the device to be idle</source>
-        <translation>%1索引等待设备空闲</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="81"/>
         <source>%1 index waiting for service upgrade</source>
-        <translation>%1索引等待服务升级</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="144"/>
         <source>File index is off</source>
-        <translation>文件索引已关闭</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="147"/>
         <source>File index error</source>
-        <translation>文件索引异常</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="150"/>
         <source>File index is building</source>
-        <translation>文件索引构建中</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="156"/>
         <source>Full-text search is off</source>
-        <translation>全文搜索已关闭</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="159"/>
         <source>Content index update failed</source>
-        <translation>内容索引更新失败</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="162"/>
         <source>Content</source>
-        <translation>内容</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="165"/>
         <source>Content index is updating</source>
-        <translation>内容索引更新中</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="172"/>
         <source>Image content search is off</source>
-        <translation>图片内容搜索已关闭</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="175"/>
         <source>Image content index update failed</source>
-        <translation>图片内容索引更新失败</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="178"/>
         <source>Image content</source>
-        <translation>图片内容</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="181"/>
         <source>Image content index is updating</source>
-        <translation>图片内容索引更新中</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="191"/>
         <source>File index is off; unable to get files for this directory</source>
-        <translation>文件索引已关闭，无法获取此目录的文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="192"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="220"/>
         <source>Enable</source>
-        <translation>启用</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="193"/>
@@ -2636,115 +2632,115 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="298"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="339"/>
         <source>View</source>
-        <translation>查看</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="209"/>
         <source>Full-text search is off; unable to get files for this directory</source>
-        <translation>全文搜索已关闭，无法获取此目录的文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="212"/>
         <source>Full-text and image content search are off; directory results may be incomplete</source>
-        <translation>全文搜索和图片内容搜索已关闭，目录结果可能不完整</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="215"/>
         <source>Full-text search is off; unable to match file contents</source>
-        <translation>全文搜索已关闭，无法匹配文件内容</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="218"/>
         <source>Image content search is off; unable to match text in images</source>
-        <translation>图片内容搜索已关闭，无法匹配图片中的文字</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="233"/>
         <source>File index error; unable to get complete directory files</source>
-        <translation>文件索引异常，无法获取完整的目录文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="234"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="246"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="295"/>
         <source>Retry update</source>
-        <translation>重新更新</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="245"/>
         <source>Some index updates failed; directory results may be incomplete</source>
-        <translation>部分索引更新失败，目录结果可能不完整</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="258"/>
         <source>File index is building; directory results are temporarily incomplete</source>
-        <translation>文件索引构建中，目录结果暂不完整</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="280"/>
         <source>Currently on battery; some content indexing is paused</source>
-        <translation>当前使用电池，部分内容索引已暂停</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="283"/>
         <source>Power saving mode is enabled; some content indexing is paused</source>
-        <translation>节能模式已开启，部分内容索引已暂停</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="286"/>
         <source>Waiting for the device to be idle before updating; some content indexing is paused</source>
-        <translation>等待设备空闲后继续更新，部分内容索引已暂停</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="289"/>
         <source>Waiting for index service upgrade; some content indexing is paused</source>
-        <translation>等待索引服务升级，部分内容索引已暂停</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="296"/>
         <source>Continue updating</source>
-        <translation>仍要更新</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="320"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="333"/>
         <source>file name</source>
-        <translation>文件名</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="322"/>
         <source>file content</source>
-        <translation>文件内容</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="324"/>
         <source>image content</source>
-        <translation>图片内容</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="332"/>
         <source>Index is updating; current results may be incomplete</source>
-        <translation>索引更新中，当前结果可能不完整</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="334"/>
         <source>Index is updating; only file name matches are shown</source>
-        <translation>索引更新中，仅显示文件名匹配结果</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="336"/>
         <source>Index is updating; %1 matches are shown</source>
-        <translation>索引更新中，已显示 %1 的匹配结果</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="351"/>
         <source>Index update completed; refresh to view complete directory results</source>
-        <translation>索引更新完成，刷新后可查看完整目录结果</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="352"/>
         <source>Refresh now</source>
-        <translation>立即刷新</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -2752,52 +2748,52 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="11"/>
         <source>Spreadsheets</source>
-        <translation>表格</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="12"/>
         <source>Excel, CSV and other spreadsheets</source>
-        <translation>Excel、CSV 等表格文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="13"/>
         <source>Documents</source>
-        <translation>文档</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="14"/>
         <source>Word, text and other documents</source>
-        <translation>Word、文本等文档</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="15"/>
         <source>Presentations</source>
-        <translation>演示文稿</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="16"/>
         <source>PowerPoint, ODP and other presentations</source>
-        <translation>PowerPoint、ODP 等演示文稿</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="17"/>
         <source>PDF documents</source>
-        <translation>PDF 文档</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="18"/>
         <source>Screenshots and images</source>
-        <translation>截图与图片</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="19"/>
         <source>Chat received files</source>
-        <translation>聊天接收文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="20"/>
         <source>Files received from chat applications</source>
-        <translation>从聊天应用接收的文件</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -2886,7 +2882,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="258"/>
         <source>The device has been removed. Repair has been aborted.</source>
-        <translation>设备已被移除，修复已中止。</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="276"/>
@@ -3899,7 +3895,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="175"/>
         <source>Error occurred while mounting device</source>
-        <translation>挂载设备时发生错误</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="470"/>
@@ -3965,12 +3961,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="672"/>
         <source>After revocation, it will be completely deleted %1, do you want to delete it completely?</source>
-        <translation>撤销后将会彻底删除&#xa0;%1&#xa0;，您确定要彻底删除？</translation>
+        <translation>撤销后将会彻底删除 %1 ，您确定要彻底删除？</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="675"/>
         <source>These %1 contents will be completely deleted after revocation. Do you want to delete them completely?</source>
-        <translation>撤销后将会彻底删除这&#xa0;%1&#xa0;项内容，您确定要彻底删除？</translation>
+        <translation>撤销后将会彻底删除这 %1 项内容，您确定要彻底删除？</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="700"/>
@@ -4167,11 +4163,6 @@ You need to upgrade this vault to continue using it.</source>
         <translation>总是在新窗口打开文件夹</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="252"/>
-        <source>Open new folder in a new tab</source>
-        <translation>在新标签打开新文件夹</translation>
-    </message>
-    <message>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="271"/>
         <source>Open file:</source>
         <translation>打开文件：</translation>
@@ -4185,16 +4176,6 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="273"/>
         <source>Double click</source>
         <translation>双击</translation>
-    </message>
-    <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="280"/>
-        <source>Display when launching a new window:</source>
-        <translation>启动新窗口时显示：</translation>
-    </message>
-    <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="283"/>
-        <source>Default Directory</source>
-        <translation>默认目录</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="285"/>
@@ -4320,6 +4301,11 @@ You need to upgrade this vault to continue using it.</source>
         <translation>图标视图</translation>
     </message>
     <message>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="252"/>
+        <source>Open new folder in a new tab</source>
+        <translation>在新标签打开新文件夹</translation>
+    </message>
+    <message>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="255"/>
         <source>Activate existing window when reopening folder</source>
         <translation>重复打开文件夹时激活已有窗口</translation>
@@ -4328,6 +4314,16 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="277"/>
         <source>New window</source>
         <translation>新窗口</translation>
+    </message>
+    <message>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="280"/>
+        <source>Display when launching a new window:</source>
+        <translation>启动新窗口时显示：</translation>
+    </message>
+    <message>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="283"/>
+        <source>Default Directory</source>
+        <translation>默认目录</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="304"/>
@@ -4862,12 +4858,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="168"/>
         <source>Copy file path</source>
-        <translation>复制文件路径</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="169"/>
         <source>Copy folder path</source>
-        <translation>复制文件夹路径</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="170"/>
@@ -5164,7 +5160,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/dialogs/dumpisooptdialog.cpp" line="84"/>
         <source>All files in the disc will be packaged and created as an ISO image file.</source>
-        <translation>当前光盘驱动器内全盘文件，将被打包创建为ISO镜像文件。</translation>
+        <translation>当前光盘驱动器内全盘文件，将被打包创建为ISO镜像文件</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/dialogs/dumpisooptdialog.cpp" line="95"/>
@@ -5829,7 +5825,7 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/menu/diskencryptmenuscene.cpp" line="434"/>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/menu/diskencryptmenuscene.cpp" line="441"/>
         <source>Failed to get TPM information. Please check whether TPM is available.</source>
-        <translation>获取TPM信息失败，请检查TPM是否可用。</translation>
+        <translation>获取 TPM 信息失败。请检查 TPM 是否可用。</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/menu/diskencryptmenuscene.cpp" line="710"/>
@@ -6235,7 +6231,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/events/eventshandler.cpp" line="832"/>
         <source>A previous configuration of Partition Encryption Non-Reboot Mode was interrupted and has been rolled back to the disabled state. Please reboot your system to ensure consistency. You may re-enable the feature after reboot if needed.</source>
-        <translation>分区加密非重启模式的先前配置已中断，并已回滚至禁用状态。请重启系统以确保一致性。如有需要，您可在重启后重新启用该功能。</translation>
+        <translation>分区加密非重启模式的上一次配置被中断，已回滚至禁用状态。请重启系统以确保一致性。如果需要，您可以在重启后重新启用该功能。</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/events/eventshandler.cpp" line="841"/>
@@ -6497,12 +6493,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="189"/>
         <source>Copy or Cut File failed! Retry copy this file again!</source>
-        <translation>拷贝或剪贴文件失败！重试执行重新拷贝当前文件！</translation>
+        <translation>拷贝或剪贴文件失败！重试执行重新拷贝当前文件</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="191"/>
         <source>Can&apos;t access file!</source>
-        <translation>不能访问当前文件！</translation>
+        <translation>不能访问当前文件</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="212"/>
@@ -6532,7 +6528,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="226"/>
         <source>Failed to move the file %1 to trash, cause: %2</source>
-        <translation>移动文件 %1 到回收站失败，原因： %2</translation>
+        <translation>移动文件 %1 到回收站失败，原因： %2 </translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="228"/>
@@ -6552,17 +6548,17 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="248"/>
         <source>Copy or Cut File failed, cause: %1</source>
-        <translation>拷贝或剪贴文件失败，原因： %1</translation>
+        <translation>拷贝或剪贴文件失败，原因： %1 </translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="250"/>
         <source>Copy or Cut File failed, cause: %1. Retry copy this file again!</source>
-        <translation>拷贝或剪贴文件失败，原因： %1。重试执行重新拷贝当前文件！</translation>
+        <translation>拷贝或剪贴文件失败，原因： %1 .重试执行重新拷贝当前文件</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="252"/>
         <source>Copy or Cut File failed, cause: %1.</source>
-        <translation>拷贝或剪贴文件失败，原因： %1.</translation>
+        <translation>拷贝或剪贴文件失败，原因： %1. </translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="269"/>
@@ -6613,7 +6609,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperationsevent/fileoperationseventreceiver.cpp" line="1305"/>
         <source>The name &quot;%1&quot; is reserved by the system, please use another name.</source>
-        <translation>名称“%1”为系统保留名称，无法使用。</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperationsevent/fileoperationseventreceiver.cpp" line="1485"/>
@@ -6691,12 +6687,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/common/dfmplugin-menu/menuscene/clipboardmenuscene.cpp" line="40"/>
         <source>Copy file path</source>
-        <translation>复制文件路径</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-menu/menuscene/clipboardmenuscene.cpp" line="41"/>
         <source>Copy folder path</source>
-        <translation>复制文件夹路径</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -6862,12 +6858,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-myshares/menu/mysharemenuscene.cpp" line="131"/>
         <source>Copy folder path</source>
-        <translation>复制文件夹路径</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-myshares/menu/mysharemenuscene.cpp" line="132"/>
         <source>Copy file path</source>
-        <translation>复制文件路径</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-myshares/menu/mysharemenuscene.cpp" line="133"/>
@@ -7439,17 +7435,17 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="25"/>
         <source>Building index, %1 files indexed</source>
-        <translation>正在编制索引，已索引数量%1</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="26"/>
         <source>Building index, %1/%2 items indexed</source>
-        <translation>正在更新索引，已索引数量%1/%2</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="27"/>
         <source>Index update failed, please</source>
-        <translation>索引更新失败，请</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="28"/>
@@ -7470,27 +7466,27 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="31"/>
         <source>Currently using battery, index update has been paused</source>
-        <translation>当前使用电池，索引更新已暂停</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="32"/>
         <source>Power saving mode is enabled, index update has been paused</source>
-        <translation>节能模式已开启，索引更新已暂停</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="33"/>
         <source>Waiting for the device to become idle to continue updating</source>
-        <translation>等待设备空闲后继续更新</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="34"/>
         <source>Waiting for index service upgrade</source>
-        <translation>等待索引服务升级</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="35"/>
         <source>Continue updating</source>
-        <translation>仍要更新</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="65"/>
@@ -7735,7 +7731,7 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhintcontroller.cpp" line="361"/>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhintcontroller.cpp" line="385"/>
         <source>Retry update</source>
-        <translation>重新更新</translation>
+        <translation>立即更新</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhintcontroller.cpp" line="362"/>
@@ -7815,7 +7811,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="241"/>
         <source>Save as Smart Directory</source>
-        <translation>保存为智能目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="242"/>
@@ -7866,12 +7862,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="765"/>
         <source>Clear</source>
-        <translation>清空</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="768"/>
         <source>Today</source>
-        <translation>今天</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -7879,7 +7875,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="382"/>
         <source>Remove</source>
-        <translation>移除</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -7887,7 +7883,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="145"/>
         <source>Days</source>
-        <translation>天数</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -7896,54 +7892,54 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="521"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="522"/>
         <source>Delete condition</source>
-        <translation>删除条件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="585"/>
         <source>Enter keywords, you can add multiple</source>
-        <translation>请输入关键词，可以添加多个</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="679"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="934"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="935"/>
         <source>Custom extensions</source>
-        <translation>自定义扩展名</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="688"/>
         <source>Enter extensions such as ofd, md</source>
-        <translation>请输入扩展名，例如 ofd、md</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="730"/>
         <source>Select file type</source>
-        <translation>选择文件类型</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="731"/>
         <source>Selected %1 types</source>
-        <translation>已选择 %1 个类型</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="881"/>
         <source>Select all</source>
-        <translation>全选</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="914"/>
         <source>Other</source>
-        <translation>其他</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="920"/>
         <source>File types</source>
-        <translation>文件类型</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="928"/>
         <source>Office documents</source>
-        <translation>办公文档</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="994"/>
@@ -7951,79 +7947,79 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2042"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2074"/>
         <source>Enter a valid extension (letters and digits only).</source>
-        <translation>请输入有效的扩展名（仅支持字母和数字）</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1072"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1320"/>
         <source>Start date</source>
-        <translation>开始日期</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1085"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1324"/>
         <source>End date</source>
-        <translation>结束日期</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1099"/>
         <source>Last</source>
-        <translation>最近</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1106"/>
         <source>days</source>
-        <translation>天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1158"/>
         <source>Select time range</source>
-        <translation>选择时间范围</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1162"/>
         <source>Common periods</source>
-        <translation>常用时段</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1183"/>
         <source>Recent N days</source>
-        <translation>近 N 天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1185"/>
         <source>Last %1 days</source>
-        <translation>最近 %1 天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1191"/>
         <source>Custom...</source>
-        <translation>自定义...</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1197"/>
         <source>Specific date</source>
-        <translation>指定日期</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1198"/>
         <source>Specific date...</source>
-        <translation>指定日期...</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1416"/>
         <source>Include subdirectories</source>
-        <translation>含子目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1417"/>
         <source>Current folder only</source>
-        <translation>仅当前</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1471"/>
         <source>Network paths are not supported. Select a local directory.</source>
-        <translation>不支持网络路径，请选择本地目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1480"/>
@@ -8031,101 +8027,101 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2003"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2011"/>
         <source>The selected directory does not exist or is not accessible. Select another local directory.</source>
-        <translation>所选目录不存在或无法访问，请选择其他本地目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1552"/>
         <source>Select location</source>
-        <translation>选择位置</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1635"/>
         <source>System directories</source>
-        <translation>系统目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1639"/>
         <source>Local custom directories</source>
-        <translation>本地自定义目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1657"/>
         <source>Select directory</source>
-        <translation>选择目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1660"/>
         <source>Select folder</source>
-        <translation>选择文件夹</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1689"/>
         <source>Greater than</source>
-        <translation>大于</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1690"/>
         <source>Less than</source>
-        <translation>小于</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1691"/>
         <source>Between</source>
-        <translation>介于</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1718"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1821"/>
         <source>Value</source>
-        <translation>数值</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1756"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1820"/>
         <source>Upper limit</source>
-        <translation>上限</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1970"/>
         <source>Press Enter to confirm the keyword.</source>
-        <translation>请按回车键确认关键词</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1972"/>
         <source>Enter at least one keyword.</source>
-        <translation>请至少输入一个关键词</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1984"/>
         <source>Press Enter to confirm the custom extension.</source>
-        <translation>请按回车键确认自定义扩展名</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1986"/>
         <source>Enter custom extensions.</source>
-        <translation>请输入自定义扩展名</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1996"/>
         <source>Select at least one file type.</source>
-        <translation>请至少选择一种文件类型</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2007"/>
         <source>Select a location.</source>
-        <translation>请选择位置</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2086"/>
         <source>Enter a valid number of days between 1 and %1.</source>
-        <translation>请输入 1 到 %1 之间的有效天数</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2138"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2157"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2331"/>
         <source>Start date must not be later than end date.</source>
-        <translation>开始日期不能晚于结束日期</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2192"/>
@@ -8135,29 +8131,29 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2359"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2366"/>
         <source>Enter a value greater than 0.</source>
-        <translation>请输入大于 0 的数值</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2194"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2361"/>
         <source>Size value is out of range.</source>
-        <translation>大小数值超出范围</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2209"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2376"/>
         <source>Size upper limit must be greater than the lower limit.</source>
-        <translation>大小上限必须大于下限</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2322"/>
         <source>Select a time range.</source>
-        <translation>请选择时间范围</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2329"/>
         <source>Select at least a start or end date.</source>
-        <translation>请至少选择开始或结束日期</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -8165,375 +8161,375 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="70"/>
         <source>Failed to save: the limit of self-created smart directories (%1) has been reached. Delete some directories and try again.</source>
-        <translation>保存失败：自建智能目录已达上限（%1），请删除部分目录后重试</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="78"/>
         <source>Failed to save: the configuration file exceeds the size limit (%1 MiB). Simplify the rule and try again.</source>
-        <translation>保存失败：配置文件超出大小上限（%1 MiB），请精简规则后重试</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="87"/>
         <source>Failed to save: the smart directory no longer exists. Current edits are kept; please try again.</source>
-        <translation>保存失败：该智能目录已不存在，当前编辑内容已保留，请重试</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="94"/>
         <source>Failed to save: the smart directory was modified in another window. Current edits are kept; please try again.</source>
-        <translation>保存失败：该智能目录已在其他窗口中被修改，当前编辑内容已保留，请重试</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="102"/>
         <source>Failed to save: the local configuration file cannot be written or disk space is insufficient. Current edits are kept; please try again.</source>
-        <translation>保存失败：本地配置文件无法写入或磁盘空间不足，当前编辑内容已保留，请重试</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="108"/>
         <source>Failed to save: %1. Current edits are kept; please try again.</source>
-        <translation>保存失败：%1，当前编辑内容已保留，请重试</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="117"/>
         <source>No valid location</source>
-        <translation>无有效位置</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="120"/>
         <source>Search targets are unavailable</source>
-        <translation>搜索目标不可用</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="123"/>
         <source>Duplicate time field</source>
-        <translation>时间字段重复</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="126"/>
         <source>Search failed</source>
-        <translation>查询失败</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="285"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="378"/>
         <source>Discard changes?</source>
-        <translation>放弃更改？</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="343"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="620"/>
         <source>Close</source>
-        <translation>关闭</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="357"/>
         <source>The smart directory rule has not been saved. Discarding will lose the entered description, conditions, and name, and restore the previous page.</source>
-        <translation>智能目录规则尚未保存，放弃后将丢失已输入的描述、条件和名称，并恢复进入前的页面状态</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="398"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="813"/>
         <source>Cancel</source>
-        <translation>取消</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="408"/>
         <source>Discard</source>
-        <translation>放弃</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="493"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="607"/>
         <source>Edit smart directory</source>
-        <translation>编辑智能目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="494"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="608"/>
         <source>New smart directory</source>
-        <translation>新建智能目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="643"/>
         <source>Describe the file collection</source>
-        <translation>描述文件集合</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="655"/>
         <source>For example: invoice PDFs modified in the last 30 days</source>
-        <translation>例如：最近 30 天修改的发票 PDF</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="677"/>
         <source>Classification conditions</source>
-        <translation>分类条件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="724"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1202"/>
         <source>Add condition</source>
-        <translation>添加条件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="748"/>
         <source>Name</source>
-        <translation>名称</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="761"/>
         <source>Restore auto name</source>
-        <translation>恢复自动名称</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="820"/>
         <source>Save</source>
-        <translation>保 存</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1585"/>
         <source>Searching locally...</source>
-        <translation>正在本地搜索...</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1587"/>
         <source>Found %1 files</source>
-        <translation>找到 %1 个文件，主窗口预览结果</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1589"/>
         <source>No matching files found</source>
-        <translation>未找到匹配的文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1591"/>
         <source>Found %1 files (partial results)</source>
-        <translation>找到 %1 个文件（部分结果）</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1595"/>
         <source>Search failed: %1</source>
-        <translation>查询失败：%1</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1766"/>
         <source>Add at least one condition before saving.</source>
-        <translation>请至少添加一项分类条件后再保存</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1855"/>
         <source>Unable to build the smart directory rule.</source>
-        <translation>无法生成智能目录规则</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="61"/>
         <source>last</source>
-        <translation>最近</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="63"/>
         <source>days</source>
-        <translation>天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="437"/>
         <source>Keyword</source>
-        <translation>关键词</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="439"/>
         <source>File type</source>
-        <translation>文件类型</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="441"/>
         <source>Time</source>
-        <translation>时间</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="443"/>
         <source>Location</source>
-        <translation>位置</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="445"/>
         <source>Size</source>
-        <translation>大小</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="453"/>
         <source>Word document</source>
-        <translation>Word 文档</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="454"/>
         <source>PDF document</source>
-        <translation>PDF 文档</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="455"/>
         <source>Excel spreadsheet</source>
-        <translation>Excel 表格</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="456"/>
         <source>PPT presentation</source>
-        <translation>PPT 演示</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="457"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="568"/>
         <source>Documents</source>
-        <translation>文档</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="458"/>
         <source>Spreadsheets</source>
-        <translation>表格</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="459"/>
         <source>Presentations</source>
-        <translation>演示文稿</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="460"/>
         <source>Images</source>
-        <translation>图片</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="461"/>
         <source>Videos</source>
-        <translation>视频</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="462"/>
         <source>Audio</source>
-        <translation>音频</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="463"/>
         <source>Archives</source>
-        <translation>压缩包</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="464"/>
         <source>Applications</source>
-        <translation>应用程序</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="465"/>
         <source>Design files</source>
-        <translation>设计源文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="480"/>
         <source>Created</source>
-        <translation>创建时间</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="482"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="488"/>
         <source>Modified</source>
-        <translation>修改时间</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="484"/>
         <source>Accessed</source>
-        <translation>访问时间</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="486"/>
         <source>Created or modified</source>
-        <translation>创建或修改时间</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="495"/>
         <source>Today</source>
-        <translation>今天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="497"/>
         <source>Yesterday</source>
-        <translation>昨天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="499"/>
         <source>Day before yesterday</source>
-        <translation>前天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="501"/>
         <source>This week</source>
-        <translation>本周</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="503"/>
         <source>Last week</source>
-        <translation>上周</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="505"/>
         <source>This month</source>
-        <translation>本月</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="507"/>
         <source>Last month</source>
-        <translation>上月</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="509"/>
         <source>This year</source>
-        <translation>今年</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="511"/>
         <source>Last year</source>
-        <translation>去年</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="556"/>
         <source>Home</source>
-        <translation>主目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="564"/>
         <source>Desktop</source>
-        <translation>桌面</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="566"/>
         <source>Downloads</source>
-        <translation>下载</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="570"/>
         <source>Pictures</source>
-        <translation>图片</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="668"/>
         <source>Smart Directory</source>
-        <translation>智能目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="745"/>
         <source>The description must not exceed %1 characters.</source>
-        <translation>描述长度不能超过 %1 个字符</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="753"/>
         <source>Enter a directory name.</source>
-        <translation>请输入目录名称</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="756"/>
         <source>The name cannot contain only whitespace.</source>
-        <translation>名称不能仅包含空白字符</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="758"/>
         <source>The name must not exceed 64 characters.</source>
-        <translation>名称长度不能超过 64 个字符</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="919"/>
@@ -8542,12 +8538,12 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="940"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="945"/>
         <source>Invalid condition.</source>
-        <translation>无效条件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="937"/>
         <source>Select at least one location.</source>
-        <translation>请至少选择一个位置</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -8555,17 +8551,17 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="125"/>
         <source>All</source>
-        <translation>全部</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="126"/>
         <source>System recommendations</source>
-        <translation>系统推荐</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="128"/>
         <source>My directories</source>
-        <translation>我的目录</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -8573,104 +8569,104 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="164"/>
         <source>New smart directory</source>
-        <translation>新建智能目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="280"/>
         <source>System recommendation</source>
-        <translation>系统推荐</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="295"/>
         <source>My directory</source>
-        <translation>我的目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="305"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="306"/>
         <source>Cannot load</source>
-        <translation>无法加载</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="414"/>
         <source>No smart directories yet. Create one to get started.</source>
-        <translation>暂无智能目录，新建一个即可开始使用</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="420"/>
         <source>Create a smart directory, or restore system recommendations from the context menu.</source>
-        <translation>新建智能目录，或从右键菜单中恢复系统推荐</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="423"/>
         <source>No matching smart directories.</source>
-        <translation>没有匹配的智能目录</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="437"/>
         <source>Reached the limit (%1)</source>
-        <translation>已达上限（%1）</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="617"/>
         <source>Open in new window</source>
-        <translation>在新窗口打开</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="622"/>
         <source>Open in new tab</source>
-        <translation>在新标签中打开</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="631"/>
         <source>Edit</source>
-        <translation>编辑</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="636"/>
         <source>Hide</source>
-        <translation>隐 藏</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="642"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="749"/>
         <source>Delete</source>
-        <translation>删除</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="660"/>
         <source>Restore hidden recommendations</source>
-        <translation>恢复隐藏的推荐</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="670"/>
         <source>Restore all</source>
-        <translation>全部还原</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="741"/>
         <source>Delete smart directory?</source>
-        <translation>删除智能目录？</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="742"/>
         <source>&quot;%1&quot; and its rule will be deleted. Original files and other smart directories are not affected.</source>
-        <translation>“%1”及其规则将被删除。原始文件和其他智能目录不受影响</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="748"/>
         <source>Cancel</source>
-        <translation>取消</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="756"/>
         <source>Smart directory operation failed</source>
-        <translation>智能目录操作失败</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="757"/>
         <source>Unknown error</source>
-        <translation>未知错误</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -8678,22 +8674,22 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="240"/>
         <source>Open file location</source>
-        <translation>打开文件所在位置</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="247"/>
         <source>Remove from this smart directory</source>
-        <translation>从此智能目录移除</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="385"/>
         <source>Unable to remove. The removal limit for this directory has been reached.</source>
-        <translation>无法移除，已达此目录的移除数量上限</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="392"/>
         <source>Failed to remove from smart directory</source>
-        <translation>从智能目录移除失败</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -8701,283 +8697,283 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="296"/>
         <source>Classification conditions</source>
-        <translation>分类条件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="313"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="314"/>
         <source>Show all conditions</source>
-        <translation>显示全部条件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="323"/>
         <source>Some search targets or locations are unavailable</source>
-        <translation>部分搜索目标或位置不可用</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="324"/>
         <source>Search warning</source>
-        <translation>搜索警告</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="333"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="334"/>
         <source>Refresh</source>
-        <translation>刷新</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="342"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="343"/>
         <source>Edit rule</source>
-        <translation>编辑规则</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="525"/>
         <source>Show hidden conditions</source>
-        <translation>显示隐藏条件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="597"/>
         <source>Unavailable location: %1</source>
-        <translation>不可用位置：%1</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="603"/>
         <source>Unavailable target: %1</source>
-        <translation>不可用目标：%1</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="616"/>
         <source>Search is unavailable</source>
-        <translation>搜索不可用</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="617"/>
         <source>(Click to open search settings)</source>
-        <translation>（点击打开搜索设置）</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="22"/>
         <source>created</source>
-        <translation>创建</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="24"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="30"/>
         <source>modified</source>
-        <translation>修改</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="26"/>
         <source>accessed</source>
-        <translation>访问</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="28"/>
         <source>created or modified</source>
-        <translation>创建或修改</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="37"/>
         <source>today</source>
-        <translation>今天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="39"/>
         <source>yesterday</source>
-        <translation>昨天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="41"/>
         <source>the day before yesterday</source>
-        <translation>前天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="43"/>
         <source>this week</source>
-        <translation>本周</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="45"/>
         <source>last week</source>
-        <translation>上周</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="47"/>
         <source>this month</source>
-        <translation>本月</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="49"/>
         <source>last month</source>
-        <translation>上月</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="51"/>
         <source>this year</source>
-        <translation>今年</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="53"/>
         <source>last year</source>
-        <translation>去年</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="65"/>
         <source>last</source>
-        <translation>最近</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="67"/>
         <source>days</source>
-        <translation>天</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="95"/>
         <source>Fixed range</source>
-        <translation>固定范围</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="96"/>
         <source>Recalculated on refresh</source>
-        <translation>刷新时重新计算</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="100"/>
         <source>Creation time</source>
-        <translation>创建时间</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="103"/>
         <source>Modification time</source>
-        <translation>修改时间</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="106"/>
         <source>Access time</source>
-        <translation>访问时间</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="109"/>
         <source>Creation or modification time</source>
-        <translation>创建或修改时间</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="118"/>
         <source>Word</source>
-        <translation>Word</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="119"/>
         <source>PDF</source>
-        <translation>PDF</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="120"/>
         <source>Excel</source>
-        <translation>Excel</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="121"/>
         <source>PPT</source>
-        <translation>PPT</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="122"/>
         <source>Documents</source>
-        <translation>文档</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="123"/>
         <source>Spreadsheets</source>
-        <translation>表格</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="124"/>
         <source>Presentations</source>
-        <translation>演示文稿</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="125"/>
         <source>Images</source>
-        <translation>图片</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="126"/>
         <source>Videos</source>
-        <translation>视频</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="127"/>
         <source>Audio</source>
-        <translation>音频</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="128"/>
         <source>Archives</source>
-        <translation>压缩包</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="129"/>
         <source>Applications</source>
-        <translation>应用程序</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="130"/>
         <source>Design files</source>
-        <translation>设计源文件</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="143"/>
         <source>file name</source>
-        <translation>文件名</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="145"/>
         <source>content</source>
-        <translation>内容</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="147"/>
         <source>OCR</source>
-        <translation>OCR</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="149"/>
         <source>Search in: %1</source>
-        <translation>搜索范围：%1</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="191"/>
         <source>Between %1-%2 %3</source>
-        <translation>介于 %1-%2 %3</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="194"/>
         <source>Between %1 and %2</source>
-        <translation>介于 %1 和 %2 之间</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="198"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="203"/>
         <source>Greater than %1</source>
-        <translation>大于 %1</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="199"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="205"/>
         <source>Less than %1</source>
-        <translation>小于 %1</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="200"/>
         <source>%1 and %2</source>
-        <translation>%1 且 %2</translation>
+        <translation type="unfinished"/>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="219"/>
         <source>Current folder only</source>
-        <translation>仅当前</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
@@ -8986,7 +8982,7 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/smartdirectory.cpp" line="56"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/smartdirectory.cpp" line="57"/>
         <source>Smart Directory</source>
-        <translation>智能目录</translation>
+        <translation type="unfinished"/>
     </message>
 </context>
 <context>
