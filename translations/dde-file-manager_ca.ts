@@ -8423,93 +8423,93 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="481"/>
         <source>Created</source>
-        <translation type="unfinished"/>
+        <translation>Creat</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="483"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="489"/>
         <source>Modified</source>
-        <translation type="unfinished"/>
+        <translation>Modificat</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="485"/>
         <source>Accessed</source>
-        <translation type="unfinished"/>
+        <translation>Accedit</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="487"/>
         <source>Created or modified</source>
-        <translation type="unfinished"/>
+        <translation>Creat o modificat</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="496"/>
         <source>Today</source>
-        <translation type="unfinished"/>
+        <translation>Avui</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="498"/>
         <source>Yesterday</source>
-        <translation type="unfinished"/>
+        <translation>Ahir</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="500"/>
         <source>Day before yesterday</source>
-        <translation type="unfinished"/>
+        <translation>Abans-d&apos;ahir</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="502"/>
         <source>This week</source>
-        <translation type="unfinished"/>
+        <translation>Aquesta setmana</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="504"/>
         <source>Last week</source>
-        <translation type="unfinished"/>
+        <translation>La setmana passada</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="506"/>
         <source>This month</source>
-        <translation type="unfinished"/>
+        <translation>Aquest mes</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="508"/>
         <source>Last month</source>
-        <translation type="unfinished"/>
+        <translation>El mes passat</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="510"/>
         <source>This year</source>
-        <translation type="unfinished"/>
+        <translation>Aquest any</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="512"/>
         <source>Last year</source>
-        <translation type="unfinished"/>
+        <translation>L&apos;any passat</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="658"/>
         <source>Smart Directory</source>
-        <translation type="unfinished"/>
+        <translation>Directori intel·ligent</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="735"/>
         <source>The description must not exceed %1 characters.</source>
-        <translation type="unfinished"/>
+        <translation>La descripció no ha de superar els %1 caràcters.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="743"/>
         <source>Enter a directory name.</source>
-        <translation type="unfinished"/>
+        <translation>Introduïu un nom de directori.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="746"/>
         <source>The name cannot contain only whitespace.</source>
-        <translation type="unfinished"/>
+        <translation>El nom no pot contenir només espais en blanc.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="748"/>
         <source>The name must not exceed 64 characters.</source>
-        <translation type="unfinished"/>
+        <translation>El nom no ha de superar els 64 caràcters.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="909"/>
@@ -8518,12 +8518,12 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="930"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="935"/>
         <source>Invalid condition.</source>
-        <translation type="unfinished"/>
+        <translation>Condició no vàlida</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="927"/>
         <source>Select at least one location.</source>
-        <translation type="unfinished"/>
+        <translation>Seleccioneu almenys una ubicació.</translation>
     </message>
 </context>
 <context>
@@ -8531,17 +8531,17 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="125"/>
         <source>All</source>
-        <translation type="unfinished"/>
+        <translation>Tot</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="126"/>
         <source>System recommendations</source>
-        <translation type="unfinished"/>
+        <translation>Recomanacions del sistema</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="128"/>
         <source>My directories</source>
-        <translation type="unfinished"/>
+        <translation>Els meus directoris</translation>
     </message>
 </context>
 <context>
@@ -8549,38 +8549,38 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="164"/>
         <source>New smart directory</source>
-        <translation type="unfinished"/>
+        <translation>Directori intel·ligent nou</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="280"/>
         <source>System recommendation</source>
-        <translation type="unfinished"/>
+        <translation>Recomanació del sistema</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="295"/>
         <source>My directory</source>
-        <translation type="unfinished"/>
+        <translation>El meu directori</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="305"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="306"/>
         <source>Cannot load</source>
-        <translation type="unfinished"/>
+        <translation>No es pot carregar.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="414"/>
         <source>No smart directories yet. Create one to get started.</source>
-        <translation type="unfinished"/>
+        <translation>Encara no hi ha directoris intel·ligents. Creeu-ne un per començar.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="420"/>
         <source>Create a smart directory, or restore system recommendations from the context menu.</source>
-        <translation type="unfinished"/>
+        <translation>Creeu un directori intel·ligent o restaureu les recomanacions del sistema des del menú contextual.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="423"/>
         <source>No matching smart directories.</source>
-        <translation type="unfinished"/>
+        <translation>No hi ha directoris intel·ligents que coincideixin.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="437"/>
