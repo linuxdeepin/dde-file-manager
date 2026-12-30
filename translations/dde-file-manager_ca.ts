@@ -2670,63 +2670,63 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="245"/>
         <source>Some index updates failed; directory results may be incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Algunes actualitzacions de l&apos;índex han fallat. Els resultats del directori poden estar incomplets.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="258"/>
         <source>File index is building; directory results are temporarily incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Es genera l&apos;índex de fitxers. Els resultats del directori estan temporalment incomplets.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="280"/>
         <source>Currently on battery; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>Actualment amb bateria. La indexació d&apos;alguns continguts està interrompuda.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="283"/>
         <source>Power saving mode is enabled; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>El mode d&apos;estalvi d&apos;energia està activat. S&apos;ha interromput la indexació d&apos;alguns continguts.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="286"/>
         <source>Waiting for the device to be idle before updating; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>S&apos;espera que el dispositiu estigui inactiu abans d&apos;actualitzar. La indexació d&apos;alguns continguts està interrompuda.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="289"/>
         <source>Waiting for index service upgrade; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>S&apos;espera l&apos;actualització del servei d&apos;indexació. La indexació d&apos;algun contingut està interrompuda.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="296"/>
         <source>Continue updating</source>
-        <translation type="unfinished"/>
+        <translation>Continua l&apos;actualització</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="320"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="333"/>
         <source>file name</source>
-        <translation type="unfinished"/>
+        <translation>nom del fitxer</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="322"/>
         <source>file content</source>
-        <translation type="unfinished"/>
+        <translation>contingut del fitxer</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="324"/>
         <source>image content</source>
-        <translation type="unfinished"/>
+        <translation>contingut de la imatge</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="332"/>
         <source>Index is updating; current results may be incomplete</source>
-        <translation type="unfinished"/>
+        <translation>L&apos;índex s&apos;actualitza. Els resultats actuals poden estar incomplets.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="334"/>
         <source>Index is updating; only file name matches are shown</source>
-        <translation type="unfinished"/>
+        <translation>L&apos;índex s&apos;actualitz. Només es mostren les coincidències de noms de fitxer.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="336"/>
