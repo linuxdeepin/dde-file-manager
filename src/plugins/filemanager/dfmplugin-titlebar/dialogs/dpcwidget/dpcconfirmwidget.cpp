@@ -296,7 +296,7 @@ void DPCConfirmWidget::onEditingFinished()
     if (pwdEdit && pwdEdit->text().length() > kPasswordMaxLength) {
         fmDebug() << "Password length validation failed: length exceeds maximum" << kPasswordMaxLength;
         pwdEdit->setAlert(true);
-        showToolTips(tr("Password must be no more than %1 characters").arg(kPasswordMaxLength), pwdEdit);
+        showToolTips(tr("Password must be no more than %n characters", nullptr, kPasswordMaxLength), pwdEdit);
     }
 }
 

@@ -732,7 +732,7 @@ QString SmartDirEditorModel::descriptionError(const QString &description,
 {
     if (maxDescriptionLength > 0
         && description.trimmed().size() > maxDescriptionLength) {
-        return SmartDirEditorModel::tr("The description must not exceed %1 characters.").arg(maxDescriptionLength);
+        return SmartDirEditorModel::tr("The description must not exceed %n characters.", nullptr, maxDescriptionLength);
     }
     return QString();
 }

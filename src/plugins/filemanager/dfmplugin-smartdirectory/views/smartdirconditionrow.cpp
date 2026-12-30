@@ -728,7 +728,7 @@ void SmartDirConditionRow::updateFileTypeTrigger()
     }
     const int count = data.fileTypes.size() + partialTypeCount + data.extensions.size();
     const QString text = count == 0 ? tr("Select file type")
-                                    : tr("Selected %1 types").arg(count);
+                                    : tr("Selected %n types", nullptr, count);
     fileTypeTrigger->setDisplayText(text, count == 0);
 
     QStringList tooltip;
@@ -1182,7 +1182,7 @@ void SmartDirConditionRow::populateTimeValueCombo()
 
     addHeader(tr("Recent N days"));
     for (int days : { 7, 14, 30, 60, 90, 180 }) {
-        const int index = addItem(tr("Last %1 days").arg(days), 2, days);
+        const int index = addItem(tr("Last %n days", nullptr, days), 2, days);
         if (data.timeSelected && data.time.semantic == SmartDirTimeSemantic::Relative
             && !timeRelativeCustom && data.time.durationValue == days) {
             selected = index;

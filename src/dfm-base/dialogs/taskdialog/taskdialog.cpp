@@ -161,7 +161,7 @@ void TaskDialog::addTaskWidget(const JobHandlePointer taskHandler, TaskWidget *w
  */
 void TaskDialog::setTitle(int taskCount)
 {
-    titlebar->setTitle(QObject::tr("%1 tasks in progress").arg(QString::number(taskCount)));
+    titlebar->setTitle(QObject::tr("%n tasks in progress", nullptr, taskCount));
 }
 
 /*!

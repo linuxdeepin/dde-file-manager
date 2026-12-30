@@ -107,6 +107,5 @@ void DeviceBasicWidget::selectFileInfo(const DeviceInfo &info)
 void DeviceBasicWidget::slotFileDirSizeChange(const FileScanner::ScanResult &result)
 {
     int cnt = result.fileCount + result.directoryCount;
-    QString txt = cnt > 1 ? tr("%1 items") : tr("%1 item");
-    fileCount->setRightValue(txt.arg(cnt), Qt::ElideNone, Qt::AlignVCenter, false);
+    fileCount->setRightValue(tr("%n items", nullptr, cnt), Qt::ElideNone, Qt::AlignVCenter, false);
 }

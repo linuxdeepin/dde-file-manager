@@ -182,8 +182,7 @@ void UsbRepairWorker::onFsckFinished(int exitCode, QProcess::ExitStatus exitStat
     if (m_timedOut) {
         // kill() 触发的终止：统一在此收尾，不再由 onFsckTimeout 自行 emit
         success = false;
-        summary = tr("Repair timed out after %1 seconds")
-                .arg(Defines::kFsckTimeoutMs / 1000);
+        summary = tr("Repair timed out after %n seconds", nullptr, Defines::kFsckTimeoutMs / 1000);
     } else if (exitCode == 0) {
         success = true;
         summary = tr("Filesystem repair completed successfully");

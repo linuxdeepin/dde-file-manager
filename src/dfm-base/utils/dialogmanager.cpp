@@ -232,7 +232,7 @@ void DialogManager::showNoPermissionDialog(const QList<QUrl> &urls)
         iconLabel->setPixmap(IconUtils::hiDpiPixmap(QIcon::fromTheme("dde-file-manager"), QSize(64, 64), qApp->activeWindow()));
 
         QLabel *titleLabel = new QLabel;
-        titleLabel->setText(tr("Sorry, you don't have permission to operate the following %1 file/folder(s)!").arg(QString::number(urls.count())));
+        titleLabel->setText(tr("Sorry, you don't have permission to operate the following %n files/folders!", nullptr, int(urls.count())));
 
         QLabel *messageLabel = new QLabel;
         messageLabel->setScaledContents(true);
@@ -424,8 +424,8 @@ int DialogManager::showDeleteFilesDialog(const QList<QUrl> &urlList, bool isTras
     if (urlList.isEmpty())
         return QDialog::Rejected;
 
-    QString DeleteFileItems = isTrashFile ? tr("Cannot move the selected %1 items to the trash. Do you want to permanently delete them?")
-                                          : tr("Permanently delete %1 items?");
+    QString DeleteFileItems = isTrashFile ? tr("Cannot move the selected %n items to the trash. Do you want to permanently delete them?", nullptr, int(urlList.size()))
+                                          : tr("Permanently delete %n items?", nullptr, int(urlList.size()));
 
     const int maxFileNameWidth = NAME_MAX;
 
@@ -442,10 +442,10 @@ int DialogManager::showDeleteFilesDialog(const QList<QUrl> &urlList, bool isTras
             SyncFileInfo f(urlList.first());
             fileName = f.displayOf(DisPlayInfoType::kFileDisplayName);
         } else {
-            title = DeleteFileItems.arg(urlList.size());
+            title = DeleteFileItems;
         }
     } else {
-        title = DeleteFileItems.arg(urlList.size());
+        title = DeleteFileItems;
     }
 
     // Don't parent the stack-allocated dialog to a window that may be destroyed
@@ -486,8 +486,7 @@ int DialogManager::showDeleteFilesDialog(const QList<QUrl> &urlList, bool isTras
 
 int DialogManager::showClearTrashDialog(const quint64 &count)
 {
-    static QString ClearTrash = tr("Are you sure you want to empty %1 item?");
-    static QString ClearTrashMutliple = tr("Are you sure you want to empty %1 items?");
+    
 
     QStringList buttonTexts;
     buttonTexts.append(tr("Cancel", "button"));
@@ -498,10 +497,7 @@ int DialogManager::showClearTrashDialog(const quint64 &count)
 
     buttonTexts[1] = tr("Empty");
 
-    if (count == 1)
-        title = ClearTrash.arg(count);
-    else
-        title = ClearTrashMutliple.arg(count);
+    title = tr("Are you sure you want to empty %n items?", nullptr, int(count));
 
     DDialog d(qApp->activeWindow());
     if (!d.parentWidget()) {
@@ -536,7 +532,7 @@ int DialogManager::showNormalDeleteConfirmDialog(const QList<QUrl> &urls)
     d.setIcon(icon);
 
     QString deleteFileName = tr("Do you want to delete %1?");
-    QString deleteFileItems = tr("Do you want to delete the selected %1 items?");
+    QString deleteFileItems = tr("Do you want to delete the selected %n items?", nullptr, int(urls.size()));
 
     const QUrl &urlFirst = urls.first();
     if (urlFirst.isLocalFile()) {   // delete local file
@@ -544,10 +540,10 @@ int DialogManager::showNormalDeleteConfirmDialog(const QList<QUrl> &urls)
             FileInfoPointer info = InfoFactory::create<FileInfo>(urlFirst);
             d.setTitle(deleteFileName.arg(fm.elidedText(info->displayOf(DisPlayInfoType::kFileDisplayName), Qt::ElideMiddle, NAME_MAX)));
         } else {
-            d.setTitle(deleteFileItems.arg(urls.size()));
+            d.setTitle(deleteFileItems);
         }
     } else {
-        d.setTitle(deleteFileItems.arg(urls.size()));
+        d.setTitle(deleteFileItems);
     }
 
     QStringList buttonTexts;
@@ -569,7 +565,7 @@ void DialogManager::showRestoreFailedDialog(const int count)
     if (count == 1) {
         d.setMessage(tr("Failed to restore %1 file, the target folder is read-only").arg(QString::number(1)));
     } else if (count > 1) {
-        d.setMessage(tr("Failed to restore %1 files, the target folder is read-only").arg(QString::number(count)));
+        d.setMessage(tr("Failed to restore %n files, the target folder is read-only", nullptr, count));
     }
     d.setIcon(QIcon::fromTheme("dde-file-manager"));
     d.addButton(tr("OK", "button"), true, DDialog::ButtonNormal);
@@ -594,7 +590,7 @@ void DialogManager::showOperationFailedDialog(const QMap<QUrl, QString> &failedI
         auto updateDetailsLink = [messageLabel, count = failedInfo.size()](bool showViewLink) {
             QString linkText = showViewLink ? QObject::tr("View details") : QObject::tr("Hide details");
             QString link = QString("<a href=\"#\" style=\"text-decoration:none;\">%1</a>").arg(linkText);
-            messageLabel->setText(QObject::tr("Failed to operate on %1 files, %2").arg(count).arg(link));
+            messageLabel->setText(QObject::tr("Failed to operate on %n files, %2", nullptr, count).arg(link));
         };
         updateDetailsLink(true);
         messageLabel->setTextFormat(Qt::RichText);
@@ -672,7 +668,7 @@ int DialogManager::showRestoreDeleteFilesDialog(const QList<QUrl> &urlList)
         tr("After revocation, it will be completely deleted %1, do you want to delete it completely?")
     };
     QString alertMultiFiles {
-        tr("These %1 contents will be completely deleted after revocation. Do you want to delete them completely?")
+        tr("These %n items will be completely deleted after revocation. Do you want to delete them completely?", nullptr, int(urlList.size()))
     };
 
     QStringList buttonTexts;
@@ -688,7 +684,7 @@ int DialogManager::showRestoreDeleteFilesDialog(const QList<QUrl> &urlList)
     }
 
     if (title.isEmpty())
-        title = alertMultiFiles.arg(urlList.size());
+        title = alertMultiFiles;
 
     DDialog d(qApp->activeWindow());
     if (!d.parentWidget())

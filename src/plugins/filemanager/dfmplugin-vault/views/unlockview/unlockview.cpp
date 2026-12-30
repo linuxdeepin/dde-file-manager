@@ -163,7 +163,7 @@ void UnlockView::buttonClicked(int index, const QString &text)
         if (nLeftoverErrorTimes < 1) {
             int nNeedWaitMinutes = VaultDBusUtils::getNeedWaitMinutes();
             fmWarning() << "Vault: Too many failed attempts, need to wait" << nNeedWaitMinutes << "minutes";
-            passwordEdit->showAlertMessage(tr("Please try again %1 minutes later").arg(nNeedWaitMinutes));
+            passwordEdit->showAlertMessage(tr("Please try again %n minutes later", nullptr, nNeedWaitMinutes));
             emit sigBtnEnabled(1, true);
             emit sigBtnEnabled(0, true);
             return;
@@ -269,12 +269,12 @@ void UnlockView::onPasswordCheckFinished()
             VaultDBusUtils::startTimerOfRestorePasswordInput();
             // 错误输入次数超过了限制
             int nNeedWaitMinutes = VaultDBusUtils::getNeedWaitMinutes();
-            passwordEdit->showAlertMessage(tr("Wrong password, please try again %1 minutes later").arg(nNeedWaitMinutes));
+            passwordEdit->showAlertMessage(tr("Wrong password, please try again %n minutes later", nullptr, nNeedWaitMinutes));
         } else {
             if (nLeftoverErrorTimes == 1)
                 passwordEdit->showAlertMessage(tr("Wrong password, one chance left"));
             else
-                passwordEdit->showAlertMessage(tr("Wrong password, %1 chances left").arg(nLeftoverErrorTimes));
+                passwordEdit->showAlertMessage(tr("Wrong password, %n chances left", nullptr, nLeftoverErrorTimes));
         }
 
         emit sigBtnEnabled(1, true);

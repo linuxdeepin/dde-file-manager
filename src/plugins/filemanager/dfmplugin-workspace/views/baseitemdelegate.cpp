@@ -519,8 +519,7 @@ void BaseItemDelegate::paintGroupText(QPainter *painter, const QRect &textRect, 
 
     painter->save();
 
-    QString filecountText = count <= 1 ? QObject::tr("%1 item").arg(count)
-                                       : QObject::tr("%1 items").arg(count);
+    QString filecountText = QObject::tr("%n items", nullptr, count);
 
     // Get fonts from DFontSizeManager
     QFont groupTitleFont = DFontSizeManager::instance()->t6();   // T6 for group title

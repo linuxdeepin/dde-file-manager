@@ -273,7 +273,7 @@ void RenameDialogPrivate::setRenameButtonStatus(const bool &enabled)
 RenameDialog::RenameDialog(int fileCount, QWidget *parent)
     : DDialog(parent), d(new RenameDialogPrivate(this))
 {
-    d->titleLabel->setText(tr("Rename %1 Files").arg(QString::number(fileCount)));
+    d->titleLabel->setText(tr("Rename %n files", nullptr, fileCount));
 
     initUi();
 }

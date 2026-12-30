@@ -485,8 +485,7 @@ void BasicWidget::slotFileCountAndSizeChange(const FileScanner::ScanResult &resu
     fileSize->setRightValue(FileUtils::formatSize(result.totalSize), Qt::ElideNone, Qt::AlignVCenter, true);
 
     fCount = result.fileCount + result.directoryCount;
-    QString txt = fCount > 1 ? tr("%1 items") : tr("%1 item");
-    fileCount->setRightValue(txt.arg(fCount), Qt::ElideNone, Qt::AlignVCenter, true);
+    fileCount->setRightValue(tr("%n items", nullptr, fCount), Qt::ElideNone, Qt::AlignVCenter, true);
 }
 
 void BasicWidget::slotFileHide(Qt::CheckState state)

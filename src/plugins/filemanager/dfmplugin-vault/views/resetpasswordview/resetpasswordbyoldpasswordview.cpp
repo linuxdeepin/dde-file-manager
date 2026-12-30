@@ -181,7 +181,7 @@ void ResetPasswordByOldPasswordView::buttonClicked(int index, const QString &tex
         if (nLeftoverErrorTimes < 1) {
             int nNeedWaitMinutes = VaultDBusUtils::getNeedWaitMinutes();
             oldPasswordEdit->setAlert(true);
-            oldPasswordEdit->showAlertMessage(tr("Please try again %1 minutes later").arg(nNeedWaitMinutes), kToolTipShowDuration);
+            oldPasswordEdit->showAlertMessage(tr("Please try again %n minutes later", nullptr, nNeedWaitMinutes), kToolTipShowDuration);
             emit sigBtnEnabled(1, true);
             emit sigBtnEnabled(0, true);
             return;
@@ -374,12 +374,12 @@ void ResetPasswordByOldPasswordView::onResetPasswordFinished()
             VaultDBusUtils::startTimerOfRestorePasswordInput();
             // 错误输入次数超过了限制
             int nNeedWaitMinutes = VaultDBusUtils::getNeedWaitMinutes();
-            oldPasswordEdit->showAlertMessage(tr("Failed to reset password. Please try again %1 minutes later").arg(nNeedWaitMinutes), kToolTipShowDuration);
+            oldPasswordEdit->showAlertMessage(tr("Failed to reset password. Please try again %n minutes later", nullptr, nNeedWaitMinutes), kToolTipShowDuration);
         } else {
             if (nLeftoverErrorTimes == 1)
                 oldPasswordEdit->showAlertMessage(tr("Failed to reset password. One chance left"), kToolTipShowDuration);
             else
-                oldPasswordEdit->showAlertMessage(tr("Failed to reset password. %1 chances left").arg(nLeftoverErrorTimes), kToolTipShowDuration);
+                oldPasswordEdit->showAlertMessage(tr("Failed to reset password. %n chances left", nullptr, nLeftoverErrorTimes), kToolTipShowDuration);
         }
 
         emit sigBtnEnabled(1, true);
