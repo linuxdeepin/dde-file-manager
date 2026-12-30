@@ -185,7 +185,7 @@ Flashminnet kan vara på väg att gå sönder. Säkerhetskopiera data omedelbart
     <message>
         <location filename="../src/external/dde-shell-plugins/folder-content/package/FolderView.qml" line="426"/>
         <source>Network is unreachable</source>
-        <translation>Nätverket är inte tillgängligt</translation>
+        <translation>Nätverket kan inte nås</translation>
     </message>
 </context>
 <context>
@@ -506,7 +506,7 @@ Ange användarnamn och lösenord för %1</translation>
         <location filename="../src/dfm-base/file/local/asyncfileinfo.cpp" line="453"/>
         <location filename="../src/dfm-base/file/local/syncfileinfo.cpp" line="508"/>
         <source>You do not have permission to traverse files in it</source>
-        <translation>Du saknar behörighet att bläddra bland filerna i den</translation>
+        <translation>Du saknar behörighet att bläddra bland filerna i den här mappen</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/interfaces/fileinfo.cpp" line="438"/>
@@ -685,7 +685,7 @@ Ange användarnamn och lösenord för %1</translation>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-pro-trans.cpp" line="38"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-trans.cpp" line="38"/>
         <source>Show item counts and sizes in the path of mounted MTP devices</source>
-        <translation>Visa antal objekt och storlekar i sökvägen för monterade MTP-enheter</translation>
+        <translation>Visa antal objekt och deras storlek för monterade MTP-enheter</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-fedora-trans.cpp" line="39"/>
@@ -747,7 +747,7 @@ Ange användarnamn och lösenord för %1</translation>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-pro-trans.cpp" line="47"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-trans.cpp" line="48"/>
         <source>The remote environment shows thumbnail previews</source>
-        <translation>Visa miniatyrförhandsvisningar i fjärrmiljön</translation>
+        <translation>Visa miniatyrbilder i fjärrmiljön</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-fedora-trans.cpp" line="49"/>
@@ -998,7 +998,7 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-manully-trans.cpp" line="30"/>
         <source>Switching the entry display may lead to failed mounting</source>
-        <translation>Att byta postvisning kan leda till misslyckad montering</translation>
+        <translation>Om du byter hur posterna visas kan monteringen misslyckas</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/dialogs/smbsharepasswddialog/usersharepasswordsettingdialog.cpp" line="39"/>
@@ -1291,7 +1291,7 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="51"/>
         <source>This action cannot be undone</source>
-        <translation>Denna åtgärd kan ej ångras</translation>
+        <translation>Den här åtgärden kan inte ångras</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="65"/>
@@ -1402,7 +1402,7 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-tag/utils/taghelper.cpp" line="354"/>
         <source>Azure</source>
-        <translation>Blå</translation>
+        <translation>Azurblå</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-tag/utils/taghelper.cpp" line="355"/>
@@ -1678,12 +1678,12 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-workspace/views/private/renamebar_p.cpp" line="104"/>
         <source>Before file name</source>
-        <translation>Innan filnamn</translation>
+        <translation>Före filnamnet</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-workspace/views/private/renamebar_p.cpp" line="104"/>
         <source>After file name</source>
-        <translation>Efter filnamn</translation>
+        <translation>Efter filnamnet</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-workspace/views/private/renamebar_p.cpp" line="112"/>
@@ -1709,7 +1709,7 @@ Ange användarnamn och lösenord för %1</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="165"/>
         <source>Free Space %1</source>
-        <translation>Ledigt utrymme %1</translation>
+        <translation>Ledigt utrymme: %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/fileinfo/searchfileinfo.cpp" line="76"/>
@@ -1924,7 +1924,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-dfmio-trans.cpp" line="64"/>
         <source>Operation would block</source>
-        <translation>Åtgärden skulle blockera</translation>
+        <translation>Åtgärden skulle blockeras</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-dfmio-trans.cpp" line="66"/>
@@ -2125,17 +2125,17 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="579"/>
         <source>Recovery key export path cannot be empty!</source>
-        <translation>Exportkatalogen för återställningsnyckeln får inte vara tom!</translation>
+        <translation>Sökvägen för export av återställningsnyckeln får inte vara tom!</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="585"/>
         <source>Recovery key export path is not exists!</source>
-        <translation>Exportkatalogen för återställningsnyckeln finns inte!</translation>
+        <translation>Sökvägen för export av återställningsnyckeln finns inte!</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="592"/>
         <source>Recovery key export path cannot be a symlink or non-directory!</source>
-        <translation>Exportkatalogen för återställningsnyckeln får inte vara en symbolisk länk eller något annat än en katalog!</translation>
+        <translation>Sökvägen för export av återställningsnyckeln får varken vara en symbolisk länk eller peka på något annat än en katalog!</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="600"/>
@@ -2868,7 +2868,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="192"/>
         <source>NTFS repair capability is limited on Linux. Please connect the device to a Windows system for deep repair.</source>
-        <translation>NTFS-reparation har begränsad funktionalitet i Linux. Anslut enheten till ett Windows-system för en djupare reparation.</translation>
+        <translation>Linux har begränsat stöd för att reparera NTFS. Anslut enheten till ett Windows-system för en grundligare reparation.</translation>
     </message>
     <message>
         <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="197"/>
@@ -2987,7 +2987,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-canvas/menu/canvasmenuscene.cpp" line="152"/>
         <source>Super large</source>
-        <translation>Superstor</translation>
+        <translation>Mycket stor</translation>
     </message>
 </context>
 <context>
@@ -3064,12 +3064,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-canvas/utils/renamedialog.cpp" line="96"/>
         <source>Before file name</source>
-        <translation>Före filnamn</translation>
+        <translation>Före filnamnet</translation>
     </message>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-canvas/utils/renamedialog.cpp" line="96"/>
         <source>After file name</source>
-        <translation>Efter filnamn</translation>
+        <translation>Efter filnamnet</translation>
     </message>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-canvas/utils/renamedialog.cpp" line="101"/>
@@ -3150,7 +3150,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/delegate/collectionitemdelegate.cpp" line="122"/>
         <source>Super large</source>
-        <translation>Superstor</translation>
+        <translation>Mycket stor</translation>
     </message>
 </context>
 <context>
@@ -3174,7 +3174,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/view/collectiontitlebar.cpp" line="136"/>
         <source>Middle area</source>
-        <translation>Mellanområde</translation>
+        <translation>Medelstort område</translation>
     </message>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/view/collectiontitlebar.cpp" line="162"/>
@@ -3253,7 +3253,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/framemanager.cpp" line="201"/>
         <source>To disable the One-Click Hide feature, invoke the &quot;Desktop Settings&quot; window in the desktop context menu and turn off the &quot;One-Click Hide Collection&quot;.</source>
-        <translation>För att inaktivera funktionen Dölj med ett klick öppnar du fönstret &quot;Skrivbordsinställningar&quot; från skrivbordets snabbmeny och stänger av &quot;Samling med ett klick&quot;.</translation>
+        <translation>Öppna Skrivbordsinställningar från skrivbordets snabbmeny och stäng av ”Dölj samling med ett klick” för att inaktivera funktionen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/framemanager.cpp" line="213"/>
@@ -3399,12 +3399,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/utils/renamedialog.cpp" line="96"/>
         <source>Before file name</source>
-        <translation>Före filnamn</translation>
+        <translation>Före filnamnet</translation>
     </message>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/utils/renamedialog.cpp" line="96"/>
         <source>After file name</source>
-        <translation>Efter filnamn</translation>
+        <translation>Efter filnamnet</translation>
     </message>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-organizer/utils/renamedialog.cpp" line="101"/>
@@ -3568,7 +3568,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-wallpapersetting/wallpapersettings.cpp" line="613"/>
         <source>When wakeup</source>
-        <translation>Vid väckning</translation>
+        <translation>När datorn väcks</translation>
     </message>
     <message>
         <location filename="../src/plugins/desktop/ddplugin-wallpapersetting/wallpapersettings.cpp" line="651"/>
@@ -3786,7 +3786,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="568"/>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="582"/>
         <source>Operation failed!</source>
-        <translation>Operation misslyckades!</translation>
+        <translation>Åtgärden misslyckades!</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="272"/>
@@ -3877,7 +3877,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="469"/>
         <source>Cannot move &quot;%1&quot; to the trash. Do you want to permanently delete it?</source>
-        <translation>Det går inte att flytta &quot;%1&quot; till papperskorgen. Vill du radera den permanent?</translation>
+        <translation>Det går inte att flytta ”%1” till papperskorgen. Vill du radera det permanent?</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="434"/>
@@ -3907,7 +3907,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="476"/>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="513"/>
         <source>This action cannot be undone</source>
-        <translation>Denna åtgärd kan ej ångras</translation>
+        <translation>Den här åtgärden kan inte ångras</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="489"/>
@@ -4022,7 +4022,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="826"/>
         <source>The selected files contain system file/directory, and it cannot be deleted</source>
-        <translation>De valda filerna innehåller en systemfil eller systemmapp som inte kan tas bort</translation>
+        <translation>De valda filerna innehåller en systemfil eller systemkatalog som inte kan tas bort</translation>
     </message>
 </context>
 <context>
@@ -4289,7 +4289,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="414"/>
         <source>Load thumbnails for network, mobile, and optical disc directories</source>
-        <translation>Läs in miniatyrbilder för nätverks-, mobil- och optiska skivkataloger</translation>
+        <translation>Läs in miniatyrbilder för nätverksmappar, mobilkataloger och optiska skivor</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="415"/>
@@ -4414,7 +4414,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="441"/>
         <source>Switching the entry display may lead to failed mounting</source>
-        <translation>Att växla postvisning kan göra att monteringen misslyckas</translation>
+        <translation>Om du byter hur posterna visas kan monteringen misslyckas</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="446"/>
@@ -4442,7 +4442,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="19"/>
         <source>Select to the last item</source>
-        <translation>Välj t.om det sista objektet</translation>
+        <translation>Markera till det sista objektet</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="20"/>
@@ -4477,7 +4477,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="26"/>
         <source>To parent directory</source>
-        <translation>Till föregående mapp</translation>
+        <translation>Till överordnad mapp</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="27"/>
@@ -4587,7 +4587,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="49"/>
         <source>Hide item</source>
-        <translation>Göm objekt</translation>
+        <translation>Dölj objekt</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="50"/>
@@ -4657,7 +4657,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="63"/>
         <source>Switch tab by specified number between 1 to 8</source>
-        <translation>Ändra flik genom att specificera nummer mellan 1 till 8</translation>
+        <translation>Byt till fliken med angivet nummer mellan 1 och 8</translation>
     </message>
 </context>
 <context>
@@ -4705,7 +4705,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/utils/systempathutil.cpp" line="110"/>
         <source>System Disk</source>
-        <translation>System Disk</translation>
+        <translation>Systemdisk</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/utils/systempathutil.cpp" line="111"/>
@@ -4910,7 +4910,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnjob.cpp" line="88"/>
         <source>Burning disc %1, please wait...</source>
-        <translation>Bränner disk %1, var god vänta...</translation>
+        <translation>Bränner skiva %1. Vänta …</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnjob.cpp" line="89"/>
@@ -4935,7 +4935,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnjob.cpp" line="178"/>
         <source>File checksum mismatch detected</source>
-        <translation>Felaktig filkontrollsumma upptäcktes</translation>
+        <translation>En avvikelse i filens kontrollsumma upptäcktes</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnjob.cpp" line="182"/>
@@ -4950,7 +4950,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnjob.cpp" line="188"/>
         <source>Burn process completed</source>
-        <translation>Brännprocess lyckades</translation>
+        <translation>Bränningen är klar</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnjob.cpp" line="231"/>
@@ -5161,7 +5161,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/dialogs/dumpisooptdialog.cpp" line="84"/>
         <source>All files in the disc will be packaged and created as an ISO image file.</source>
-        <translation>Alla filer på skivan paketeras och skapas som en ISO-avbildningsfil.</translation>
+        <translation>Alla filer på skivan packas till en ISO-avbildningsfil.</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-burn/dialogs/dumpisooptdialog.cpp" line="95"/>
@@ -5243,7 +5243,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/controller/computercontroller.cpp" line="188"/>
         <source>The device is busy and cannot be renamed now</source>
-        <translation>Enheten används och kan inte byta namn nu</translation>
+        <translation>Enheten används och kan inte byta namn just nu</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/controller/computercontroller.cpp" line="339"/>
@@ -5286,7 +5286,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/events/computereventreceiver.cpp" line="313"/>
         <source>Once enabled, read/write permission will be granted permanently</source>
-        <translation>När den aktiverats beviljas läs- och skrivbehörighet permanent</translation>
+        <translation>När behörigheten har aktiverats beviljas den permanent</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/events/computereventreceiver.cpp" line="315"/>
@@ -5322,7 +5322,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/deviceproperty/devicebasicwidget.cpp" line="42"/>
         <source>Device type</source>
-        <translation>Typ</translation>
+        <translation>Enhetstyp</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/deviceproperty/devicebasicwidget.cpp" line="45"/>
@@ -5456,7 +5456,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-dirshare/widget/sharecontrolwidget.cpp" line="214"/>
         <source>Not allow</source>
-        <translation>Tillåt ej</translation>
+        <translation>Tillåt inte</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-dirshare/widget/sharecontrolwidget.cpp" line="214"/>
