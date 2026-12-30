@@ -8369,88 +8369,88 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="456"/>
         <source>Excel spreadsheet</source>
-        <translation type="unfinished"/>
+        <translation>Arkusz kalkulacyjny Excel</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="457"/>
         <source>PPT presentation</source>
-        <translation type="unfinished"/>
+        <translation>Prezentacja PPT</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="458"/>
         <source>Documents</source>
-        <translation type="unfinished"/>
+        <translation>Dokumenty</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="459"/>
         <source>Spreadsheets</source>
-        <translation type="unfinished"/>
+        <translation>Arkusze kalkulacyjne</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="460"/>
         <source>Presentations</source>
-        <translation type="unfinished"/>
+        <translation>Prezentacje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="461"/>
         <source>Images</source>
-        <translation type="unfinished"/>
+        <translation>Zdjęcia</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="462"/>
         <source>Videos</source>
-        <translation type="unfinished"/>
+        <translation>Filmy</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="463"/>
         <source>Audio</source>
-        <translation type="unfinished"/>
+        <translation>Audio</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="464"/>
         <source>Archives</source>
-        <translation type="unfinished"/>
+        <translation>Archiwa</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="465"/>
         <source>Applications</source>
-        <translation type="unfinished"/>
+        <translation>Aplikacje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="466"/>
         <source>Design files</source>
-        <translation type="unfinished"/>
+        <translation>Pliki projektowe</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="481"/>
         <source>Created</source>
-        <translation type="unfinished"/>
+        <translation>Utworzono</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="483"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="489"/>
         <source>Modified</source>
-        <translation type="unfinished"/>
+        <translation>Zmodyfikowano</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="485"/>
         <source>Accessed</source>
-        <translation type="unfinished"/>
+        <translation>Ostatni dostęp</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="487"/>
         <source>Created or modified</source>
-        <translation type="unfinished"/>
+        <translation>Utworzono lub zmodyfikowano</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="496"/>
         <source>Today</source>
-        <translation type="unfinished"/>
+        <translation>Dzisiaj</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="498"/>
         <source>Yesterday</source>
-        <translation type="unfinished"/>
+        <translation>Wczoraj</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="500"/>
