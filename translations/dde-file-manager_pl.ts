@@ -7399,7 +7399,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="127"/>
         <source>Last week</source>
-        <translation>W ubiegłym tygodniu</translation>
+        <translation>W zeszłym tygodniu</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="128"/>
@@ -8455,62 +8455,62 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="500"/>
         <source>Day before yesterday</source>
-        <translation type="unfinished"/>
+        <translation>Przedwczoraj</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="502"/>
         <source>This week</source>
-        <translation type="unfinished"/>
+        <translation>W tym tygodniu</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="504"/>
         <source>Last week</source>
-        <translation type="unfinished"/>
+        <translation>W zeszłym tygodniu</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="506"/>
         <source>This month</source>
-        <translation type="unfinished"/>
+        <translation>W tym miesiącu</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="508"/>
         <source>Last month</source>
-        <translation type="unfinished"/>
+        <translation>W zeszłym miesiącu</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="510"/>
         <source>This year</source>
-        <translation type="unfinished"/>
+        <translation>W tym roku</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="512"/>
         <source>Last year</source>
-        <translation type="unfinished"/>
+        <translation>W zeszłym roku</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="658"/>
         <source>Smart Directory</source>
-        <translation type="unfinished"/>
+        <translation>Inteligentny katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="735"/>
         <source>The description must not exceed %1 characters.</source>
-        <translation type="unfinished"/>
+        <translation>Opis nie może przekraczać %1 znaków.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="743"/>
         <source>Enter a directory name.</source>
-        <translation type="unfinished"/>
+        <translation>Wpisz nazwę katalogu.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="746"/>
         <source>The name cannot contain only whitespace.</source>
-        <translation type="unfinished"/>
+        <translation>Nazwa nie może zawierać wyłącznie znaków spacji.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="748"/>
         <source>The name must not exceed 64 characters.</source>
-        <translation type="unfinished"/>
+        <translation>Nazwa nie może przekraczać 64 znaków.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="909"/>
