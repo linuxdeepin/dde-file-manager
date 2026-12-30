@@ -103,7 +103,9 @@ QStringList whiteFileActIdList()
 
 // The result root is a virtual directory: view configuration, selection and
 // refresh only. No paste, no new-folder/new-document (the virtual root does
-// not accept writes).
+// not accept writes). No property either: the empty-area action targets the
+// virtual root, so the dialog would show a non-filesystem directory with a
+// zero child count — matching the old search page, which omits it too.
 QStringList whiteEmptyActIdList()
 {
     static const QStringList ids {
@@ -111,8 +113,7 @@ QStringList whiteEmptyActIdList()
         QString::fromLatin1(dfmplugin_menu::ActionID::kSelectAll),
         QString::fromLatin1(dfmplugin_menu::ActionID::kDisplayAs),
         QString::fromLatin1(dfmplugin_menu::ActionID::kSortBy),
-        QString::fromLatin1(dfmplugin_menu::ActionID::kGroupBy),
-        QStringLiteral("property")
+        QString::fromLatin1(dfmplugin_menu::ActionID::kGroupBy)
     };
     return ids;
 }

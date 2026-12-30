@@ -942,9 +942,10 @@ TEST(SmartDirPreviewTest, MenuSceneEmptyAreaWhitelistMatrix)
     const QStringList allowedIds {
         QStringLiteral("refresh"), QStringLiteral("select-all"),
         QStringLiteral("display-as"), QStringLiteral("sort-by"),
-        QStringLiteral("group-by"), QStringLiteral("property")
+        QStringLiteral("group-by")
     };
     const QStringList blockedIds {
+        QStringLiteral("property"),
         QStringLiteral("open"), QStringLiteral("copy"), QStringLiteral("paste"),
         QStringLiteral("cut"), QStringLiteral("rename"), QStringLiteral("delete"),
         QStringLiteral("new-folder"), QStringLiteral("reverse-select"),
