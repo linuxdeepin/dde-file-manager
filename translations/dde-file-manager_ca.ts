@@ -8000,27 +8000,27 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1197"/>
         <source>Specific date</source>
-        <translation type="unfinished"/>
+        <translation>Data concreta</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1198"/>
         <source>Specific date...</source>
-        <translation type="unfinished"/>
+        <translation>Data concreta...</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1416"/>
         <source>Include subdirectories</source>
-        <translation type="unfinished"/>
+        <translation>Inclou subdirectoris</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1417"/>
         <source>Current folder only</source>
-        <translation type="unfinished"/>
+        <translation>Només la carpeta actual</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1471"/>
         <source>Network paths are not supported. Select a local directory.</source>
-        <translation type="unfinished"/>
+        <translation>No s&apos;admeten camins de xarxa. Seleccioneu un directori local.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1480"/>
@@ -8028,84 +8028,84 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2003"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2011"/>
         <source>The selected directory does not exist or is not accessible. Select another local directory.</source>
-        <translation type="unfinished"/>
+        <translation>El directori seleccionat no existeix o no és accessible. Seleccioneu-ne un altre.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1552"/>
         <source>Select location</source>
-        <translation type="unfinished"/>
+        <translation>Seleccioneu una ubicació</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1635"/>
         <source>System directories</source>
-        <translation type="unfinished"/>
+        <translation>Directoris del sistema</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1639"/>
         <source>Local custom directories</source>
-        <translation type="unfinished"/>
+        <translation>Directoris personalitzats locals</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1657"/>
         <source>Select directory</source>
-        <translation type="unfinished"/>
+        <translation>Seleccioneu el directori</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1660"/>
         <source>Select folder</source>
-        <translation type="unfinished"/>
+        <translation>Seleccioneu la carpeta</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1689"/>
         <source>Greater than</source>
-        <translation type="unfinished"/>
+        <translation>Superior a </translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1690"/>
         <source>Less than</source>
-        <translation type="unfinished"/>
+        <translation>Inferior a </translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1691"/>
         <source>Between</source>
-        <translation type="unfinished"/>
+        <translation>Entre </translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1718"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1821"/>
         <source>Value</source>
-        <translation type="unfinished"/>
+        <translation>Valor</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1756"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1820"/>
         <source>Upper limit</source>
-        <translation type="unfinished"/>
+        <translation>Límit superior</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1970"/>
         <source>Press Enter to confirm the keyword.</source>
-        <translation type="unfinished"/>
+        <translation>Premeu Retorn per confirmar la paraula clau.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1972"/>
         <source>Enter at least one keyword.</source>
-        <translation type="unfinished"/>
+        <translation>Introduïu almenys una paraula clau.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1984"/>
         <source>Press Enter to confirm the custom extension.</source>
-        <translation type="unfinished"/>
+        <translation>Premeu Retorn per confirmar l&apos;extensió personalitzada.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1986"/>
         <source>Enter custom extensions.</source>
-        <translation type="unfinished"/>
+        <translation>Introduïu extensions personalitzades.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1996"/>
         <source>Select at least one file type.</source>
-        <translation type="unfinished"/>
+        <translation>Seleccioneu almenys un tipus de fitxer.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2007"/>
