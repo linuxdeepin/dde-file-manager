@@ -2432,19 +2432,19 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="78"/>
         <source>Selected search targets are unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Wyszukiwane miejsca są niedostępne</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="80"/>
         <source>Unable to complete the search</source>
-        <translation type="unfinished"/>
+        <translation>Nie można zakończyć wyszukiwania</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="169"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="184"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/events/smartdireventreceiver.cpp" line="82"/>
         <source>Smart Directory</source>
-        <translation type="unfinished"/>
+        <translation>Inteligentne wyszukiwanie</translation>
     </message>
 </context>
 <context>
@@ -2542,17 +2542,17 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="76"/>
         <source>%1 index paused on battery</source>
-        <translation type="unfinished"/>
+        <translation>Indeks %1 jest wstrzymany w pracy na baterii</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="78"/>
         <source>%1 index paused in power saving mode</source>
-        <translation type="unfinished"/>
+        <translation>Indeks %1 jest wstrzymany w trybie oszczędzania energii</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="80"/>
         <source>%1 index waiting for the device to be idle</source>
-        <translation type="unfinished"/>
+        <translation>Indeks %1 czeka na przejście urządzenia w stan bezczynności</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="81"/>
