@@ -2422,12 +2422,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="57"/>
         <source>File index is being built. Click Refresh after it completes to view complete results.</source>
-        <translation type="unfinished"/>
+        <translation>Trwa budowanie indeksu. Kliknij &quot;Odśwież&quot; po jego zakończeniu, aby uzyskać pełne wyniki.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="75"/>
         <source>Search locations are unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Lokalizacje wyszukiwania są niedostępne</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="78"/>
