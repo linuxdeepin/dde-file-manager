@@ -16,6 +16,7 @@
 #include <dfm-base/utils/systempathutil.h>
 #include <dfm-base/utils/universalutils.h>
 #include <dfm-base/utils/networkutils.h>
+#include <dfm-base/utils/modelgraveyard.h>
 #include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 #include <dfm-base/base/application/settings.h>
 #include <dfm-base/base/application/application.h>
@@ -53,7 +54,14 @@ SideBarWidget::SideBarWidget(QFrame *parent)
 
 #endif
     if (!kSidebarModelIns) {
-        kSidebarModelIns.reset(new SideBarModel);
+        // SideBarView 是 QAccessibleTree FIXME 路径：其无障碍 cell 不登记 childToId，
+        // view 析构无法回收，会存活到 ~QAccessibleCache（晚于本插件卸载）。模型若在
+        // 退出期被删除，这些 cell 的孤儿持久索引析构将访问已释放内存。此处自定义删除器
+        // 把模型改挂 dfm-base 的进程级锚点（见 modelgraveyard.h），保证它比 post routines
+        // 活得久；有意泄漏一份，进程生命周期内仅此一例。
+        kSidebarModelIns = QSharedPointer<SideBarModel>(new SideBarModel, [](SideBarModel *m) {
+            ModelGraveyard::parkModel(m);
+        });
         initDefaultModel();
     }
     initializeUi();

@@ -197,6 +197,13 @@ public:
      */
     std::optional<int> findFileStartPos(const QUrl &url) const;
 
+    /**
+     * @brief Find the group key that contains the given file URL
+     * @param url The file URL
+     * @return The group key, or an empty string if not found
+     */
+    QString findGroupKeyOf(const QUrl &url) const;
+
 private:
     mutable QMutex m_mutex;   ///< Mutex for thread safety
     QList<ModelItemWrapper> flattenedItems;   ///< Flattened model items list
