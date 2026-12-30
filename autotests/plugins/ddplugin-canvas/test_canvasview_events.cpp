@@ -64,12 +64,13 @@ class DummyViewHook : public ViewHookInterface
 {
 public:
     bool keyPress(int, int, int, void * = nullptr) const override { keyPressCount++; return keyPressResult; }
-    bool mousePress(int, int, const QPoint &, void * = nullptr) const override { mousePressCount++; return mousePressResult; }
+    bool mousePress(int, int, const QPoint &pos, void * = nullptr) const override { mousePressCount++; mousePressPos = pos; return mousePressResult; }
     bool wheel(int, const QPoint &, void * = nullptr) const override { wheelCount++; return wheelResult; }
     bool startDrag(int, int, void * = nullptr) const override { startDragCount++; return startDragResult; }
 
     mutable int keyPressCount = 0;
     mutable int mousePressCount = 0;
+    mutable QPoint mousePressPos;
     mutable int wheelCount = 0;
     mutable int startDragCount = 0;
     bool keyPressResult = false;
@@ -261,6 +262,38 @@ TEST_F(CanvasViewEventTest, ContextMenuEvent_EmptyArea_ShowsEmptyAreaMenu)
     EXPECT_EQ(capturedGridPos, view->d->gridAt(QPoint(20, 20)));
 }
 
+TEST_F(CanvasViewEventTest, ContextMenuEvent_OutsideGrid_ClampsGridPos)
+{
+    stub.set_lamda(ADDR(CanvasViewMenuProxy, disableMenu),
+                   []() -> bool {
+                       return false;
+                   });
+    stub.set_lamda(ADDR(WindowUtils, isWayLand),
+                   []() -> bool {
+                       return false;
+                   });
+    stub.set_lamda(VADDR(CanvasView, indexAt),
+                   [](const CanvasView *, const QPoint &) -> QModelIndex {
+                       return QModelIndex();
+                   });
+    stub.set_lamda(ADDR(CanvasItemDelegate, revertAndcloseEditor),
+                   [](CanvasItemDelegate *) {
+                       __DBG_STUB_INVOKE__;
+                   });
+    QPoint capturedGridPos(-1, -1);
+    stub.set_lamda(ADDR(CanvasViewMenuProxy, showEmptyAreaMenu),
+                   [&capturedGridPos](CanvasViewMenuProxy *, const Qt::ItemFlags &, const QPoint gridPos) {
+                       capturedGridPos = gridPos;
+                   });
+
+    // canvasInfo is 2x2 of 100x100, so (250, 250) maps outside the grid.
+    QContextMenuEvent event(QContextMenuEvent::Mouse, QPoint(250, 250), QPoint(250, 250));
+    view->contextMenuEvent(&event);
+
+    EXPECT_EQ(view->d->gridAt(QPoint(250, 250)), QPoint(2, 2));
+    EXPECT_EQ(capturedGridPos, QPoint(1, 1));
+}
+
 TEST_F(CanvasViewEventTest, StartDrag_DelayDragEnabled_ReturnsWithoutDrag)
 {
     // Arrange
@@ -413,6 +446,18 @@ TEST_F(CanvasViewEventTest, KeyPressEvent_HookConsumesKey_EventNotPropagated)
 
     // Assert
     EXPECT_EQ(hook->keyPressCount, 1);
+}
+
+TEST_F(CanvasViewEventTest, MousePressEvent_HookReceivesLayoutLocalPosition)
+{
+    view->d->layoutRect = QRect(40, 20, 360, 280);
+    hook->mousePressResult = true;
+    QMouseEvent event(QEvent::MouseButtonPress, QPoint(140, 120), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+
+    view->mousePressEvent(&event);
+
+    EXPECT_EQ(hook->mousePressCount, 1);
+    EXPECT_EQ(hook->mousePressPos, QPoint(100, 100));
 }
 
 TEST_F(CanvasViewEventTest, MousePressEvent_EmptyAreaLeftButton_StartsBoxSelection)

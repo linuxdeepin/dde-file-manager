@@ -388,6 +388,8 @@ void CanvasView::contextMenuEvent(QContextMenuEvent *event)
         return;
 
     QPoint gridPos = d->gridAt(event->pos());
+    if (!d->layoutRect.contains(event->pos()))
+        gridPos = d->clampGridPos(gridPos);
     itemDelegate()->revertAndcloseEditor();
 
     const QModelIndex &index = indexAt(event->pos());
@@ -544,17 +546,31 @@ CanvasSelectionModel *CanvasView::selectionModel() const
 
 void CanvasView::setGeometry(const QRect &rect)
 {
-    if (rect.size().width() < 1 || rect.size().height() < 1) {
-        fmWarning() << "Invalid geometry size - width:" << rect.size().width() << "height:" << rect.size().height();
-        return;
-    } else {
-        fmDebug() << "Setting geometry for screen" << d->screenNum << "size:" << rect.size();
-        QAbstractItemView::setGeometry(rect);
-        updateGrid();
+    setCanvasGeometry(rect, rect);
+}
 
-        if (d->waterMask)
-            d->waterMask->updatePosition();
+void CanvasView::setCanvasGeometry(const QRect &viewRect, const QRect &layoutRect)
+{
+    if (viewRect.size().width() < 1 || viewRect.size().height() < 1) {
+        fmWarning() << "Invalid geometry size - width:" << viewRect.size().width() << "height:" << viewRect.size().height();
+        return;
     }
+
+    const QRect effectiveLayout = layoutRect.isValid() ? layoutRect : QRect(QPoint(0, 0), viewRect.size());
+    fmDebug() << "Setting canvas geometry for screen" << d->screenNum
+              << "view:" << viewRect << "layout:" << effectiveLayout;
+
+    d->layoutRect = effectiveLayout;
+    QAbstractItemView::setGeometry(viewRect);
+    updateGrid();
+
+    if (d->waterMask)
+        d->waterMask->updatePosition(effectiveLayout);
+}
+
+QRect CanvasView::layoutGeometry() const
+{
+    return d->layoutRect;
 }
 
 void CanvasView::updateGrid()
@@ -567,7 +583,8 @@ void CanvasView::updateGrid()
 
     // add view margin. present is none.
     const QMargins geometryMargins = QMargins(0, 0, 0, 0);
-    d->updateGridSize(geometry().size(), geometryMargins, itemSize);
+    const QRect layoutRect = d->layoutRect.isValid() ? d->layoutRect : QRect(QPoint(0, 0), geometry().size());
+    d->updateGridSize(layoutRect, geometryMargins, itemSize);
 
     GridIns->updateSize(d->screenNum, QSize(d->canvasInfo.columnCount, d->canvasInfo.rowCount));
 
@@ -714,7 +731,7 @@ void CanvasView::keyPressEvent(QKeyEvent *event)
 
 void CanvasView::mousePressEvent(QMouseEvent *event)
 {
-    if (d->hookIfs->mousePress(screenNum(), event->button(), event->pos()))
+    if (d->hookIfs->mousePress(screenNum(), event->button(), d->viewToLayout(event->pos())))
         return;
 
     // must get index on pos before QAbstractItemView::mousePressEvent
@@ -847,12 +864,12 @@ CanvasViewPrivate::~CanvasViewPrivate()
     clickSelector = nullptr;
 }
 
-void CanvasViewPrivate::updateGridSize(const QSize &viewSize, const QMargins &geometryMargins, const QSize &itemSize)
+void CanvasViewPrivate::updateGridSize(const QRect &layoutRect, const QMargins &geometryMargins, const QSize &itemSize)
 {
-    // canvas size is view size minus geometry margins.
-    QSize canvasSize(viewSize.width() - geometryMargins.left() - geometryMargins.right(),
-                     viewSize.height() - geometryMargins.top() - geometryMargins.bottom());
-    fmInfo() << "view size" << viewSize << "canvas size" << canvasSize << "view margin" << geometryMargins << "item size" << itemSize;
+    // canvas size is layout area size minus geometry margins.
+    QSize canvasSize(layoutRect.width() - geometryMargins.left() - geometryMargins.right(),
+                     layoutRect.height() - geometryMargins.top() - geometryMargins.bottom());
+    fmInfo() << "layout rect" << layoutRect << "canvas size" << canvasSize << "view margin" << geometryMargins << "item size" << itemSize;
 
     if (canvasSize.width() < 1 || canvasSize.height() < 1) {
         fmCritical() << "canvas size is invalid.";
@@ -898,7 +915,7 @@ void CanvasViewPrivate::updateGridSize(const QSize &viewSize, const QMargins &ge
     // margin for each gird
     gridMargins = calcMargins(itemSize, QSize(gridWidth, gridHeight));
 
-    // margins around the view，canvas gemotry is view gemotry minus viewMargins.
+    // margins around the layout area; the grid origin is translated by layoutRect.topLeft().
     viewMargins = geometryMargins + calcMargins(QSize(gridWidth * columnCount, gridHeight * rowCount), canvasSize);
 
     fmInfo() << "grid size change from" << QSize(canvasInfo.columnCount, canvasInfo.rowCount) << "to" << QSize(columnCount, rowCount);
@@ -916,8 +933,8 @@ QMargins CanvasViewPrivate::calcMargins(const QSize &inSize, const QSize &outSiz
 
 QRect CanvasViewPrivate::visualRect(const QPoint &gridPos) const
 {
-    auto x = gridPos.x() * canvasInfo.gridWidth + viewMargins.left();
-    auto y = gridPos.y() * canvasInfo.gridHeight + viewMargins.top();
+    auto x = gridPos.x() * canvasInfo.gridWidth + layoutRect.x() + viewMargins.left();
+    auto y = gridPos.y() * canvasInfo.gridHeight + layoutRect.y() + viewMargins.top();
     return QRect(x, y, canvasInfo.gridWidth, canvasInfo.gridHeight);
 }
 

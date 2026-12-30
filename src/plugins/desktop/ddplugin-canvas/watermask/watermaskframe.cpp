@@ -59,14 +59,20 @@ void WaterMaskFrame::refresh()
     DeepinLicenseHelper::instance()->delayGetState();
 }
 
+void WaterMaskFrame::setLayoutRect(const QRect &rect)
+{
+    layoutRect = rect;
+}
+
 void WaterMaskFrame::updatePosition()
 {
     if (auto wid = parentWidget()) {
-        int x = wid->width() - curRightBottom.x() - curMaskSize.width();
-        int y = wid->height() - curRightBottom.y() - curMaskSize.height();
+        const QRect area = layoutRect.isValid() ? layoutRect : QRect(QPoint(0, 0), wid->size());
+        int x = area.right() + 1 - curRightBottom.x() - curMaskSize.width();
+        int y = area.bottom() + 1 - curRightBottom.y() - curMaskSize.height();
         move(x, y);
 
-        fmDebug() << "Water mask position updated to:" << QPoint(x, y);
+        fmDebug() << "Water mask position updated to:" << QPoint(x, y) << "area:" << area;
         emit showMask(QPoint(x, y));
     }
 }

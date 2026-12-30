@@ -10,6 +10,7 @@
 
 #include <QFrame>
 #include <QMap>
+#include <QRect>
 
 class QHBoxLayout;
 class QLabel;
@@ -25,6 +26,7 @@ public:
 public slots:
     void refresh();
     void updatePosition();
+    void setLayoutRect(const QRect &rect);
 protected slots:
     void stateChanged(int state, int prop);
 signals:
@@ -68,6 +70,7 @@ private:
     DeepinLicenseHelper::LicenseProperty curProperty = DeepinLicenseHelper::LicenseProperty::Noproperty;
     QSize curMaskSize = QSize(0, 0);
     QPoint curRightBottom = QPoint(0, 0);
+    QRect layoutRect;
 };
 
 }

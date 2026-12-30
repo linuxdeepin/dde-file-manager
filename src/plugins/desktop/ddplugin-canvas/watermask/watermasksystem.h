@@ -9,6 +9,7 @@
 #include "deepinlicensehelper.h"
 
 #include <QWidget>
+#include <QRect>
 
 class QLabel;
 
@@ -26,6 +27,7 @@ public:
     void refresh();
     void stackUnder(QWidget *);
     void updatePosition();
+    void setLayoutRect(const QRect &rect);
 signals:
     void showedOn(const QPoint &pos);
 public slots:
@@ -42,6 +44,7 @@ protected:
 protected:
     QLabel *logoLabel = nullptr;
     QLabel *textLabel = nullptr;
+    QRect layoutRect;
 };
 
 }

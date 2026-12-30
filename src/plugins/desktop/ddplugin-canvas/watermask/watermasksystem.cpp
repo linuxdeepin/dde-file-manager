@@ -19,6 +19,13 @@ DCORE_USE_NAMESPACE
 static constexpr char kConfName[] = "org.deepin.dde.file-manager.desktop.sys-watermask";
 static constexpr char kDefaults[] = "defaults";
 
+static QRect watermarkArea(const QRect &layoutRect, QWidget *parent)
+{
+    if (layoutRect.isValid())
+        return layoutRect;
+    return parent ? QRect(QPoint(0, 0), parent->size()) : QRect();
+}
+
 WatermaskSystem::WatermaskSystem(QWidget *parent) : QObject(parent)
 {
     DeepinLicenseHelper::instance()->init();
@@ -175,6 +182,11 @@ void WatermaskSystem::stackUnder(QWidget *w)
     }
 }
 
+void WatermaskSystem::setLayoutRect(const QRect &rect)
+{
+    layoutRect = rect;
+}
+
 void WatermaskSystem::updatePosition()
 {
     fmDebug() << "Updating watermask position";
@@ -183,12 +195,12 @@ void WatermaskSystem::updatePosition()
         int right = DConfigManager::instance()->value(kConfName, "logoRight", 160).toInt();
         int bottom = DConfigManager::instance()->value(kConfName, "logoBottom", 98).toInt();
 
-        QSize pSize = parentWidget()->size();
-        int x = pSize.width() - right - logoLabel->width();
-        int y = pSize.height() - bottom - logoLabel->height();
+        const QRect area = watermarkArea(layoutRect, parentWidget());
+        int x = area.right() + 1 - right - logoLabel->width();
+        int y = area.bottom() + 1 - bottom - logoLabel->height();
         logoLabel->move(x, y);
 
-        fmDebug() << "Logo position updated to:" << QPoint(x, y) << "parent size:" << pSize;
+        fmDebug() << "Logo position updated to:" << QPoint(x, y) << "area:" << area;
     }
 
     QPoint org = logoLabel->geometry().topLeft();
@@ -319,9 +331,9 @@ void WatermaskSystem::loadConfig()
         int right = DConfigManager::instance()->value(kConfName, "logoRight", 160).toInt();
         int bottom = DConfigManager::instance()->value(kConfName, "logoBottom", 98).toInt();
 
-        QSize pSize = parentWidget()->size();
-        int x = pSize.width() - right - w;
-        int y = pSize.height() - bottom - h;
+        const QRect area = watermarkArea(layoutRect, parentWidget());
+        int x = area.right() + 1 - right - w;
+        int y = area.bottom() + 1 - bottom - h;
         logoLabel->move(x, y);
     }
 
