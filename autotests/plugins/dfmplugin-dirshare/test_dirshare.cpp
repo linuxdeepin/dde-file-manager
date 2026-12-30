@@ -9,6 +9,7 @@
 #include "utils/usersharehelper.h"
 
 #include <dfm-base/base/schemefactory.h>
+#include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 #include <dfm-framework/dpf.h>
 
 #include <QUrl>
@@ -120,4 +121,64 @@ TEST_F(UT_DirShare, OnShareStateChanged)
     auto push = static_cast<Push>(&dpf::EventChannelManager::push);
     stub.set_lamda(push, [] { __DBG_STUB_INVOKE__ return QVariant(); });
     EXPECT_NO_FATAL_FAILURE(ins->onShareStateChanged("/home"));
+}
+
+// ── dconfig switch tests for DirShare::start() ──────────────────────────
+// Branch list for DirShare::start():
+// B1: isFolderShareEnabled() == false → early return true, skip registration
+//     | case: Start_FolderShareDisabled_SkipsRegistration
+// B2: isFolderShareEnabled() == true → register scene + bindScene + property dialog
+//     | case: Start_FolderShareEnabled_RegistersScenes
+
+TEST_F(UT_DirShare, Start_FolderShareDisabled_SkipsRegistration)
+{
+    // Arrange — stub DConfigManager::value to return false (folder-share disabled)
+    stub.set_lamda(static_cast<QVariant (DConfigManager::*)(const QString &, const QString &, const QVariant &) const>(&DConfigManager::value),
+                   []() -> QVariant {
+                       __DBG_STUB_INVOKE__
+                       return QVariant(false);
+                   });
+
+    int bindSceneCallCount = 0;
+    stub.set_lamda(&DirShare::bindScene, [&bindSceneCallCount]() {
+        __DBG_STUB_INVOKE__
+        bindSceneCallCount++;
+    });
+
+    // Act
+    bool result = ins->start();
+
+    // Assert — start() returns true and skips all registration (branch B1)
+    EXPECT_TRUE(result);
+    EXPECT_EQ(bindSceneCallCount, 0);
+}
+
+TEST_F(UT_DirShare, Start_FolderShareEnabled_RegistersScenes)
+{
+    // Arrange — stub DConfigManager::value to return true (folder-share enabled)
+    stub.set_lamda(static_cast<QVariant (DConfigManager::*)(const QString &, const QString &, const QVariant &) const>(&DConfigManager::value),
+                   []() -> QVariant {
+                       __DBG_STUB_INVOKE__
+                       return QVariant(true);
+                   });
+
+    int bindSceneCallCount = 0;
+    stub.set_lamda(&DirShare::bindScene, [&bindSceneCallCount]() {
+        __DBG_STUB_INVOKE__
+        bindSceneCallCount++;
+    });
+
+    typedef QVariant (dpf::EventChannelManager::*Push)(const QString &, const QString &, CustomViewExtensionView, const QString &&, const int &&);
+    auto push = static_cast<Push>(&dpf::EventChannelManager::push);
+    stub.set_lamda(push, []() {
+        __DBG_STUB_INVOKE__
+        return QVariant();
+    });
+
+    // Act
+    bool result = ins->start();
+
+    // Assert — start() returns true and registers scenes (branch B2)
+    EXPECT_TRUE(result);
+    EXPECT_EQ(bindSceneCallCount, 2);
 }

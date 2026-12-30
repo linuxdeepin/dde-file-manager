@@ -19,6 +19,7 @@
 #include <dfm-base/widgets/filemanagerwindowsmanager.h>
 #include <dfm-base/base/application/application.h>
 #include <dfm-base/base/application/settings.h>
+#include <dfm-base/base/configs/dconfig/dconfigmanager.h>
 
 #include <dfm-framework/dpf.h>
 
@@ -968,4 +969,146 @@ TEST_F(TitleBarHelperTest, BUG301837_HandleSearch_TitleBarAlreadyRemoved_NoSearc
     // 标题栏已移除（kTitleBarMap 为空，findTileBarByWindowId 返回 nullptr）→ 直接返回，不发搜索事件、不崩溃
     TitleBarHelper::handleSearch(&sender, "kw");
     EXPECT_FALSE(searchSent);
+}
+
+// ── dconfig customization switch tests for createSettingsMenu() ────────
+// Branch list for TitleBarHelper::createSettingsMenu():
+// B1: window->property("WINDOW_DISABLE_TITLEBAR_MENU") == true → disable menu, return
+//     | case: CreateSettingsMenu_WithDisabledMenu_DisablesMenu (existing)
+// B2: customizationSwitchEnabled returns false for all 3 keys → only New window + New tab, no separator
+//     | case: CreateSettingsMenu_AllSwitchesDisabled_HidesConditionalMenuItems
+// B3: customizationSwitchEnabled returns true for all 3 keys → all conditional items shown + separator
+//     | case: CreateSettingsMenu_AllSwitchesEnabled_ShowsConditionalMenuItems
+TEST_F(TitleBarHelperTest, CreateSettingsMenu_AllSwitchesDisabled_HidesConditionalMenuItems)
+{
+    // Arrange
+    quint64 windowId = 12345;
+    FileManagerWindow *window = new FileManagerWindow(QUrl::fromLocalFile("/home"));
+    TitleBarWidget w;
+
+    stub.set_lamda(&FileManagerWindowsManager::findWindowById, [window](FileManagerWindowsManager *, quint64) {
+        __DBG_STUB_INVOKE__
+        return window;
+    });
+
+    stub.set_lamda(&FileManagerWindow::titleBar, [&w]() {
+        __DBG_STUB_INVOKE__
+        return &w;
+    });
+
+    stub.set_lamda(&QWidget::property, []() {
+        __DBG_STUB_INVOKE__
+        return QVariant(false);
+    });
+
+    stub.set_lamda(static_cast<QVariant (DConfigManager::*)(const QString &, const QString &, const QVariant &) const>(&DConfigManager::value),
+                   []() -> QVariant {
+                       __DBG_STUB_INVOKE__
+                       return QVariant(false);
+                   });
+
+    stub.set_lamda(&DeviceUtils::checkDiskEncrypted, []() {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    // Act
+    TitleBarHelper::createSettingsMenu(windowId);
+
+    // Assert — only always-present actions, no conditional items, no separator
+    QMenu *menu = w.titleBar()->menu();
+    ASSERT_NE(menu, nullptr);
+
+    auto hasActionWithData = [](QMenu *m, int data) -> bool {
+        for (auto *act : m->actions()) {
+            if (act->data().toInt() == data)
+                return true;
+        }
+        return false;
+    };
+
+    EXPECT_TRUE(hasActionWithData(menu, MenuAction::kNewWindow));
+    EXPECT_TRUE(hasActionWithData(menu, MenuAction::kOpenInNewTab));
+    EXPECT_FALSE(hasActionWithData(menu, MenuAction::kConnectToServer));
+    EXPECT_FALSE(hasActionWithData(menu, MenuAction::kSetUserSharePassword));
+    EXPECT_FALSE(hasActionWithData(menu, MenuAction::kSettings));
+    EXPECT_FALSE(hasActionWithData(menu, MenuAction::kChangeDiskPassword));
+
+    bool hasSeparator = false;
+    for (auto *act : menu->actions()) {
+        if (act->isSeparator()) {
+            hasSeparator = true;
+            break;
+        }
+    }
+    EXPECT_FALSE(hasSeparator);
+
+    delete window;
+}
+
+TEST_F(TitleBarHelperTest, CreateSettingsMenu_AllSwitchesEnabled_ShowsConditionalMenuItems)
+{
+    // Arrange
+    quint64 windowId = 12345;
+    FileManagerWindow *window = new FileManagerWindow(QUrl::fromLocalFile("/home"));
+    TitleBarWidget w;
+
+    stub.set_lamda(&FileManagerWindowsManager::findWindowById, [window](FileManagerWindowsManager *, quint64) {
+        __DBG_STUB_INVOKE__
+        return window;
+    });
+
+    stub.set_lamda(&FileManagerWindow::titleBar, [&w]() {
+        __DBG_STUB_INVOKE__
+        return &w;
+    });
+
+    stub.set_lamda(&QWidget::property, []() {
+        __DBG_STUB_INVOKE__
+        return QVariant(false);
+    });
+
+    stub.set_lamda(static_cast<QVariant (DConfigManager::*)(const QString &, const QString &, const QVariant &) const>(&DConfigManager::value),
+                   []() -> QVariant {
+                       __DBG_STUB_INVOKE__
+                       return QVariant(true);
+                   });
+
+    stub.set_lamda(&DeviceUtils::checkDiskEncrypted, []() {
+        __DBG_STUB_INVOKE__
+        return false;
+    });
+
+    // Act
+    TitleBarHelper::createSettingsMenu(windowId);
+
+    // Assert — all dconfig-controlled items shown (disk password absent since checkDiskEncrypted=false)
+    QMenu *menu = w.titleBar()->menu();
+    ASSERT_NE(menu, nullptr);
+
+    auto hasActionWithData = [](QMenu *m, int data) -> bool {
+        for (auto *act : m->actions()) {
+            if (act->data().toInt() == data)
+                return true;
+        }
+        return false;
+    };
+
+    EXPECT_TRUE(hasActionWithData(menu, MenuAction::kNewWindow));
+    EXPECT_TRUE(hasActionWithData(menu, MenuAction::kOpenInNewTab));
+    EXPECT_TRUE(hasActionWithData(menu, MenuAction::kConnectToServer));
+    EXPECT_TRUE(hasActionWithData(menu, MenuAction::kSetUserSharePassword));
+    EXPECT_TRUE(hasActionWithData(menu, MenuAction::kSettings));
+    EXPECT_FALSE(hasActionWithData(menu, MenuAction::kChangeDiskPassword));
+
+    bool hasSeparator = false;
+    for (auto *act : menu->actions()) {
+        if (act->isSeparator()) {
+            hasSeparator = true;
+            break;
+        }
+    }
+    EXPECT_TRUE(hasSeparator);
+
+    delete window;
 }
