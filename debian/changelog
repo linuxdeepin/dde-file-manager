@@ -1,3 +1,42 @@
+dde-file-manager (6.7.1) unstable; urgency=medium
+
+  * test: fix two SIGSEGV crashes breaking UT binaries in CI
+  * test: fix CI failures from hook leak and computer SIGSEGV
+  * test: fix UT binaries aborting or hanging in headless CI
+  * fix: stop treating incremental file index runs as a full build
+  * fix: add smart directory query debug log and apply DConfig log rules
+  * perf: fill smart directory hit metadata with statx instead of per-hit QFileInfo
+  * perf(traversal): use minimal GIO query attributes for directory traversal
+  * feat: add two-position field validation to the smart directory editor
+  * fix: make the smart directory editor dialog window-modal
+  * fix(open): fall back to fast-content-type when GIO content-type is missing
+  * perf: merge smart directory query results in a single deduplicating pass
+  * feat: save search conditions as smart directories
+  * refactor: clean up smart directory dead code and fix i18n extraction
+  * fix(desktop): show recreated desktop window with duplicate screen names
+  * fix: eliminate TOCTOU in pkexec env file sourcing
+  * chore: complete smart directory translations with runtime-resolvable i18n contexts
+  * fix: reuse dfm-base display names for XDG standard directories in smart directory location labels
+  * fix(desktop): support canvas selection and context menu around fashion dock
+  * fix: drop Properties from blank-area context menu on smart directory result pages
+  * perf(workspace): compile name filters once and drop redundant lookups
+  * fix(traversal): apply restricted GIO query attributes
+  * refactor(fileinfo): drop the unused DMimeDatabase members
+  * perf(base): compile the volume trash pattern in isTrashFile() once
+  * perf(infocache): cheaper expiry scan; fix race in cacheAsyncAttributes
+  * perf(workspace): skip the linear row lookup for urls not in the view
+  * fix(services): use DevicePolicy=auto in file-manager drop-in
+  * fix(services): drop DevicePolicy override from file-manager drop-in
+  * fix(usbrepair): localize the polkit policy for traditional Chinese locales
+  * fix(usbrepair): abort the repair when the device is removed during fsck
+  * fix(usbrepair): enter the repairing page only after the service starts the repair
+  * fix(usbrepair): hide the repair dialog from the dock taskbar
+  * fix(usbrepair): show the failure reason elided with the full text in a tooltip
+  * fix(mountcontrol): prevent CIFS mount point path traversal
+  * fix(mountcontrol): harden CIFS mount path validation and fix unit tests
+
+ -- Zhang Sheng <zhangsheng@uniontech.com>  Wed, 30 Dec 2026 18:42:12 +0800
+
 dde-file-manager (6.7.0) unstable; urgency=medium
 
   * fix: bypass polkit when unmounting own /run/media mount
