@@ -15,12 +15,12 @@
 <context>
     <name>Application</name>
     <message>
-        <location filename="../src/apps/dde-file-manager/main.cpp" line="353"/>
+        <location filename="../src/apps/dde-file-manager/main.cpp" line="363"/>
         <source>File Manager</source>
         <translation>Administrador de archivos</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager/main.cpp" line="358"/>
+        <location filename="../src/apps/dde-file-manager/main.cpp" line="368"/>
         <source>File Manager is a powerful and easy-to-use file management tool, featured with searching, copying, trash, compression/decompression, file property and other useful functions.</source>
         <translation>Administrador de archivos de Deepin es una herramienta de gestión de archivos potente y fácil de usar, incluye funciones de búsqueda, copia, papelera, compresión, descompresión, mostrar propiedades y otras características muy útiles.</translation>
     </message>
@@ -173,17 +173,17 @@ Es posible que la memoria flash esté fallando. Realice una copia de seguridad d
 <context>
     <name>FolderView</name>
     <message>
-        <location filename="../src/external/dde-shell-plugins/folder-content/package/FolderView.qml" line="108"/>
+        <location filename="../src/external/dde-shell-plugins/folder-content/package/FolderView.qml" line="109"/>
         <source>Back</source>
         <translation>Atrás</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-shell-plugins/folder-content/package/FolderView.qml" line="385"/>
+        <location filename="../src/external/dde-shell-plugins/folder-content/package/FolderView.qml" line="390"/>
         <source>Open in file manager</source>
         <translation>Abrir en el administrador de archivos</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-shell-plugins/folder-content/package/FolderView.qml" line="421"/>
+        <location filename="../src/external/dde-shell-plugins/folder-content/package/FolderView.qml" line="426"/>
         <source>Network is unreachable</source>
         <translation>La red no está accesible</translation>
     </message>
@@ -238,36 +238,58 @@ Es posible que la memoria flash esté fallando. Realice una copia de seguridad d
     </message>
 </context>
 <context>
+    <name>PluginBlackList</name>
+    <message>
+        <location filename="../src/apps/common/safemode/pluginblacklist.cpp" line="388"/>
+        <source>Plugin &quot;%1&quot; caused repeated file manager crashes and has been temporarily disabled. It will auto-recover after the plugin is updated.</source>
+        <translation>El complemento «%1» provocó cierres repetidos del gestor de archivos y se ha desactivado temporalmente. Se recuperará automáticamente cuando se actualice.</translation>
+    </message>
+    <message>
+        <location filename="../src/apps/common/safemode/pluginblacklist.cpp" line="393"/>
+        <source>The following plugins caused repeated file manager crashes and have been temporarily disabled:
+%1
+They will auto-recover after being updated.</source>
+        <translation>Los siguientes complementos provocaron cierres repetidos del gestor de archivos y se han desactivado temporalmente:
+%1
+Se recuperarán automáticamente cuando se actualicen.</translation>
+    </message>
+    <message>
+        <location filename="../src/apps/common/safemode/pluginblacklist.cpp" line="407"/>
+        <source>Crash-disabled plugins</source>
+        <translation>Complementos desactivados por fallos</translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message>
-        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1018"/>
+        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="955"/>
         <source>need authorization to access</source>
         <translation>Necesita autorización para acceder</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1025"/>
+        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="962"/>
         <source>Authentication Required
 Enter user and password for %1</source>
         <translation>Se requiere autenticación
 Ingrese el usuario y la contraseña para %1</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1088"/>
+        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1025"/>
         <source>Can&apos;t verify the identity of %1.</source>
         <translation>No se puede verificar la identidad de %1.</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1089"/>
+        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1026"/>
         <source>This happens when you log in to a computer the first time.</source>
         <translation>Esto sucede cuando inicia sesión en un equipo por primera vez.</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1090"/>
+        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1027"/>
         <source>The identity sent by the remote computer is</source>
         <translation>La identidad enviada por el equipo remoto es</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1092"/>
+        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1029"/>
         <source>If you want to be absolutely sure it is safe to continue, contact the system administrator.</source>
         <translation>Si quiere verificar que es seguro continuar, comuníquese con el administrador del sistema.</translation>
     </message>
@@ -293,8 +315,8 @@ Ingrese el usuario y la contraseña para %1</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/base/device/deviceutils.cpp" line="419"/>
-        <location filename="../src/dfm-base/base/device/private/devicehelper.cpp" line="554"/>
-        <location filename="../src/dfm-base/base/device/private/devicehelper.cpp" line="565"/>
+        <location filename="../src/dfm-base/base/device/private/devicehelper.cpp" line="558"/>
+        <location filename="../src/dfm-base/base/device/private/devicehelper.cpp" line="569"/>
         <location filename="../src/dfm-base/base/standardpaths.cpp" line="348"/>
         <location filename="../src/plugins/filemanager/dfmplugin-workspace/groups/typegroupstrategy.cpp" line="44"/>
         <source>Unknown</source>
@@ -323,7 +345,7 @@ Ingrese el usuario y la contraseña para %1</translation>
         <translation>Disco bajo escaneo, ¿desea detenerlo?</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/device/private/devicehelper.cpp" line="552"/>
+        <location filename="../src/dfm-base/base/device/private/devicehelper.cpp" line="556"/>
         <location filename="../src/external/dde-dock-plugins/disk-mount/utils/dockutils.cpp" line="118"/>
         <source>%1 on %2</source>
         <translation>%1 en %2</translation>
@@ -418,7 +440,7 @@ Ingrese el usuario y la contraseña para %1</translation>
         <translation>Montar unidades automáticamente</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="249"/>
+        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="251"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-fedora-trans.cpp" line="36"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-pro-trans.cpp" line="36"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-trans.cpp" line="36"/>
@@ -426,29 +448,29 @@ Ingrese el usuario y la contraseña para %1</translation>
         <translation>Abrir después de montar automáticamente</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="397"/>
+        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="403"/>
         <source>Specify directory</source>
         <translation>Especifique un directorio</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="407"/>
-        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="428"/>
-        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="478"/>
+        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="413"/>
+        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="434"/>
+        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="484"/>
         <source>Specify directory %1</source>
         <translation>Especifique un directorio %1</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="473"/>
+        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="479"/>
         <source>Invalid Directory</source>
         <translation>Directorio inválido</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="474"/>
+        <location filename="../src/dfm-base/dialogs/settingsdialog/settingdialog.cpp" line="480"/>
         <source>This directory does not support pinning</source>
         <translation>El directorio no admite el anclaje.</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/dialogs/taskdialog/taskdialog.cpp" line="155"/>
+        <location filename="../src/dfm-base/dialogs/taskdialog/taskdialog.cpp" line="164"/>
         <source>%1 tasks in progress</source>
         <translation>%1 tareas en progreso</translation>
     </message>
@@ -465,7 +487,7 @@ Ingrese el usuario y la contraseña para %1</translation>
         <translation>%1 elementos</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/file/local/localfilehandler.cpp" line="1375"/>
+        <location filename="../src/dfm-base/file/local/localfilehandler.cpp" line="1387"/>
         <source>Unable to find the original file</source>
         <translation>No se puede encontrar el archivo original</translation>
     </message>
@@ -496,6 +518,7 @@ Ingrese el usuario y la contraseña para %1</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/interfaces/fileinfo.cpp" line="440"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="214"/>
         <source>Loading...</source>
         <translation>Cargando...</translation>
     </message>
@@ -593,7 +616,7 @@ Ingrese el usuario y la contraseña para %1</translation>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-fedora-trans.cpp" line="23"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-pro-trans.cpp" line="23"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-trans.cpp" line="23"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="289"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="294"/>
         <source>Network</source>
         <translation>Red</translation>
     </message>
@@ -609,7 +632,7 @@ Ingrese el usuario y la contraseña para %1</translation>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-fedora-trans.cpp" line="25"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-pro-trans.cpp" line="25"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-trans.cpp" line="25"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="285"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="290"/>
         <source>Partitions</source>
         <translation>Particiones</translation>
     </message>
@@ -617,7 +640,7 @@ Ingrese el usuario y la contraseña para %1</translation>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-fedora-trans.cpp" line="27"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-pro-trans.cpp" line="27"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-trans.cpp" line="27"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="281"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="286"/>
         <source>Quick access</source>
         <translation>Accesos rápidos</translation>
     </message>
@@ -625,7 +648,7 @@ Ingrese el usuario y la contraseña para %1</translation>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-fedora-trans.cpp" line="29"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-pro-trans.cpp" line="29"/>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-trans.cpp" line="29"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="293"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="298"/>
         <source>Tag</source>
         <translation>Etiqueta</translation>
     </message>
@@ -982,7 +1005,7 @@ Ingrese el usuario y la contraseña para %1</translation>
     <message>
         <location filename="../src/dfm-base/dialogs/smbsharepasswddialog/usersharepasswordsettingdialog.cpp" line="39"/>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="51"/>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="113"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="112"/>
         <location filename="../src/plugins/common/dfmplugin-burn/dialogs/dumpisooptdialog.cpp" line="56"/>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="41"/>
         <location filename="../src/plugins/common/dfmplugin-burn/utils/burnhelper.cpp" line="67"/>
@@ -1023,7 +1046,7 @@ Ingrese el usuario y la contraseña para %1</translation>
         <translation>Enlace</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/fileutils.cpp" line="1115"/>
+        <location filename="../src/dfm-base/utils/fileutils.cpp" line="1117"/>
         <source>This system wallpaper is locked. Please contact your admin.</source>
         <translation>Este fondo de pantalla del sistema está bloqueado. Póngase en contacto con su administrador</translation>
     </message>
@@ -1076,11 +1099,12 @@ Ingrese el usuario y la contraseña para %1</translation>
         <location filename="../src/plugins/common/dfmplugin-tag/utils/tagmanager.cpp" line="664"/>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/utils/computerdatastruct.cpp" line="12"/>
         <location filename="../src/plugins/filemanager/dfmplugin-myshares/myshares.cpp" line="72"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-recent/utils/recentmanager.cpp" line="343"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="194"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-recent/utils/recentmanager.cpp" line="345"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="199"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/events/smartdireventreceiver.cpp" line="43"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smbbrowser/smbbrowser.cpp" line="87"/>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/views/crumbbar.cpp" line="401"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="62"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="64"/>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/utils/vaulthelper.cpp" line="280"/>
         <source>Open in new window</source>
         <translation>Abrir en una ventana nueva</translation>
@@ -1089,12 +1113,13 @@ Ingrese el usuario y la contraseña para %1</translation>
         <location filename="../src/plugins/common/dfmplugin-bookmark/bookmarkcallback.cpp" line="43"/>
         <location filename="../src/plugins/common/dfmplugin-tag/utils/tagmanager.cpp" line="668"/>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/utils/computerdatastruct.cpp" line="16"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-myshares/myshares.cpp" line="75"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-recent/utils/recentmanager.cpp" line="347"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="198"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-smbbrowser/smbbrowser.cpp" line="90"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-myshares/myshares.cpp" line="77"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-recent/utils/recentmanager.cpp" line="349"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="203"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/events/smartdireventreceiver.cpp" line="47"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smbbrowser/smbbrowser.cpp" line="92"/>
         <location filename="../src/plugins/filemanager/dfmplugin-titlebar/views/crumbbar.cpp" line="407"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="66"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="68"/>
         <source>Open in new tab</source>
         <translation>Abrir en una nueva pestaña</translation>
     </message>
@@ -1113,8 +1138,8 @@ Ingrese el usuario y la contraseña para %1</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-bookmark/bookmarkcallback.cpp" line="60"/>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/utils/computerdatastruct.cpp" line="40"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="209"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="81"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="214"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="83"/>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/utils/vaulthelper.cpp" line="343"/>
         <source>Properties</source>
         <translation>Propiedades</translation>
@@ -1205,45 +1230,45 @@ Ingrese el usuario y la contraseña para %1</translation>
         <translation>Otros</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="114"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="113"/>
         <source>Burn</source>
         <comment>button</comment>
         <translation>Grabar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="125"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="124"/>
         <source>Disc name:</source>
         <translation>Nombre del disco:</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="200"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="199"/>
         <source>Write speed:</source>
         <translation>Velocidad de escritura:</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="205"/>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="207"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="204"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="206"/>
         <source>Maximum</source>
         <translation>Máximo</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="212"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="211"/>
         <source>Finalize disc after burning 
 (no additional data can be appended)</source>
         <translation>Finalizar el disco después de grabarlo (no se pueden añadir datos adicionales)</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="224"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="223"/>
         <source>Verify data</source>
         <translation>Verificar datos</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="230"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="229"/>
         <source>Verify files (checksum)</source>
         <translation>Verificar archivos (suma de comprobación)</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="236"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="235"/>
         <location filename="../src/plugins/filemanager/dfmplugin-computer/utils/computerdatastruct.cpp" line="32"/>
         <source>Eject</source>
         <translation>Expulsar</translation>
@@ -1529,56 +1554,56 @@ Ingrese el usuario y la contraseña para %1</translation>
         <translation>No borrar archivos originales</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-recent/utils/recentmanager.cpp" line="354"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-recent/utils/recentmanager.cpp" line="356"/>
         <source>Clear recent history</source>
         <translation>Borrar historial reciente</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-recent/utils/recentmanager.cpp" line="371"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-recent/utils/recentmanager.cpp" line="373"/>
         <location filename="../src/plugins/filemanager/dfmplugin-trash/menus/trashmenuscene.cpp" line="238"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="167"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="190"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="169"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="192"/>
         <source>Source path</source>
         <translation>Ruta de origen</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="103"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="124"/>
         <source>New window</source>
         <translation>Nueva ventana</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="107"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="128"/>
         <source>New tab</source>
         <translation>Nueva pestaña</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="113"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="142"/>
         <source>Connect to Server</source>
         <translation>Conectarse al servidor</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="117"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="148"/>
         <source>Set share password</source>
         <translation>Establecer contraseña para compartir</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="122"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="154"/>
         <source>Change disk password</source>
         <translation>Cambiar contraseña de disco</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="127"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="160"/>
         <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="256"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="271"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="290"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="305"/>
         <source>You do not have permission to access &quot;%1&quot;</source>
         <translation>No tienes permiso para acceder a «%1»</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="266"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/utils/titlebarhelper.cpp" line="300"/>
         <source>The path &quot;%1&quot; does not exist</source>
         <translation>La ruta «%1» no existe</translation>
     </message>
@@ -1598,12 +1623,12 @@ Ingrese el usuario y la contraseña para %1</translation>
         <translation>No se pueden abrir elementos en la papelera, primero restáurelos</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="74"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="76"/>
         <source>Empty Trash</source>
         <translation>Vaciar papelera</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="174"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="176"/>
         <location filename="../src/plugins/filemanager/dfmplugin-workspace/views/private/renamebar_p.cpp" line="103"/>
         <source>Location</source>
         <translation>Ubicación</translation>
@@ -1683,7 +1708,7 @@ Ingrese el usuario y la contraseña para %1</translation>
         <translation>Uso compartido</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="166"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="165"/>
         <source>Free Space %1</source>
         <translation>Espacio libre %1</translation>
     </message>
@@ -1695,6 +1720,7 @@ Ingrese el usuario y la contraseña para %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/fileinfo/searchfileinfo.cpp" line="99"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="26"/>
         <source>No results</source>
         <translation>Sin resultados</translation>
     </message>
@@ -2056,17 +2082,17 @@ You need to upgrade this vault to continue using it.</source>
         <translation>Falló</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="249"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="254"/>
         <source>Sidebar</source>
         <translation>Panel lateral</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="252"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="257"/>
         <source>Sidebar tree directory</source>
         <translation>Árbol de directorios en la barra lateral</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="254"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-sidebar/utils/sidebarhelper.cpp" line="259"/>
         <source>Display sidebar disk partitions as a tree structure</source>
         <translation>Mostrar las particiones de disco en la barra lateral como una estructura de árbol</translation>
     </message>
@@ -2087,12 +2113,12 @@ You need to upgrade this vault to continue using it.</source>
         <translation>Desconocido</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/views/searcheditwidget.cpp" line="340"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/views/searcheditwidget.cpp" line="355"/>
         <source>search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/views/searcheditwidget.cpp" line="363"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-titlebar/views/searcheditwidget.cpp" line="378"/>
         <source>advanced search</source>
         <translation>Búsqueda avanzada</translation>
     </message>
@@ -2174,7 +2200,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="990"/>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="1005"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="65"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="67"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -2187,7 +2213,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="992"/>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="1006"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="66"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="68"/>
         <source>Confirm</source>
         <translation>Confirmar</translation>
     </message>
@@ -2213,7 +2239,7 @@ You need to upgrade this vault to continue using it.</source>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-recent/menus/recentmenuscene.cpp" line="210"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="228"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="244"/>
         <source>Path</source>
         <translation>Ruta</translation>
     </message>
@@ -2355,86 +2381,141 @@ You need to upgrade this vault to continue using it.</source>
         <translation>Vista de árbol</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/repair_dialog_main.cpp" line="64"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/repair_dialog_main.cpp" line="87"/>
         <source>Cannot connect to repair service</source>
         <translation>No es posible conectar con el servicio de reparación</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/repair_dialog_main.cpp" line="151"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/repair_dialog_main.cpp" line="181"/>
         <source>Mount failed after repair</source>
         <translation>El soporte falló tras la reparación</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="45"/>
+        <source>Unable to get files for this directory</source>
+        <translation>No se pueden obtener los archivos de este directorio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="46"/>
+        <source>File index is off. Click “Enable” in the notification below or go to “Settings - Search” to enable it.</source>
+        <translation>El índice de archivos está desactivado. Haga clic en «Habilitar» en la notificación de abajo o vaya a «Ajustes - Búsqueda» para activarlo.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="51"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="74"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="77"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="79"/>
+        <source>Search failed</source>
+        <translation>Error en la búsqueda</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="52"/>
+        <source>File index error; unable to get directory files</source>
+        <translation>Error del índice de archivos; no se pueden obtener los archivos del directorio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="56"/>
+        <source>No files match the current conditions</source>
+        <translation>Ningún archivo coincide con las condiciones actuales</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="57"/>
+        <source>File index is being built. Click Refresh after it completes to view complete results.</source>
+        <translation>Se está creando el índice de archivos. Haga clic en Actualizar cuando termine para ver los resultados completos.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="75"/>
+        <source>Search locations are unavailable</source>
+        <translation>Las ubicaciones de búsqueda no están disponibles</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="78"/>
+        <source>Selected search targets are unavailable</source>
+        <translation>Los objetivos de búsqueda seleccionados no están disponibles</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="80"/>
+        <source>Unable to complete the search</source>
+        <translation>No se puede completar la búsqueda</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="169"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="184"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/events/smartdireventreceiver.cpp" line="82"/>
+        <source>Smart Directory</source>
+        <translation>Directorio inteligente</translation>
     </message>
 </context>
 <context>
     <name>RepairDialog</name>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="108"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="117"/>
         <source>Repair Storage Device</source>
         <translation>Reparar dispositivo de almacenamiento</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="113"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="122"/>
         <source>Preparing to repair device: %1 (%2 %3)</source>
         <translation>Preparándose para reparar el dispositivo: %1 (%2 %3)</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="118"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="128"/>
         <source>The device will be unmounted during repair. It will be automatically remounted after repair is complete. Please do not remove the device during the repair process.</source>
         <translation>El dispositivo se desmontará durante la reparación. Se volverá a montar automáticamente una vez finalizada la reparación. Por favor, no retire el dispositivo durante el proceso de reparación.</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="132"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="142"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="133"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="143"/>
         <source>Start Repair</source>
         <translation>Iniciar reparación</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="142"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="152"/>
         <source>Repairing Storage Device</source>
         <translation>Reparando dispositivo de almacenamiento</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="147"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="157"/>
         <source>Repairing device: %1 (%2 %3)</source>
         <translation>Reparando dispositivo: %1 (%2 %3)</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="174"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="185"/>
         <source>Repair Complete</source>
         <translation>Reparación completada</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="179"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="190"/>
         <source>The device has been successfully repaired. The device has been remounted and is now ready to use.</source>
         <translation>El dispositivo ha sido reparado con éxito. El dispositivo ha sido vuelto a montar y ahora está listo para su uso.</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="191"/>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="244"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="202"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="250"/>
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="192"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="203"/>
         <source>Open Device</source>
         <translation>Abrir dispositivo</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="201"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="212"/>
         <source>Repair Failed</source>
         <translation>Reparación fallida</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="206"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="217"/>
         <source>Failed to repair the device. This may be due to serious format errors or physical damage. To protect your data, it is recommended to stop writing new files and try using professional data recovery software or seek manual assistance.</source>
         <translation>No se pudo reparar el dispositivo. Esto puede deberse a errores graves de formato o a daños físicos. Para proteger sus datos, se recomienda dejar de escribir archivos nuevos y probar a utilizar un software profesional de recuperación de datos, o bien buscar asistencia especializada.</translation>
     </message>
     <message>
-        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="220"/>
+        <location filename="../src/external/dde-dock-plugins/disk-mount/widgets/repairdialog.cpp" line="234"/>
         <source>Error Code: %1</source>
         <translation>Código de error: %1</translation>
     </message>
@@ -2453,6 +2534,267 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/services/diskencrypt/workers/resumeencryptworker.cpp" line="67"/>
         <source>Encrypting </source>
         <translation>Cifrando</translation>
+    </message>
+</context>
+<context>
+    <name>SmartDirIndexAdvisory</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="76"/>
+        <source>%1 index paused on battery</source>
+        <translation>Índice de %1 en pausa al usar la batería</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="78"/>
+        <source>%1 index paused in power saving mode</source>
+        <translation>Índice de %1 en pausa en el modo de ahorro de energía</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="80"/>
+        <source>%1 index waiting for the device to be idle</source>
+        <translation>Índice de %1 esperando a que el dispositivo esté inactivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="81"/>
+        <source>%1 index waiting for service upgrade</source>
+        <translation>Índice de %1 esperando la actualización del servicio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="144"/>
+        <source>File index is off</source>
+        <translation>El índice de archivos está desactivado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="147"/>
+        <source>File index error</source>
+        <translation>Error del índice de archivos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="150"/>
+        <source>File index is building</source>
+        <translation>Se está creando el índice de archivos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="156"/>
+        <source>Full-text search is off</source>
+        <translation>La búsqueda de texto completo está desactivada</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="159"/>
+        <source>Content index update failed</source>
+        <translation>Error al actualizar el índice de contenido</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="162"/>
+        <source>Content</source>
+        <translation>Contenido</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="165"/>
+        <source>Content index is updating</source>
+        <translation>Se está actualizando el índice de contenido</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="172"/>
+        <source>Image content search is off</source>
+        <translation>La búsqueda por contenido de imágenes está desactivada</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="175"/>
+        <source>Image content index update failed</source>
+        <translation>Error al actualizar el índice de contenido de imágenes</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="178"/>
+        <source>Image content</source>
+        <translation>Contenido de imágenes</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="181"/>
+        <source>Image content index is updating</source>
+        <translation>Se está actualizando el índice de contenido de imágenes</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="191"/>
+        <source>File index is off; unable to get files for this directory</source>
+        <translation>El índice de archivos está desactivado; no se pueden obtener los archivos de este directorio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="192"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="220"/>
+        <source>Enable</source>
+        <translation>Habilitar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="193"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="221"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="235"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="247"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="259"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="298"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="339"/>
+        <source>View</source>
+        <translation>Ver</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="209"/>
+        <source>Full-text search is off; unable to get files for this directory</source>
+        <translation>La búsqueda de texto completo está desactivada; no se pueden obtener los archivos de este directorio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="212"/>
+        <source>Full-text and image content search are off; directory results may be incomplete</source>
+        <translation>La búsqueda de texto completo y la de contenido de imágenes están desactivadas; los resultados del directorio pueden estar incompletos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="215"/>
+        <source>Full-text search is off; unable to match file contents</source>
+        <translation>La búsqueda de texto completo está desactivada; no se puede buscar en el contenido de los archivos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="218"/>
+        <source>Image content search is off; unable to match text in images</source>
+        <translation>La búsqueda por contenido de imágenes está desactivada; no se puede buscar texto en las imágenes</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="233"/>
+        <source>File index error; unable to get complete directory files</source>
+        <translation>Error del índice de archivos; no se pueden obtener todos los archivos del directorio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="234"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="246"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="295"/>
+        <source>Retry update</source>
+        <translation>Reintentar actualización</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="245"/>
+        <source>Some index updates failed; directory results may be incomplete</source>
+        <translation>Algunas actualizaciones del índice fallaron; los resultados del directorio pueden estar incompletos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="258"/>
+        <source>File index is building; directory results are temporarily incomplete</source>
+        <translation>Se está creando el índice de archivos; los resultados del directorio están incompletos por ahora</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="280"/>
+        <source>Currently on battery; some content indexing is paused</source>
+        <translation>Se está usando la batería; parte de la indexación de contenido está en pausa</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="283"/>
+        <source>Power saving mode is enabled; some content indexing is paused</source>
+        <translation>El modo de ahorro de energía está activado; parte de la indexación de contenido está en pausa</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="286"/>
+        <source>Waiting for the device to be idle before updating; some content indexing is paused</source>
+        <translation>Esperando a que el dispositivo esté inactivo para actualizar; parte de la indexación de contenido está en pausa</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="289"/>
+        <source>Waiting for index service upgrade; some content indexing is paused</source>
+        <translation>Esperando la actualización del servicio de indexación; parte de la indexación de contenido está en pausa</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="296"/>
+        <source>Continue updating</source>
+        <translation>Continuar la actualización</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="320"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="333"/>
+        <source>file name</source>
+        <translation>nombre de archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="322"/>
+        <source>file content</source>
+        <translation>contenido de archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="324"/>
+        <source>image content</source>
+        <translation>contenido de imagen</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="332"/>
+        <source>Index is updating; current results may be incomplete</source>
+        <translation>El índice se está actualizando; los resultados actuales pueden estar incompletos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="334"/>
+        <source>Index is updating; only file name matches are shown</source>
+        <translation>El índice se está actualizando; solo se muestran las coincidencias por nombre de archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="336"/>
+        <source>Index is updating; %1 matches are shown</source>
+        <translation>El índice se está actualizando; se muestran las coincidencias por %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="351"/>
+        <source>Index update completed; refresh to view complete directory results</source>
+        <translation>Actualización del índice completada; actualice para ver todos los resultados del directorio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="352"/>
+        <source>Refresh now</source>
+        <translation>Actualizar ahora</translation>
+    </message>
+</context>
+<context>
+    <name>SmartDirPreset</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="11"/>
+        <source>Spreadsheets</source>
+        <translation>Hojas de cálculo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="12"/>
+        <source>Excel, CSV and other spreadsheets</source>
+        <translation>Excel, CSV y otras hojas de cálculo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="13"/>
+        <source>Documents</source>
+        <translation>Documentos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="14"/>
+        <source>Word, text and other documents</source>
+        <translation>Word, texto y otros documentos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="15"/>
+        <source>Presentations</source>
+        <translation>Presentaciones</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="16"/>
+        <source>PowerPoint, ODP and other presentations</source>
+        <translation>PowerPoint, ODP y otras presentaciones</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="17"/>
+        <source>PDF documents</source>
+        <translation>Documentos PDF</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="18"/>
+        <source>Screenshots and images</source>
+        <translation>Capturas de pantalla e imágenes</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="19"/>
+        <source>Chat received files</source>
+        <translation>Archivos recibidos en chats</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="20"/>
+        <source>Files received from chat applications</source>
+        <translation>Archivos recibidos desde aplicaciones de chat</translation>
     </message>
 </context>
 <context>
@@ -2483,73 +2825,78 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>UsbRepairWorker</name>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="40"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="42"/>
         <source>Invalid device path: %1</source>
         <translation>Ruta de dispositivo no válida: %1</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="46"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="48"/>
         <source>Device is already being repaired: %1</source>
         <translation>El dispositivo ya está siendo reparado: %1</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="53"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="55"/>
         <source>Cannot detect filesystem type for: %1</source>
         <translation>No se puede detectar el tipo de sistema de archivos para: %1</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="59"/>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="410"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="61"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="460"/>
         <source>Unsupported filesystem type: %1</source>
         <translation>Sistema de archivos no compatible: %1</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="74"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="76"/>
         <source>Device is hardware write-protected, cannot repair</source>
         <translation>El dispositivo tiene protección contra escritura a nivel de hardware; no es posible repararlo.</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="80"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="82"/>
         <source>Authorization failed</source>
         <translation>La autorización ha fallado</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="99"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="101"/>
         <source>Failed to unmount device: %1</source>
         <translation>Error al desmontar el dispositivo: %1</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="185"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="189"/>
         <source>Filesystem repair completed successfully</source>
         <translation>La reparación del sistema de archivos se completó correctamente.</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="188"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="192"/>
         <source>NTFS repair capability is limited on Linux. Please connect the device to a Windows system for deep repair.</source>
         <translation>La capacidad de reparación de NTFS en Linux es limitada. conecte el dispositivo a un sistema Windows para realizar una reparación profunda.</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="193"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="197"/>
         <source>Filesystem errors have been repaired</source>
         <translation>Se han reparado los errores del sistema de archivos.</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="195"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="199"/>
         <source>Filesystem repair failed (exit code: %1)</source>
         <translation>La reparación del sistema de archivos falló (código de salida: %1)</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="235"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="258"/>
+        <source>The device has been removed. Repair has been aborted.</source>
+        <translation>Se ha extraído el dispositivo. Se ha cancelado la reparación.</translation>
+    </message>
+    <message>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="276"/>
         <source>Failed to start repair process: %1</source>
         <translation>No se pudo iniciar el proceso de reparación: %1</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="237"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="278"/>
         <source>unknown error</source>
         <translation>error desconocido</translation>
     </message>
     <message>
-        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="181"/>
+        <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="185"/>
         <source>Repair timed out after %1 seconds</source>
         <translation>La reparación superó el tiempo límite tras %1 segundos</translation>
     </message>
@@ -2843,7 +3190,7 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>ddplugin_organizer::CustomMode</name>
     <message>
-        <location filename="../src/plugins/desktop/ddplugin-organizer/mode/custommode.cpp" line="365"/>
+        <location filename="../src/plugins/desktop/ddplugin-organizer/mode/custommode.cpp" line="389"/>
         <source>New Collection</source>
         <translation>Nueva colección</translation>
     </message>
@@ -3316,7 +3663,7 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmbase::DeviceManager</name>
     <message>
-        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="646"/>
+        <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="620"/>
         <source>Unable to connect to %1</source>
         <translation>No se puede conectar a %1</translation>
     </message>
@@ -3325,10 +3672,10 @@ You need to upgrade this vault to continue using it.</source>
     <name>dfmbase::DialogManager</name>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="65"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="716"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="730"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="769"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="790"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="718"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="732"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="771"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="792"/>
         <location filename="../src/dfm-base/utils/dialogmanager.h" line="51"/>
         <source>Confirm</source>
         <comment>button</comment>
@@ -3428,8 +3775,8 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="264"/>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="274"/>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="575"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="660"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="826"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="662"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="828"/>
         <source>OK</source>
         <comment>button</comment>
         <translation>Aceptar</translation>
@@ -3458,9 +3805,9 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="433"/>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="493"/>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="554"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="677"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="789"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="813"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="679"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="791"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="815"/>
         <source>Cancel</source>
         <comment>button</comment>
         <translation>Cancelar</translation>
@@ -3489,7 +3836,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="384"/>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="414"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="814"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="816"/>
         <source>Run</source>
         <comment>button</comment>
         <translation>Ejecutar</translation>
@@ -3536,7 +3883,7 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="434"/>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="494"/>
         <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="555"/>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="678"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="680"/>
         <source>Delete</source>
         <comment>button</comment>
         <translation>Borrar</translation>
@@ -3603,77 +3950,77 @@ You need to upgrade this vault to continue using it.</source>
         <translation>La operación de archivo falló: %1</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="614"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="616"/>
         <source>File Name</source>
         <translation>Nombre de archivo</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="614"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="616"/>
         <source>Error Reason</source>
         <translation>Causa del error</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="670"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="672"/>
         <source>After revocation, it will be completely deleted %1, do you want to delete it completely?</source>
         <translation>Después de la revocación, se eliminará por completo %1. ¿Desea eliminarlo por completo?</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="673"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="675"/>
         <source>These %1 contents will be completely deleted after revocation. Do you want to delete them completely?</source>
         <translation>Estos %1 contenidos se eliminarán por completo después de la revocación. ¿Quiere eliminarlos por completo?</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="698"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="700"/>
         <source>This operation cannot be reversed.</source>
         <translation>Esta operación no se puede revertir.</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="714"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="716"/>
         <source>&quot;%1&quot; already exists, please use another name.</source>
         <translation>«%1» ya existe, por favor use otro nombre.</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="728"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="730"/>
         <source>Device or resource busy</source>
         <translation>Dispositivo o recurso ocupado</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="741"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="743"/>
         <source>This file will be hidden if the file name starts with &apos;.&apos;. Do you want to hide it?</source>
         <translation>Este archivo será ocultado si el nombre del archivo comienza con «.». ¿Quiere ocultarlo?</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="742"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="744"/>
         <source>Hide</source>
         <translation>Ocultar</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="743"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="745"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="766"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="768"/>
         <source>Unable to access %1</source>
         <translation>No se puede acceder a %1</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="783"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="785"/>
         <source>%1 that this shortcut refers to has been changed or moved</source>
         <translation>Este enlace hace referencia a «%1» pero no se pudo encontrar</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="787"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="789"/>
         <source>Do you want to delete this shortcut？</source>
         <translation>¿Quiere borrar este enlace?</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="812"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="814"/>
         <source>This file is not executable, do you want to add the execute permission and run?</source>
         <translation>Este archivo no es ejecutable, ¿desea añadir el permiso de ejecución y ejecutar?</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="824"/>
+        <location filename="../src/dfm-base/utils/dialogmanager.cpp" line="826"/>
         <source>The selected files contain system file/directory, and it cannot be deleted</source>
         <translation>Los archivos seleccionados contienen archivos/carpetas del sistema, y no pueden ser borrados</translation>
     </message>
@@ -3681,52 +4028,52 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmbase::MimeTypeDisplayManager</name>
     <message>
-        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="29"/>
+        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="30"/>
         <source>Directory</source>
         <translation>Carpeta</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="30"/>
+        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="31"/>
         <source>Application</source>
         <translation>Aplicación</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="31"/>
+        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="32"/>
         <source>Video</source>
         <translation>Vídeo</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="32"/>
+        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="33"/>
         <source>Audio</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="33"/>
+        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="34"/>
         <source>Image</source>
         <translation>Imagen</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="34"/>
+        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="35"/>
         <source>Archive</source>
         <translation>Archivo</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="35"/>
+        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="36"/>
         <source>Text</source>
         <translation>Texto</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="36"/>
+        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="37"/>
         <source>Executable</source>
         <translation>Ejecutable</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="37"/>
+        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="38"/>
         <source>Backup file</source>
         <translation>Archivo de respaldo</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="38"/>
+        <location filename="../src/dfm-base/mimetype/mimetypedisplaymanager.cpp" line="39"/>
         <source>Unknown</source>
         <translation>Desconocido</translation>
     </message>
@@ -3812,270 +4159,270 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmbase::SettingBackend</name>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="241"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="249"/>
         <source>Always open folder in new window</source>
         <translation>Abrir siempre la carpeta en una nueva ventana </translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="263"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="271"/>
         <source>Open file:</source>
         <translation>Abrir archivo:</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="264"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="272"/>
         <source>Click</source>
         <translation>Clic</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="265"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="273"/>
         <source>Double click</source>
         <translation>Doble clic</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="277"/>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="301"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="285"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="309"/>
         <source>Computer</source>
         <translation>Equipo</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="278"/>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="302"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="286"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="310"/>
         <source>Home</source>
         <translation>Carpeta personal</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="279"/>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="303"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="287"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="311"/>
         <source>Desktop</source>
         <translation>Escritorio</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="280"/>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="304"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="288"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="312"/>
         <source>Videos</source>
         <translation>Vídeos</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="281"/>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="305"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="289"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="313"/>
         <source>Music</source>
         <translation>Música</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="282"/>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="306"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="290"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="314"/>
         <source>Pictures</source>
         <translation>Imágenes</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="283"/>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="307"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="291"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="315"/>
         <source>Documents</source>
         <translation>Documentos</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="284"/>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="308"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="292"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="316"/>
         <source>Downloads</source>
         <translation>Descargas</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="298"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="306"/>
         <source>Open in new tab:</source>
         <translation>Abrir en una nueva pestaña:</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="300"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="308"/>
         <source>Current Directory</source>
         <translation>Carpeta actual</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="321"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="329"/>
         <source>Files and folders</source>
         <translation>Archivos y carpetas</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="323"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="331"/>
         <source>Show hidden files</source>
         <translation>Mostrar archivos ocultos</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="326"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="334"/>
         <source>Show file extensions</source>
         <translation>Mostrar extensión</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="328"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="336"/>
         <source>Mix sorting of files and folders</source>
         <translation>Mezclar orden de archivos y carpetas</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="336"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="344"/>
         <source>Workspace</source>
         <translation>Espacio de trabajo</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="337"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="345"/>
         <source>View</source>
         <translation>Ver</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="354"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="362"/>
         <source>Default icon grid density:</source>
         <translation>Cuadrícula de iconos predeterminada:</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="364"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="372"/>
         <source>Default list height:</source>
         <translation>Altura de lista predeterminada:</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="374"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="382"/>
         <source>Tree</source>
         <translation>Árbol</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="378"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="386"/>
         <source>Default view:</source>
         <translation>Vista predeterminada:</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="406"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="414"/>
         <source>Load thumbnails for network, mobile, and optical disc directories</source>
         <translation>Cargar miniaturas para directorios de red, móviles y discos ópticos</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="407"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="415"/>
         <source>Thumbnails will be loaded for high-latency devices like network shares, phones, and optical drives, which may affect loading speed</source>
         <translation>Se cargarán miniaturas para dispositivos de alta latencia, como recursos compartidos de red, teléfonos y unidades ópticas, lo que puede afectar la velocidad de carga.</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="371"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="379"/>
         <source>Icon</source>
         <translation>Icono</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="244"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="252"/>
         <source>Open new folder in a new tab</source>
         <translation>Abrir nueva carpeta en nueva pestaña</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="247"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="255"/>
         <source>Activate existing window when reopening folder</source>
         <translation>Activar ventana existente al volver a abrir carpeta</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="269"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="277"/>
         <source>New window</source>
         <translation>Nueva ventana</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="272"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="280"/>
         <source>Display when launching a new window:</source>
         <translation>Mostrar al abrir una nueva ventana:</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="275"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="283"/>
         <source>Default Directory</source>
         <translation>Directorio predeterminado</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="296"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="304"/>
         <source>New tab</source>
         <translation>Nueva pestaña</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="344"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="352"/>
         <source>Default icon size:</source>
         <translation>Tamaño de icono predeterminado:</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="371"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="379"/>
         <source>List</source>
         <translation>Lista</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="384"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="392"/>
         <source>Restore default view mode for all directories</source>
         <translation>Restaurar el modo de vista predeterminado para todos los directorios</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="385"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="393"/>
         <source>Restore default view mode</source>
         <translation>Restaurar el modo de vista predeterminado</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="389"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="397"/>
         <source>Thumbnail preview</source>
         <translation>Miniaturas</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="392"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="400"/>
         <source>Compressed file preview</source>
         <translation>Previsualización de archivos comprimidos</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="395"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="403"/>
         <source>Text preview</source>
         <translation>Previsualización del texto</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="397"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="405"/>
         <source>Document preview</source>
         <translation>Previsualización del documento</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="399"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="407"/>
         <source>Image preview</source>
         <translation>Previsualización de la imagen</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="401"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="409"/>
         <source>Video preview</source>
         <translation>Previsualización del vídeo </translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="403"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="411"/>
         <source>Music preview</source>
         <translation>Previsualización de la música</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="416"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="424"/>
         <source>Advanced</source>
         <translation>Avanzado</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="418"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="426"/>
         <source>Mount</source>
         <translation>Montar</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="421"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="429"/>
         <source>Auto mount</source>
         <translation>Montar unidades automáticamente</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="426"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="434"/>
         <source>Open after auto mount</source>
         <translation>Abrir después de montar automáticamente</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="431"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="439"/>
         <source>Merge the entries of Samba shared folders</source>
         <translation>Combinar entradas de las carpetas compartidas Samba</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="433"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="441"/>
         <source>Switching the entry display may lead to failed mounting</source>
         <translation>El cambio de la pantalla de entrada puede provocar un fallo en el montaje</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="438"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="446"/>
         <source>Use the file chooser dialog of File Manager</source>
         <translation>Usar cuadro de diálogo nativo de Deepin para abrir y guardar archivos</translation>
     </message>
     <message>
-        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="440"/>
+        <location filename="../src/dfm-base/base/configs/settingbackend.cpp" line="448"/>
         <source>Ask for my confirmation when deleting files</source>
         <translation>Solicitar mi confirmación al borrar archivos</translation>
     </message>
@@ -4500,17 +4847,27 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_avfsbrowser::AvfsMenuScenePrivate</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="147"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="166"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="148"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="167"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="149"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="168"/>
+        <source>Copy file path</source>
+        <translation>Copiar ruta del archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="169"/>
+        <source>Copy folder path</source>
+        <translation>Copiar ruta de la carpeta</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="170"/>
         <source>Properties</source>
         <translation>Propiedades</translation>
     </message>
@@ -4518,18 +4875,18 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_bookmark::BookMarkManager</name>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-bookmark/controller/bookmarkmanager.cpp" line="346"/>
+        <location filename="../src/plugins/common/dfmplugin-bookmark/controller/bookmarkmanager.cpp" line="359"/>
         <source>Sorry, unable to locate your quick access directory, remove it?</source>
         <translation>No se pudo localizar la carpeta del acceso rápido, ¿desea quitarlo?</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-bookmark/controller/bookmarkmanager.cpp" line="348"/>
+        <location filename="../src/plugins/common/dfmplugin-bookmark/controller/bookmarkmanager.cpp" line="361"/>
         <source>Cancel</source>
         <comment>button</comment>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-bookmark/controller/bookmarkmanager.cpp" line="349"/>
+        <location filename="../src/plugins/common/dfmplugin-bookmark/controller/bookmarkmanager.cpp" line="362"/>
         <source>Remove</source>
         <comment>button</comment>
         <translation>Quitar</translation>
@@ -4717,42 +5074,42 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_burn::BurnOptDialog</name>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="149"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="148"/>
         <source>Advanced settings</source>
         <translation>Ajustes avanzados</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="175"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="174"/>
         <source>File system: </source>
         <translation>Sistema de archivos</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="178"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="177"/>
         <source>ISO9660 Only</source>
         <translation>Solo ISO9660</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="179"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="178"/>
         <source>ISO9660/Joliet (For Windows)</source>
         <translation>ISO9660/Joliet (Para Windows)</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="180"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="179"/>
         <source>ISO9660/Rock Ridge (For Unix)</source>
         <translation>ISO9660/Rock Ridge (Para Unix)</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="192"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="191"/>
         <source>%1 (Compatible with Windows CD/DVD mode)</source>
         <translation>%1 (Compatible con el modo CD/DVD de Windows)</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="347"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="346"/>
         <source>Device error</source>
         <translation>Error del dispositivo</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="347"/>
+        <location filename="../src/plugins/common/dfmplugin-burn/dialogs/burnoptdialog.cpp" line="346"/>
         <source>Optical device %1 doesn&apos;t exist</source>
         <translation>El dispositivo óptico %1 no existe</translation>
     </message>
@@ -5193,45 +5550,45 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_dirshare::UserShareHelper</name>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="78"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="82"/>
         <source>Kindly Reminder</source>
         <translation>Recordatorio amistoso</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="78"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="82"/>
         <source>Please firstly install samba to continue</source>
         <translation>Por favor, primero instale samba para continuar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="90"/>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="568"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="94"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="641"/>
         <source>The share name must not contain %1, and cannot start with a dash (-) or whitespace, or end with whitespace.</source>
         <translation>El nombre del recurso compartido no debe contener %1 y no puede comenzar con un guión (-) o un espacio en blanco, ni terminar con un espacio en blanco.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="556"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="629"/>
         <source>Share folder can&apos;t be named after the current username</source>
         <translation>La carpeta compartida no puede llamarse como el nombre de usuario actual</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="562"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="635"/>
         <source>To protect the files, you cannot share this folder.</source>
         <translation>Para proteger los archivos, no puede compartir esta carpeta.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="588"/>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="590"/>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="600"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="661"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="663"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="673"/>
         <source>Sharing failed</source>
         <translation>No se pudo compartir</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="591"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="664"/>
         <source>SMB port is banned, please check the firewall strategy.</source>
         <translation>El puerto SMB está prohibido, verifique la estrategia del firewall.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="600"/>
+        <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="673"/>
         <source>The computer name is too long</source>
         <translation>El nombre de la computadora es demasiado largo</translation>
     </message>
@@ -6009,25 +6366,25 @@ You need to upgrade this vault to continue using it.</source>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="139"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="203"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="204"/>
         <source>Permission error</source>
         <translation>Error de permisos</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="141"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="205"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="206"/>
         <source>The action is denied</source>
         <translation>Acción denegada </translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="143"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="207"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="208"/>
         <source>Target file %1 already exists</source>
         <translation>El archivo de destino %1 ya existe</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="145"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="209"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="210"/>
         <source>Target directory %1 already exists</source>
         <translation>El archivo de destino %1 ya existe</translation>
     </message>
@@ -6052,175 +6409,175 @@ You need to upgrade this vault to continue using it.</source>
         <translation>Error al crear la carpeta %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="157"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="158"/>
         <source>Failed to delete the file %1</source>
         <translation>Error al borrar el fichero %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="159"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="160"/>
         <source>Failed to move the file %1 to trash</source>
         <translation>Error al mover el archivo %1 a la papelera</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="161"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="162"/>
         <source>Failed to move the file %1</source>
         <translation>Error al mover el fichero %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="163"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="228"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="164"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="230"/>
         <source>Original file %1 does not exist</source>
         <translation>El fichero original %1 no existe</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="165"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="230"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="166"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="232"/>
         <source>Failed, the file size of %1 must be less than 4 GB</source>
         <translation>Fallo, el tamaño del fichero %1 debe ser inferior a 4 GB</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="167"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="232"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="168"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="234"/>
         <source>Not enough free space on the target disk</source>
         <translation>No hay suficiente espacio libre en el disco de destino</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="169"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="170"/>
         <source>File %1 integrity was damaged</source>
         <translation>Se ha dañado la integridad del archivo %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="171"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="236"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="172"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="238"/>
         <source>The target device is read only</source>
         <translation>El dispositivo de destino es de sólo lectura</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="173"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="238"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="174"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="240"/>
         <source>Target folder is inside the source folder</source>
         <translation>La carpeta de destino está dentro de la carpeta de origen</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="175"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="240"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="176"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="242"/>
         <source>The action is not supported</source>
         <translation>La acción no es compatible</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="177"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="242"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="178"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="244"/>
         <source>You do not have permission to traverse files in %1</source>
         <translation>No tiene permiso para recorrer archivos en %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="179"/>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="215"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="180"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="216"/>
         <source>Restore failed, original path could not be found</source>
         <translation>La restauración falló, no se pudo encontrar la ruta original</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="181"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="182"/>
         <source>Unknown error</source>
         <translation>Error desconocido</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="183"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="184"/>
         <source>Failed to parse the url of trash</source>
         <translation>Fallo al analizar la url de la papelera</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="185"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="186"/>
         <source>Restore failed: the original file does not exist</source>
         <translation>La restauración falló: el archivo original no existe</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="188"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="189"/>
         <source>Copy or Cut File failed! Retry copy this file again!</source>
         <translation>¡Error al copiar o cortar el archivo! ¡Vuelva a intentar copiar este archivo!</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="190"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="191"/>
         <source>Can&apos;t access file!</source>
         <translation>¡No se puede acceder al archivo!</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="211"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="212"/>
         <source>Failed to open the file %1, cause: %2</source>
         <translation>Error al abrir el archivo %1, causa: %2</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="213"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="214"/>
         <source>Failed to read the file %1, cause: %2</source>
         <translation>Error al leer el archivo %1, causa: %2</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="217"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="218"/>
         <source>Failed to write the file %1, cause: %2</source>
         <translation>Error al escribir el archivo %1, causa: %2</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="219"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="220"/>
         <source>Failed to create the directory %1, cause: %2</source>
         <translation>Error al crear la carpeta %1, causa: %2</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="222"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="224"/>
         <source>Failed to delete the file %1, cause: %2</source>
         <translation>Error al borrar el fichero %1, causa: %2</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="224"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="226"/>
         <source>Failed to move the file %1 to trash, cause: %2</source>
         <translation>Error al mover el archivo %1 a la papelera, causa: %2</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="226"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="228"/>
         <source>Failed to move the file %1, cause: %2</source>
         <translation>Error al mover el archivo %1, causa: %2</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="234"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="236"/>
         <source>File %1 integrity was damaged, cause: %2</source>
         <translation>La integridad del archivo %1 fue dañada, causa: %2</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="244"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="246"/>
         <source>Failed to create symlink, cause: %1</source>
         <translation>Fallo al crear enlace simbólico, causa: %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="246"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="248"/>
         <source>Copy or Cut File failed, cause: %1</source>
         <translation>Error al copiar o cortar el archivo, causa: %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="248"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="250"/>
         <source>Copy or Cut File failed, cause: %1. Retry copy this file again!</source>
         <translation>Error al copiar o cortar archivo, causa: %1. ¡Vuelva a intentar copiar este archivo!</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="250"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="252"/>
         <source>Copy or Cut File failed, cause: %1.</source>
         <translation>Error al copiar o cortar el archivo, causa: %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="267"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="269"/>
         <source>%1 already exists in target folder</source>
         <translation>%1 ya existe en la carpeta de destino</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="272"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="274"/>
         <source>Original path %1</source>
         <translation>Dirección original %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="273"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="275"/>
         <source>Target path %1</source>
         <translation>Dirección de destino %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="294"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/fileoperations/fileoperationutils/errormessageandaction.cpp" line="296"/>
         <source>Original path %1 Target path %2</source>
         <translation>Dirección original %1 Dirección de destino %2</translation>
     </message>
@@ -6275,22 +6632,22 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_fileoperations::OperationSettings</name>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/settings/operationsettings.cpp" line="43"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/settings/operationsettings.cpp" line="45"/>
         <source>Real-time data synchronization (Recommended)</source>
         <translation>Sincronización de datos en tiempo real (recomendado)</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/settings/operationsettings.cpp" line="50"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/settings/operationsettings.cpp" line="52"/>
         <source>Once the files are copied, you can unplug the external drive without needing to &quot;Safely Remove&quot; it.</source>
         <translation>Una vez copiados los archivos, puede desconectar la unidad externa sin necesidad de &quot;Quitarla de forma segura&quot;.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/settings/operationsettings.cpp" line="61"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/settings/operationsettings.cpp" line="65"/>
         <source>Performance First (Requires Safe Removal)</source>
         <translation>El rendimiento es primero (requiere una extracción segura)</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-fileoperations/settings/operationsettings.cpp" line="68"/>
+        <location filename="../src/plugins/common/dfmplugin-fileoperations/settings/operationsettings.cpp" line="72"/>
         <source>File copy data is not synchronized in real-time. After the copy is complete, you must use &quot;Safe Removal&quot; to disconnect the external storage device. Otherwise, file corruption or data loss may occur.</source>
         <translation>Los datos de la copia de archivos no se sincronizan en tiempo real. Una vez completada la copia, debe usar la función &quot;Extracción segura&quot; para desconectar el dispositivo de almacenamiento externo. De lo contrario, podrían producirse daños en los archivos o pérdida de datos.</translation>
     </message>
@@ -6506,6 +6863,11 @@ You need to upgrade this vault to continue using it.</source>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-myshares/menu/mysharemenuscene.cpp" line="132"/>
+        <source>Copy file path</source>
+        <translation>Copiar ruta del archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-myshares/menu/mysharemenuscene.cpp" line="133"/>
         <source>P&amp;roperties</source>
         <translation>P&amp;ropiedades</translation>
     </message>
@@ -6513,7 +6875,7 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_myshares::MyShares</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-myshares/myshares.cpp" line="205"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-myshares/myshares.cpp" line="207"/>
         <source>My Shares</source>
         <translation>Uso compartido</translation>
     </message>
@@ -6521,44 +6883,44 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_optical::OpticalMediaWidget</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="107"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="106"/>
         <source>It does not support burning UDF discs</source>
         <translation>No admite la grabación de discos UDF</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="117"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="116"/>
         <source>Save as Image File</source>
         <translation>Guardar como archivo imagen</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="118"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="117"/>
         <source>Burn</source>
         <translation>Grabar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="171"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="170"/>
         <source>%1 burning is not supported</source>
         <translation>%1 No se admite la grabación</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="175"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="174"/>
         <source>1. It is not %1 disc;
 2. The version of this file system does not support adding files yet.</source>
         <translation>1. No es el disco %1;
 2. La versión de este sistema de archivos aún no admite la adición de archivos.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="222"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="221"/>
         <source>Mounting failed</source>
         <translation>Error al montar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="267"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="266"/>
         <source>No files to burn</source>
         <translation>No hay archivos para grabar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="305"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="304"/>
         <source>Unable to burn. Not enough free space on the target disk.</source>
         <translation>No se puede grabar. No hay suficiente espacio libre en el disco de destino.</translation>
     </message>
@@ -6979,82 +7341,82 @@ You need to upgrade this vault to continue using it.</source>
         <translation>Carpeta actual</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="94"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="100"/>
         <source>Application</source>
         <translation>Aplicación</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="95"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="101"/>
         <source>Video</source>
         <translation>Vídeo</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="96"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="102"/>
         <source>Audio</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="97"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="103"/>
         <source>Image</source>
         <translation>Imagen</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="98"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="104"/>
         <source>Archive</source>
         <translation>Archivo</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="99"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="105"/>
         <source>Text</source>
         <translation>Texto</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="100"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="106"/>
         <source>Executable</source>
         <translation>Ejecutable</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="101"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="107"/>
         <source>Backup file</source>
         <translation>Archivo de respaldo</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="113"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="124"/>
         <source>Today</source>
         <translation>Hoy</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="114"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="125"/>
         <source>Yesterday</source>
         <translation>Ayer</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="115"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="126"/>
         <source>This week</source>
         <translation>Esta semana</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="116"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="127"/>
         <source>Last week</source>
         <translation>La semana pasada</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="117"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="128"/>
         <source>This month</source>
         <translation>Este mes</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="118"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="129"/>
         <source>Last month</source>
         <translation>El mes pasado</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="119"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="130"/>
         <source>This year</source>
         <translation>Este año</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="120"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/topwidget/advancesearchbar.cpp" line="131"/>
         <source>Last year</source>
         <translation>El año pasado</translation>
     </message>
@@ -7062,78 +7424,78 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_search::CheckBoxWithFileIndex</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="21"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="23"/>
         <source>Enable to build the file index immediately for faster file name searches</source>
         <translation>Habilite para crear el índice de archivos para búsquedas de nombres de archivo más rápidas</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="22"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="24"/>
         <source>Building index</source>
         <translation>Construyendo índice</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="23"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="25"/>
         <source>Building index, %1 files indexed</source>
         <translation>Construyendo indice, %1 archivos indexados</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="24"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="26"/>
         <source>Building index, %1/%2 items indexed</source>
         <translation>Construyendo indice, %1/%2 elementos indexados</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="25"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="27"/>
         <source>Index update failed, please</source>
         <translation>La actualización del índice falló,</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="26"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="28"/>
         <source>try updating again</source>
         <translation>Intente actualizar de nuevo</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="27"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="29"/>
         <source>Index update completed, last update time: %1</source>
         <translation>Actualización del índice completada, última hora de actualización: %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="28"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="34"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="30"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="36"/>
         <source>Update index now</source>
         <translation>Actualizar índice</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="29"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="31"/>
         <source>Currently using battery, index update has been paused</source>
         <translation>Actualmente se utiliza la batería; la actualización del índice se ha pausado.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="30"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="32"/>
         <source>Power saving mode is enabled, index update has been paused</source>
         <translation>El modo de ahorro de energía está activado; la actualización del índice se ha pausado.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="31"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="33"/>
         <source>Waiting for the device to become idle to continue updating</source>
         <translation>Esperando a que el dispositivo quede inactivo para continuar con la actualización</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="32"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="34"/>
         <source>Waiting for index service upgrade</source>
         <translation>Esperando la actualización del servicio de indexación</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="33"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="35"/>
         <source>Continue updating</source>
         <translation>Continuar actualizando</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="63"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="65"/>
         <source>Confirm turning off file index?</source>
         <translation>¿Confirmar la desactivación del índice de archivos?</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="64"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithfileindex.cpp" line="66"/>
         <source>If turned off, file searches will traverse the file system and severely reduce search speed, and the smart search feature will be unavailable.</source>
         <translation>Si se desactiva, las búsquedas de archivos recorrerán el sistema de archivos, lo que reducirá considerablemente la velocidad de búsqueda; además, la función de búsqueda inteligente no estará disponible.</translation>
     </message>
@@ -7141,68 +7503,68 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_search::CheckBoxWithOcrIndex</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="16"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="18"/>
         <source>Enable to search text in images</source>
         <translation>Habilitar la búsqueda de texto en imágenes</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="17"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="19"/>
         <source>Building index</source>
         <translation>Construyendo índice</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="18"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="20"/>
         <source>Building index, %1 files indexed</source>
         <translation>Construyendo indice, %1 archivos indexados</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="19"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="21"/>
         <source>Building index, %1/%2 items indexed</source>
         <translation>Construyendo indice, %1/%2 elementos indexados</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="20"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="22"/>
         <source>Index update failed, please</source>
         <translation>La actualización del índice falló,</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="21"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="23"/>
         <source>try updating again</source>
         <translation>Intente actualizar nuevamente</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="22"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="24"/>
         <source>Index update completed, last update time: %1</source>
         <translation>Actualización del índice completada, hora de la última actualización: %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="23"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="29"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="25"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="31"/>
         <source>Update index now</source>
         <translation>Actualizar índice</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="24"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="26"/>
         <source>Currently using battery, index update has been paused</source>
         <translation>Actualmente se utiliza la batería; la actualización del índice se ha pausado.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="25"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="27"/>
         <source>Power saving mode is enabled, index update has been paused</source>
         <translation>El modo de ahorro de energía está activado; la actualización del índice se ha pausado.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="26"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="28"/>
         <source>Waiting for the device to become idle to continue updating</source>
         <translation>Esperando a que el dispositivo quede inactivo para continuar con la actualización</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="27"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="29"/>
         <source>Waiting for index service upgrade</source>
         <translation>Esperando la actualización del servicio de indexación</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="28"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithocrindex.cpp" line="30"/>
         <source>Continue updating</source>
         <translation>Continuar actualizando</translation>
     </message>
@@ -7218,68 +7580,68 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_search::CheckBoxWithTextIndex</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="16"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="18"/>
         <source>Enable to search file contents. Indexing may take a few minutes</source>
         <translation>Habilite para buscar en el contenido de los archivos. La indexación puede tardar unos minutos.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="17"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="19"/>
         <source>Building index</source>
         <translation>Construyendo índice</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="18"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="20"/>
         <source>Building index, %1 files indexed</source>
         <translation>Construyendo indice, %1 archivos indexados</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="19"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="21"/>
         <source>Building index, %1/%2 items indexed</source>
         <translation>Construyendo índice, %1/%2 elementos indexados</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="20"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="22"/>
         <source>Index update failed, please</source>
         <translation>La actualización del índice falló,</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="21"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="23"/>
         <source>try updating again</source>
         <translation>Intente actualizar nuevamente</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="22"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="24"/>
         <source>Index update completed, last update time: %1</source>
         <translation>Actualización del índice completada, hora de la última actualización: %1</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="23"/>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="29"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="25"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="31"/>
         <source>Update index now</source>
         <translation>Actualizar índice</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="24"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="26"/>
         <source>Currently using battery, index update has been paused</source>
         <translation>Actualmente se utiliza la batería; la actualización del índice se ha pausado.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="25"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="27"/>
         <source>Power saving mode is enabled, index update has been paused</source>
         <translation>El modo de ahorro de energía está activado; la actualización del índice se ha pausado.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="26"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="28"/>
         <source>Waiting for the device to become idle to continue updating</source>
         <translation>Esperando a que el dispositivo quede inactivo para continuar con la actualización</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="27"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="29"/>
         <source>Waiting for index service upgrade</source>
         <translation>Esperando la actualización del servicio de indexación</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="28"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/checkboxwithtextindex.cpp" line="30"/>
         <source>Continue updating</source>
         <translation>Continuar actualizando</translation>
     </message>
@@ -7334,7 +7696,7 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_search::SearchHelper</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhelper.cpp" line="232"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/utils/searchhelper.cpp" line="248"/>
         <source>Path</source>
         <translation>Ruta</translation>
     </message>
@@ -7443,17 +7805,22 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_search::SearchMenuScene</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="225"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="240"/>
         <source>Open file location</source>
         <translation>Abrir ubicación del archivo</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="226"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="241"/>
+        <source>Save as Smart Directory</source>
+        <translation>Guardar como directorio inteligente</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="242"/>
         <source>Select all</source>
         <translation>Seleccionar todo</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="227"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="243"/>
         <source>Path</source>
         <translation>Ruta</translation>
     </message>
@@ -7489,6 +7856,1113 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-sidebar/treeviews/sidebarwidget.cpp" line="426"/>
         <source>Unknown Group</source>
         <translation>Grupo desconocido</translation>
+    </message>
+</context>
+<context>
+    <name>dfmplugin_smartdirectory::CalendarPopup</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="765"/>
+        <source>Clear</source>
+        <translation>Borrar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="768"/>
+        <source>Today</source>
+        <translation>Hoy</translation>
+    </message>
+</context>
+<context>
+    <name>dfmplugin_smartdirectory::ChipWidget</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="382"/>
+        <source>Remove</source>
+        <translation>Quitar</translation>
+    </message>
+</context>
+<context>
+    <name>dfmplugin_smartdirectory::DaySpinBox</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="145"/>
+        <source>Days</source>
+        <translation>Días</translation>
+    </message>
+</context>
+<context>
+    <name>dfmplugin_smartdirectory::SmartDirConditionRow</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="521"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="522"/>
+        <source>Delete condition</source>
+        <translation>Eliminar condición</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="585"/>
+        <source>Enter keywords, you can add multiple</source>
+        <translation>Introduzca palabras clave; puede añadir varias</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="679"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="934"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="935"/>
+        <source>Custom extensions</source>
+        <translation>Extensiones personalizadas</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="688"/>
+        <source>Enter extensions such as ofd, md</source>
+        <translation>Introduzca extensiones como ofd o md</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="730"/>
+        <source>Select file type</source>
+        <translation>Seleccionar tipo de archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="731"/>
+        <source>Selected %1 types</source>
+        <translation>%1 tipos seleccionados</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="881"/>
+        <source>Select all</source>
+        <translation>Seleccionar todo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="914"/>
+        <source>Other</source>
+        <translation>Otros</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="920"/>
+        <source>File types</source>
+        <translation>Tipos de archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="928"/>
+        <source>Office documents</source>
+        <translation>Documentos de oficina</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="994"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1982"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2042"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2074"/>
+        <source>Enter a valid extension (letters and digits only).</source>
+        <translation>Introduzca una extensión válida (solo letras y números).</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1072"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1320"/>
+        <source>Start date</source>
+        <translation>Fecha de inicio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1085"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1324"/>
+        <source>End date</source>
+        <translation>Fecha de fin</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1099"/>
+        <source>Last</source>
+        <translation>Últimos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1106"/>
+        <source>days</source>
+        <translation>días</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1158"/>
+        <source>Select time range</source>
+        <translation>Seleccionar intervalo de tiempo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1162"/>
+        <source>Common periods</source>
+        <translation>Períodos habituales</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1183"/>
+        <source>Recent N days</source>
+        <translation>Últimos N días</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1185"/>
+        <source>Last %1 days</source>
+        <translation>Últimos %1 días</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1191"/>
+        <source>Custom...</source>
+        <translation>Personalizado...</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1197"/>
+        <source>Specific date</source>
+        <translation>Fecha concreta</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1198"/>
+        <source>Specific date...</source>
+        <translation>Fecha concreta...</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1416"/>
+        <source>Include subdirectories</source>
+        <translation>Incluir subdirectorios</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1417"/>
+        <source>Current folder only</source>
+        <translation>Solo la carpeta actual</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1471"/>
+        <source>Network paths are not supported. Select a local directory.</source>
+        <translation>No se admiten rutas de red. Seleccione un directorio local.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1480"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1493"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2003"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2011"/>
+        <source>The selected directory does not exist or is not accessible. Select another local directory.</source>
+        <translation>El directorio seleccionado no existe o no es accesible. Seleccione otro directorio local.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1552"/>
+        <source>Select location</source>
+        <translation>Seleccionar ubicación</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1635"/>
+        <source>System directories</source>
+        <translation>Directorios del sistema</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1639"/>
+        <source>Local custom directories</source>
+        <translation>Directorios locales personalizados</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1657"/>
+        <source>Select directory</source>
+        <translation>Seleccionar directorio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1660"/>
+        <source>Select folder</source>
+        <translation>Seleccionar carpeta</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1689"/>
+        <source>Greater than</source>
+        <translation>Mayor que</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1690"/>
+        <source>Less than</source>
+        <translation>Menor que</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1691"/>
+        <source>Between</source>
+        <translation>Entre</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1718"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1821"/>
+        <source>Value</source>
+        <translation>Valor</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1756"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1820"/>
+        <source>Upper limit</source>
+        <translation>Límite superior</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1970"/>
+        <source>Press Enter to confirm the keyword.</source>
+        <translation>Pulse Intro para confirmar la palabra clave.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1972"/>
+        <source>Enter at least one keyword.</source>
+        <translation>Introduzca al menos una palabra clave.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1984"/>
+        <source>Press Enter to confirm the custom extension.</source>
+        <translation>Pulse Intro para confirmar la extensión personalizada.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1986"/>
+        <source>Enter custom extensions.</source>
+        <translation>Introduzca extensiones personalizadas.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1996"/>
+        <source>Select at least one file type.</source>
+        <translation>Seleccione al menos un tipo de archivo.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2007"/>
+        <source>Select a location.</source>
+        <translation>Seleccione una ubicación.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2086"/>
+        <source>Enter a valid number of days between 1 and %1.</source>
+        <translation>Introduzca un número de días válido entre 1 y %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2138"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2157"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2331"/>
+        <source>Start date must not be later than end date.</source>
+        <translation>La fecha de inicio no puede ser posterior a la fecha de fin.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2192"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2253"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2347"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2350"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2359"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2366"/>
+        <source>Enter a value greater than 0.</source>
+        <translation>Introduzca un valor mayor que 0.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2194"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2361"/>
+        <source>Size value is out of range.</source>
+        <translation>El valor del tamaño está fuera de rango.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2209"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2376"/>
+        <source>Size upper limit must be greater than the lower limit.</source>
+        <translation>El límite superior del tamaño debe ser mayor que el límite inferior.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2322"/>
+        <source>Select a time range.</source>
+        <translation>Seleccione un intervalo de tiempo.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2329"/>
+        <source>Select at least a start or end date.</source>
+        <translation>Seleccione al menos una fecha de inicio o de fin.</translation>
+    </message>
+</context>
+<context>
+    <name>dfmplugin_smartdirectory::SmartDirEditorDialog</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="70"/>
+        <source>Failed to save: the limit of self-created smart directories (%1) has been reached. Delete some directories and try again.</source>
+        <translation>No se pudo guardar: se ha alcanzado el límite de directorios inteligentes creados por el usuario (%1). Elimine algunos directorios e inténtelo de nuevo.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="78"/>
+        <source>Failed to save: the configuration file exceeds the size limit (%1 MiB). Simplify the rule and try again.</source>
+        <translation>No se pudo guardar: el archivo de configuración supera el límite de tamaño (%1 MiB). Simplifique la regla e inténtelo de nuevo.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="87"/>
+        <source>Failed to save: the smart directory no longer exists. Current edits are kept; please try again.</source>
+        <translation>No se pudo guardar: el directorio inteligente ya no existe. Se conservan los cambios actuales; inténtelo de nuevo.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="94"/>
+        <source>Failed to save: the smart directory was modified in another window. Current edits are kept; please try again.</source>
+        <translation>No se pudo guardar: el directorio inteligente se modificó en otra ventana. Se conservan los cambios actuales; inténtelo de nuevo.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="102"/>
+        <source>Failed to save: the local configuration file cannot be written or disk space is insufficient. Current edits are kept; please try again.</source>
+        <translation>No se pudo guardar: no se puede escribir el archivo de configuración local o no hay suficiente espacio en disco. Se conservan los cambios actuales; inténtelo de nuevo.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="108"/>
+        <source>Failed to save: %1. Current edits are kept; please try again.</source>
+        <translation>No se pudo guardar: %1. Se conservan los cambios actuales; inténtelo de nuevo.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="117"/>
+        <source>No valid location</source>
+        <translation>No hay ninguna ubicación válida</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="120"/>
+        <source>Search targets are unavailable</source>
+        <translation>Los objetivos de búsqueda no están disponibles</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="123"/>
+        <source>Duplicate time field</source>
+        <translation>Campo de tiempo duplicado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="126"/>
+        <source>Search failed</source>
+        <translation>Error en la búsqueda</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="285"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="378"/>
+        <source>Discard changes?</source>
+        <translation>¿Descartar los cambios?</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="343"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="620"/>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="357"/>
+        <source>The smart directory rule has not been saved. Discarding will lose the entered description, conditions, and name, and restore the previous page.</source>
+        <translation>La regla del directorio inteligente no se ha guardado. Si la descarta, se perderán la descripción, las condiciones y el nombre introducidos, y se volverá a la página anterior.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="398"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="813"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="408"/>
+        <source>Discard</source>
+        <translation>Descartar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="493"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="607"/>
+        <source>Edit smart directory</source>
+        <translation>Editar directorio inteligente</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="494"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="608"/>
+        <source>New smart directory</source>
+        <translation>Nuevo directorio inteligente</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="643"/>
+        <source>Describe the file collection</source>
+        <translation>Describa el conjunto de archivos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="655"/>
+        <source>For example: invoice PDFs modified in the last 30 days</source>
+        <translation>Por ejemplo: facturas en PDF modificadas en los últimos 30 días</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="677"/>
+        <source>Classification conditions</source>
+        <translation>Condiciones de clasificación</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="724"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1202"/>
+        <source>Add condition</source>
+        <translation>Añadir condición</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="748"/>
+        <source>Name</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="761"/>
+        <source>Restore auto name</source>
+        <translation>Restaurar nombre automático</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="820"/>
+        <source>Save</source>
+        <translation>Guardar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1585"/>
+        <source>Searching locally...</source>
+        <translation>Buscando localmente...</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1587"/>
+        <source>Found %1 files</source>
+        <translation>Se encontraron %1 archivos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1589"/>
+        <source>No matching files found</source>
+        <translation>No se encontraron archivos coincidentes</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1591"/>
+        <source>Found %1 files (partial results)</source>
+        <translation>Se encontraron %1 archivos (resultados parciales)</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1595"/>
+        <source>Search failed: %1</source>
+        <translation>Error en la búsqueda: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1766"/>
+        <source>Add at least one condition before saving.</source>
+        <translation>Añada al menos una condición antes de guardar.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1855"/>
+        <source>Unable to build the smart directory rule.</source>
+        <translation>No se puede crear la regla del directorio inteligente.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="62"/>
+        <source>last</source>
+        <translation>últimos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="64"/>
+        <source>days</source>
+        <translation>días</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="438"/>
+        <source>Keyword</source>
+        <translation>Palabra clave</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="440"/>
+        <source>File type</source>
+        <translation>Tipo de archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="442"/>
+        <source>Time</source>
+        <translation>Tiempo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="444"/>
+        <source>Location</source>
+        <translation>Ubicación</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="446"/>
+        <source>Size</source>
+        <translation>Tamaño</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="454"/>
+        <source>Word document</source>
+        <translation>Documento de Word</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="455"/>
+        <source>PDF document</source>
+        <translation>Documento PDF</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="456"/>
+        <source>Excel spreadsheet</source>
+        <translation>Hoja de cálculo de Excel</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="457"/>
+        <source>PPT presentation</source>
+        <translation>Presentación de PPT</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="458"/>
+        <source>Documents</source>
+        <translation>Documentos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="459"/>
+        <source>Spreadsheets</source>
+        <translation>Hojas de cálculo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="460"/>
+        <source>Presentations</source>
+        <translation>Presentaciones</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="461"/>
+        <source>Images</source>
+        <translation>Imágenes</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="462"/>
+        <source>Videos</source>
+        <translation>Vídeos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="463"/>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="464"/>
+        <source>Archives</source>
+        <translation>Archivos comprimidos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="465"/>
+        <source>Applications</source>
+        <translation>Aplicaciones</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="466"/>
+        <source>Design files</source>
+        <translation>Archivos de diseño</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="481"/>
+        <source>Created</source>
+        <translation>Creado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="483"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="489"/>
+        <source>Modified</source>
+        <translation>Modificado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="485"/>
+        <source>Accessed</source>
+        <translation>Accedido</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="487"/>
+        <source>Created or modified</source>
+        <translation>Creado o modificado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="496"/>
+        <source>Today</source>
+        <translation>Hoy</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="498"/>
+        <source>Yesterday</source>
+        <translation>Ayer</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="500"/>
+        <source>Day before yesterday</source>
+        <translation>Anteayer</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="502"/>
+        <source>This week</source>
+        <translation>Esta semana</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="504"/>
+        <source>Last week</source>
+        <translation>La semana pasada</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="506"/>
+        <source>This month</source>
+        <translation>Este mes</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="508"/>
+        <source>Last month</source>
+        <translation>El mes pasado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="510"/>
+        <source>This year</source>
+        <translation>Este año</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="512"/>
+        <source>Last year</source>
+        <translation>El año pasado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="658"/>
+        <source>Smart Directory</source>
+        <translation>Directorio inteligente</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="735"/>
+        <source>The description must not exceed %1 characters.</source>
+        <translation>La descripción no puede superar los %1 caracteres.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="743"/>
+        <source>Enter a directory name.</source>
+        <translation>Introduzca un nombre para el directorio.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="746"/>
+        <source>The name cannot contain only whitespace.</source>
+        <translation>El nombre no puede contener solo espacios en blanco.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="748"/>
+        <source>The name must not exceed 64 characters.</source>
+        <translation>El nombre no puede superar los 64 caracteres.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="909"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="915"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="919"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="930"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="935"/>
+        <source>Invalid condition.</source>
+        <translation>Condición no válida.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="927"/>
+        <source>Select at least one location.</source>
+        <translation>Seleccione al menos una ubicación.</translation>
+    </message>
+</context>
+<context>
+    <name>dfmplugin_smartdirectory::SmartDirFilterTabs</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="125"/>
+        <source>All</source>
+        <translation>Todos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="126"/>
+        <source>System recommendations</source>
+        <translation>Recomendaciones del sistema</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="128"/>
+        <source>My directories</source>
+        <translation>Mis directorios</translation>
+    </message>
+</context>
+<context>
+    <name>dfmplugin_smartdirectory::SmartDirHomeView</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="164"/>
+        <source>New smart directory</source>
+        <translation>Nuevo directorio inteligente</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="280"/>
+        <source>System recommendation</source>
+        <translation>Recomendación del sistema</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="295"/>
+        <source>My directory</source>
+        <translation>Mi directorio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="305"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="306"/>
+        <source>Cannot load</source>
+        <translation>No se puede cargar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="414"/>
+        <source>No smart directories yet. Create one to get started.</source>
+        <translation>Aún no hay directorios inteligentes. Cree uno para empezar.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="420"/>
+        <source>Create a smart directory, or restore system recommendations from the context menu.</source>
+        <translation>Cree un directorio inteligente o restaure las recomendaciones del sistema desde el menú contextual.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="423"/>
+        <source>No matching smart directories.</source>
+        <translation>No hay directorios inteligentes coincidentes.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="437"/>
+        <source>Reached the limit (%1)</source>
+        <translation>Se alcanzó el límite (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="617"/>
+        <source>Open in new window</source>
+        <translation>Abrir en una ventana nueva</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="622"/>
+        <source>Open in new tab</source>
+        <translation>Abrir en una nueva pestaña</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="631"/>
+        <source>Edit</source>
+        <translation>Editar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="636"/>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="642"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="749"/>
+        <source>Delete</source>
+        <translation>Eliminar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="660"/>
+        <source>Restore hidden recommendations</source>
+        <translation>Restaurar recomendaciones ocultas</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="670"/>
+        <source>Restore all</source>
+        <translation>Restaurar todo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="741"/>
+        <source>Delete smart directory?</source>
+        <translation>¿Eliminar el directorio inteligente?</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="742"/>
+        <source>&quot;%1&quot; and its rule will be deleted. Original files and other smart directories are not affected.</source>
+        <translation>Se eliminarán «%1» y su regla. Los archivos originales y los demás directorios inteligentes no se verán afectados.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="748"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="756"/>
+        <source>Smart directory operation failed</source>
+        <translation>Error en la operación del directorio inteligente</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="757"/>
+        <source>Unknown error</source>
+        <translation>Error desconocido</translation>
+    </message>
+</context>
+<context>
+    <name>dfmplugin_smartdirectory::SmartDirMenuScene</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="240"/>
+        <source>Open file location</source>
+        <translation>Abrir ubicación del archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="247"/>
+        <source>Remove from this smart directory</source>
+        <translation>Quitar de este directorio inteligente</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="385"/>
+        <source>Unable to remove. The removal limit for this directory has been reached.</source>
+        <translation>No se puede quitar. Se ha alcanzado el límite de eliminaciones de este directorio.</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="392"/>
+        <source>Failed to remove from smart directory</source>
+        <translation>Error al quitar del directorio inteligente</translation>
+    </message>
+</context>
+<context>
+    <name>dfmplugin_smartdirectory::SmartDirRuleBar</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="296"/>
+        <source>Classification conditions</source>
+        <translation>Condiciones de clasificación</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="313"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="314"/>
+        <source>Show all conditions</source>
+        <translation>Mostrar todas las condiciones</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="323"/>
+        <source>Some search targets or locations are unavailable</source>
+        <translation>Algunos objetivos o ubicaciones de búsqueda no están disponibles</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="324"/>
+        <source>Search warning</source>
+        <translation>Advertencia de búsqueda</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="333"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="334"/>
+        <source>Refresh</source>
+        <translation>Actualizar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="342"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="343"/>
+        <source>Edit rule</source>
+        <translation>Editar regla</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="525"/>
+        <source>Show hidden conditions</source>
+        <translation>Mostrar condiciones ocultas</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="597"/>
+        <source>Unavailable location: %1</source>
+        <translation>Ubicación no disponible: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="603"/>
+        <source>Unavailable target: %1</source>
+        <translation>Objetivo no disponible: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="616"/>
+        <source>Search is unavailable</source>
+        <translation>La búsqueda no está disponible</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="617"/>
+        <source>(Click to open search settings)</source>
+        <translation>(Haga clic para abrir los ajustes de búsqueda)</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="22"/>
+        <source>created</source>
+        <translation>creado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="24"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="30"/>
+        <source>modified</source>
+        <translation>modificado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="26"/>
+        <source>accessed</source>
+        <translation>accedido</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="28"/>
+        <source>created or modified</source>
+        <translation>creado o modificado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="37"/>
+        <source>today</source>
+        <translation>hoy</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="39"/>
+        <source>yesterday</source>
+        <translation>ayer</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="41"/>
+        <source>the day before yesterday</source>
+        <translation>anteayer</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="43"/>
+        <source>this week</source>
+        <translation>esta semana</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="45"/>
+        <source>last week</source>
+        <translation>la semana pasada</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="47"/>
+        <source>this month</source>
+        <translation>este mes</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="49"/>
+        <source>last month</source>
+        <translation>el mes pasado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="51"/>
+        <source>this year</source>
+        <translation>este año</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="53"/>
+        <source>last year</source>
+        <translation>el año pasado</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="65"/>
+        <source>last</source>
+        <translation>últimos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="67"/>
+        <source>days</source>
+        <translation>días</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="95"/>
+        <source>Fixed range</source>
+        <translation>Intervalo fijo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="96"/>
+        <source>Recalculated on refresh</source>
+        <translation>Se recalcula al actualizar</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="100"/>
+        <source>Creation time</source>
+        <translation>Fecha de creación</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="103"/>
+        <source>Modification time</source>
+        <translation>Fecha de modificación</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="106"/>
+        <source>Access time</source>
+        <translation>Fecha de acceso</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="109"/>
+        <source>Creation or modification time</source>
+        <translation>Fecha de creación o modificación</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="118"/>
+        <source>Word</source>
+        <translation>Word</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="119"/>
+        <source>PDF</source>
+        <translation>PDF</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="120"/>
+        <source>Excel</source>
+        <translation>Excel</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="121"/>
+        <source>PPT</source>
+        <translation>PPT</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="122"/>
+        <source>Documents</source>
+        <translation>Documentos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="123"/>
+        <source>Spreadsheets</source>
+        <translation>Hojas de cálculo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="124"/>
+        <source>Presentations</source>
+        <translation>Presentaciones</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="125"/>
+        <source>Images</source>
+        <translation>Imágenes</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="126"/>
+        <source>Videos</source>
+        <translation>Vídeos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="127"/>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="128"/>
+        <source>Archives</source>
+        <translation>Archivos comprimidos</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="129"/>
+        <source>Applications</source>
+        <translation>Aplicaciones</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="130"/>
+        <source>Design files</source>
+        <translation>Archivos de diseño</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="143"/>
+        <source>file name</source>
+        <translation>nombre de archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="145"/>
+        <source>content</source>
+        <translation>contenido</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="147"/>
+        <source>OCR</source>
+        <translation>OCR</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="149"/>
+        <source>Search in: %1</source>
+        <translation>Buscar en: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="191"/>
+        <source>Between %1-%2 %3</source>
+        <translation>Entre %1-%2 %3</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="194"/>
+        <source>Between %1 and %2</source>
+        <translation>Entre %1 y %2</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="198"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="203"/>
+        <source>Greater than %1</source>
+        <translation>Mayor que %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="199"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="205"/>
+        <source>Less than %1</source>
+        <translation>Menor que %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="200"/>
+        <source>%1 and %2</source>
+        <translation>%1 y %2</translation>
+    </message>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="219"/>
+        <source>Current folder only</source>
+        <translation>Solo la carpeta actual</translation>
+    </message>
+</context>
+<context>
+    <name>dfmplugin_smartdirectory::SmartDirectory</name>
+    <message>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/smartdirectory.cpp" line="56"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/smartdirectory.cpp" line="57"/>
+        <source>Smart Directory</source>
+        <translation>Directorio inteligente</translation>
     </message>
 </context>
 <context>
@@ -7958,12 +9432,12 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_trash::TrashHelper</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="274"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="276"/>
         <source>Source Path</source>
         <translation>Ruta de origen</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="279"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-trash/utils/trashhelper.cpp" line="281"/>
         <source>Time deleted</source>
         <translation>Fecha de borrado</translation>
     </message>
@@ -8030,127 +9504,127 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_utils::BluetoothTransDialog</name>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="39"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="40"/>
         <source>Bluetooth File Transfer</source>
         <translation>Transferencia de archivos por Bluetooth</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="40"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="41"/>
         <source>File Transfer Successful</source>
         <translation>Transferencia de archivos exitosa</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="41"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="42"/>
         <source>File Transfer Failed</source>
         <translation>La transferencia de archivos falló</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="43"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="44"/>
         <source>Sending files to &quot;&lt;b style=&quot;font-weight: 550;&quot;&gt;%1&lt;/b&gt;&quot;</source>
         <translation>Enviando archivos a «&lt;b style=&quot;font-weight: 550;&quot;&gt;%1&lt;/b&gt;»</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="44"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="45"/>
         <source>Failed to send files to &quot;&lt;b style=&quot;font-weight: 550;&quot;&gt;%1&lt;/b&gt;&quot;</source>
         <translation>El envío de archivos a «&lt;b style=&quot;font-weight: 550;&quot;&gt;%1&lt;/b&gt;» falló</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="45"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="46"/>
         <source>Sent to &quot;&lt;b style=&quot;font-weight: 550;&quot;&gt;%1&lt;/b&gt;&quot; successfully</source>
         <translation>Enviado a «&lt;b style=&quot;font-weight: 550;&quot;&gt;%1&lt;/b&gt;» con éxito</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="46"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="47"/>
         <source>Select a Bluetooth device to receive files</source>
         <translation>Seleccione un dispositivo Bluetooth para recibir archivos</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="47"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="48"/>
         <source>Cannot find the connected Bluetooth device</source>
         <translation>No se encontró ningún dispositivo Bluetooth conectado</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="48"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="49"/>
         <source>Waiting to be received...</source>
         <translation>Esperando recepción de datos...</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="49"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="50"/>
         <source>Go to Bluetooth Settings</source>
         <translation>Ir a ajustes de Bluetooth</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="50"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="51"/>
         <source>%1/%2 Sent</source>
         <translation>%1/%2 enviados</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="51"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="52"/>
         <source>Error: the Bluetooth device is disconnected</source>
         <translation>Error: el dispositivo Bluetooth está desconectado</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="52"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="53"/>
         <source>Unable to send the file more than 2 GB</source>
         <translation>No se puede enviar archivos de más de 2 GB</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="53"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="54"/>
         <source>Unable to send 0 KB files</source>
         <translation>No se pueden enviar archivos de 0 KB</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="54"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="55"/>
         <source>File doesn&apos;t exist</source>
         <translation>El archivo no existe</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="55"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="56"/>
         <source>Transferring folders is not supported</source>
         <translation>No se admite la transferencia de carpetas</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="56"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="57"/>
         <source>Error: The filename is too long</source>
         <translation>Error: El nombre del archivo es demasiado largo</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="58"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="59"/>
         <source>Next</source>
         <comment>button</comment>
         <translation>Siguiente</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="59"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="60"/>
         <source>Cancel</source>
         <comment>button</comment>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="60"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="61"/>
         <source>Done</source>
         <comment>button</comment>
         <translation>Finalizar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="61"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="62"/>
         <source>Retry</source>
         <comment>button</comment>
         <translation>Reintentar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="62"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="63"/>
         <source>OK</source>
         <comment>button</comment>
         <translation>Aceptar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="161"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="162"/>
         <source>File sending request timed out</source>
         <translation>Se agotó el tiempo de espera de la solicitud de envío de archivos</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="163"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/bluetooth/private/bluetoothtransdialog.cpp" line="164"/>
         <source>The service is busy and unable to process the request</source>
         <translation>El servicio está ocupado y no puede procesar la solicitud.</translation>
     </message>
@@ -8158,42 +9632,33 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_utils::FileShredWorker</name>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="39"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="47"/>
         <source>Analyzing files...</source>
         <translation>Analizando archivos...</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="43"/>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="80"/>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="124"/>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="138"/>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="163"/>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="217"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="51"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="88"/>
         <source>Operation cancelled</source>
         <translation>Operación cancelada</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="66"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="79"/>
         <source>Starting file shredding...</source>
         <translation>Iniciando borrado seguro.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="91"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="101"/>
         <source>All files have been successfully shredded</source>
         <translation>Todos los archivos se borraron de forma segura.</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="207"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="231"/>
         <source>Failed to start shred command</source>
         <translation>Fallo el comando de borrado seguro</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="237"/>
-        <source>Permission denied</source>
-        <translation>Permiso denegado</translation>
-    </message>
-    <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="240"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="352"/>
         <source>The file has been moved or the process has exited</source>
         <translation>El archivo se ha movido o el proceso ha finalizado.</translation>
     </message>
@@ -8259,17 +9724,17 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_utils::ProgressDialog</name>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/progressdialog.cpp" line="112"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/progressdialog.cpp" line="115"/>
         <source>File shredder failure</source>
         <translation>El borrado seguro falló</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/progressdialog.cpp" line="114"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/progressdialog.cpp" line="117"/>
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/progressdialog.cpp" line="138"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/progressdialog.cpp" line="180"/>
         <source>Shredding file</source>
         <translation>Borrado seguro</translation>
     </message>
@@ -8277,7 +9742,7 @@ You need to upgrade this vault to continue using it.</source>
 <context>
     <name>dfmplugin_utils::ProgressWidget</name>
     <message>
-        <location filename="../src/plugins/common/dfmplugin-utils/shred/progressdialog.cpp" line="43"/>
+        <location filename="../src/plugins/common/dfmplugin-utils/shred/progressdialog.cpp" line="46"/>
         <source>Shredding file &quot; %1 &quot;</source>
         <translation>Borrado seguro &quot; %1 &quot;</translation>
     </message>
@@ -9316,42 +10781,42 @@ borre los archivos de esa carpeta e intente desbloquear la caja fuerte de nuevo.
 <context>
     <name>dfmplugin_vault::VaultRemoveByRecoverykeyView</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="67"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="69"/>
         <source>Input the 32-digit recovery key</source>
         <translation>Introduzca la clave de recuperación de 32 dígitos</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="130"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="132"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="130"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="132"/>
         <source>Delete</source>
         <translation>Borrar</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="135"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="137"/>
         <source>Delete File Vault</source>
         <translation>Borrar bóveda de archivos</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="303"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="305"/>
         <source>Please select a recovery key file</source>
         <translation>Seleccione un archivo de clave de recuperación</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="371"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="373"/>
         <source>Wrong recovery key</source>
         <translation>Clave de recuperación incorrecta</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="395"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="397"/>
         <source>Invalid recovery key file</source>
         <translation>Archivo de clave de recuperación no válido</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="224"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="226"/>
         <source>Failed to delete file vault</source>
         <translation>Error al borrar la bóveda de archivos</translation>
     </message>
@@ -9366,7 +10831,7 @@ borre los archivos de esa carpeta e intente desbloquear la caja fuerte de nuevo.
         <translation>Seleccionar archivo de claves</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="228"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="230"/>
         <source>OK</source>
         <translation>Aceptar</translation>
     </message>
@@ -9427,12 +10892,12 @@ borre los archivos de esa carpeta e intente desbloquear la caja fuerte de nuevo.
 <context>
     <name>dfmplugin_workspace::FileView</name>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-workspace/views/fileview.cpp" line="2587"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-workspace/views/fileview.cpp" line="2622"/>
         <source>Mount error</source>
         <translation>Error de montaje</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filemanager/dfmplugin-workspace/views/fileview.cpp" line="2588"/>
+        <location filename="../src/plugins/filemanager/dfmplugin-workspace/views/fileview.cpp" line="2623"/>
         <source>Server login credentials are invalid. Please uninstall and remount</source>
         <translation>Las credenciales de inicio de sesión del servidor no son válidas. Desinstálelo y vuelva a montarlo.</translation>
     </message>
@@ -9639,8 +11104,8 @@ borre los archivos de esa carpeta e intente desbloquear la caja fuerte de nuevo.
         <translation>Formatear</translation>
     </message>
     <message>
-        <location filename="../src/plugins/filedialog/core/views/filedialogstatusbar.cpp" line="280"/>
-        <location filename="../src/plugins/filedialog/core/views/filedialogstatusbar.cpp" line="283"/>
+        <location filename="../src/plugins/filedialog/core/views/filedialogstatusbar.cpp" line="282"/>
+        <location filename="../src/plugins/filedialog/core/views/filedialogstatusbar.cpp" line="285"/>
         <source>Cancel</source>
         <comment>button</comment>
         <translation>Cancelar</translation>
@@ -9664,97 +11129,97 @@ borre los archivos de esa carpeta e intente desbloquear la caja fuerte de nuevo.
         <translation>Proporción de píxeles del dispositivo:</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="334"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="336"/>
         <source>Theme: </source>
         <translation>Tema: </translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="338"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="340"/>
         <source>Light</source>
         <translation>Claro</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="338"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="340"/>
         <source>Dark</source>
         <translation>Oscuro</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="342"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="344"/>
         <source>Mode: </source>
         <translation>Modo:</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="346"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="348"/>
         <source>Normal</source>
         <translation>Normal</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="346"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="348"/>
         <source>Disabled</source>
         <translation>Deshabilitado</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="346"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="348"/>
         <source>Hovered</source>
         <translation>Al pasar por encima</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="346"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="348"/>
         <source>Pressed</source>
         <translation>Al pulsar</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="350"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="352"/>
         <source>Palette</source>
         <translation>Paleta</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="352"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="354"/>
         <source>Current mode icon does not support the palette</source>
         <translation>El modo del icono actual no es compatible con la paleta</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="371"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="373"/>
         <source>Foreground:</source>
         <translation>Primer plano:</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="388"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="390"/>
         <source>Background:</source>
         <translation>Segundo plano:</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="403"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="405"/>
         <source>Highlight:</source>
         <translation>Destacado:</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="417"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="419"/>
         <source>HighlightForeground:</source>
         <translation>Destacar en primer plano:</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="435"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="437"/>
         <source>Background Color: </source>
         <translation>Color de fondo:</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="437"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="441"/>
         <source>White</source>
         <translation>Blanco</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="437"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="441"/>
         <source>Black</source>
         <translation>Negro</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="437"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="441"/>
         <source>Transparent</source>
         <translation>Transparente</translation>
     </message>
     <message>
-        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="437"/>
+        <location filename="../src/apps/dde-file-manager-preview/pluginpreviews/dciicon-preview/ddciiconpreview.cpp" line="441"/>
         <source>Custom</source>
         <translation>Personalizado</translation>
     </message>
