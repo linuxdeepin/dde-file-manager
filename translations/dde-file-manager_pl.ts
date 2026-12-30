@@ -8519,12 +8519,12 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="930"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="935"/>
         <source>Invalid condition.</source>
-        <translation type="unfinished"/>
+        <translation>Nieprawidłowy warunek.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="927"/>
         <source>Select at least one location.</source>
-        <translation type="unfinished"/>
+        <translation>Wybierz co najmniej jedną lokalizację.</translation>
     </message>
 </context>
 <context>
@@ -8532,17 +8532,17 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="125"/>
         <source>All</source>
-        <translation type="unfinished"/>
+        <translation>Wszystkie</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="126"/>
         <source>System recommendations</source>
-        <translation type="unfinished"/>
+        <translation>Polecane przez system</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="128"/>
         <source>My directories</source>
-        <translation type="unfinished"/>
+        <translation>Moje katalogi</translation>
     </message>
 </context>
 <context>
@@ -8550,84 +8550,84 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="164"/>
         <source>New smart directory</source>
-        <translation type="unfinished"/>
+        <translation>Nowy Inteligentny katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="280"/>
         <source>System recommendation</source>
-        <translation type="unfinished"/>
+        <translation>Polecane przez system</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="295"/>
         <source>My directory</source>
-        <translation type="unfinished"/>
+        <translation>Mój katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="305"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="306"/>
         <source>Cannot load</source>
-        <translation type="unfinished"/>
+        <translation>Nie można wczytać</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="414"/>
         <source>No smart directories yet. Create one to get started.</source>
-        <translation type="unfinished"/>
+        <translation>Nie masz jeszcze żadnych Inteligentnych katalogów. Utwórz pierwszy.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="420"/>
         <source>Create a smart directory, or restore system recommendations from the context menu.</source>
-        <translation type="unfinished"/>
+        <translation>Utwórz Inteligentny katalog lub przywróć polecane przez system w menu kontekstowym.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="423"/>
         <source>No matching smart directories.</source>
-        <translation type="unfinished"/>
+        <translation>Nie znaleziono pasujących katalogów Inteligentnych.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="437"/>
         <source>Reached the limit (%1)</source>
-        <translation type="unfinished"/>
+        <translation>Osiągnięto limit (%1)</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="617"/>
         <source>Open in new window</source>
-        <translation type="unfinished"/>
+        <translation>Otwórz w nowym oknie</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="622"/>
         <source>Open in new tab</source>
-        <translation type="unfinished"/>
+        <translation>Otwórz w nowej karcie</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="631"/>
         <source>Edit</source>
-        <translation type="unfinished"/>
+        <translation>Edytuj</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="636"/>
         <source>Hide</source>
-        <translation type="unfinished"/>
+        <translation>Ukryj</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="642"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="749"/>
         <source>Delete</source>
-        <translation type="unfinished"/>
+        <translation>Usuń</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="660"/>
         <source>Restore hidden recommendations</source>
-        <translation type="unfinished"/>
+        <translation>Przywróć ukryte rekomendacje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="670"/>
         <source>Restore all</source>
-        <translation type="unfinished"/>
+        <translation>Przywróć wszystkie</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="741"/>
         <source>Delete smart directory?</source>
-        <translation type="unfinished"/>
+        <translation>Usunąć Inteligentny katalog?</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="742"/>
@@ -8637,7 +8637,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="748"/>
         <source>Cancel</source>
-        <translation type="unfinished"/>
+        <translation>Anuluj</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="756"/>
