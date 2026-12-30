@@ -2000,7 +2000,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-dfmio-trans.cpp" line="94"/>
         <source>Proxy connection is not allowed by ruleset</source>
-        <translation>Połączenie proxy nie jest dozwolone przez reguły</translation>
+        <translation>Ustalone reguły nie zezwalają na połączenie proxy</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-dfmio-trans.cpp" line="96"/>
@@ -8225,96 +8225,96 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="357"/>
         <source>The smart directory rule has not been saved. Discarding will lose the entered description, conditions, and name, and restore the previous page.</source>
-        <translation>Zasady Inteligentnego katalogu nie zostały zapisane. Odrzucenie spowoduje utratę wprowadzonego opisu, zasad i nazwy oraz przywróci poprzednią stronę.</translation>
+        <translation>Zasady Inteligentnego katalogu nie zostały zapisane. Odrzucenie spowoduje utratę wprowadzonego opisu, reguł i nazwy oraz przywróci poprzednią stronę.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="398"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="813"/>
         <source>Cancel</source>
-        <translation type="unfinished"/>
+        <translation>Anuluj</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="408"/>
         <source>Discard</source>
-        <translation type="unfinished"/>
+        <translation>Odrzuć</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="493"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="607"/>
         <source>Edit smart directory</source>
-        <translation type="unfinished"/>
+        <translation>Edytuj Inteligentny katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="494"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="608"/>
         <source>New smart directory</source>
-        <translation type="unfinished"/>
+        <translation>Nowy Inteligentny katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="643"/>
         <source>Describe the file collection</source>
-        <translation type="unfinished"/>
+        <translation>Opisz kolekcję plików</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="655"/>
         <source>For example: invoice PDFs modified in the last 30 days</source>
-        <translation type="unfinished"/>
+        <translation>Na przykład: Pliki faktur PDF zmodyfikowane w ostatnich 30 dniach</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="677"/>
         <source>Classification conditions</source>
-        <translation type="unfinished"/>
+        <translation>Warunki klasyfikacji</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="724"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1202"/>
         <source>Add condition</source>
-        <translation type="unfinished"/>
+        <translation>Dodaj warunek</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="748"/>
         <source>Name</source>
-        <translation type="unfinished"/>
+        <translation>Nazwa</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="761"/>
         <source>Restore auto name</source>
-        <translation type="unfinished"/>
+        <translation>Przywróć domyślną nazwę</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="820"/>
         <source>Save</source>
-        <translation type="unfinished"/>
+        <translation>Zapisz</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1585"/>
         <source>Searching locally...</source>
-        <translation type="unfinished"/>
+        <translation>Wyszukiwanie lokalne...</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1587"/>
         <source>Found %1 files</source>
-        <translation type="unfinished"/>
+        <translation>Znaleziono %1 plików</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1589"/>
         <source>No matching files found</source>
-        <translation type="unfinished"/>
+        <translation>Nie znaleziono pasujących plików</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1591"/>
         <source>Found %1 files (partial results)</source>
-        <translation type="unfinished"/>
+        <translation>Znaleziono %1 plików (połowiczne wyniki)</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1595"/>
         <source>Search failed: %1</source>
-        <translation type="unfinished"/>
+        <translation>Nie udało się wyszukać: %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1766"/>
         <source>Add at least one condition before saving.</source>
-        <translation type="unfinished"/>
+        <translation>Musisz dodać co najmniej jeden warunek przed zapisaniem.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1855"/>
@@ -8632,7 +8632,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="742"/>
         <source>&quot;%1&quot; and its rule will be deleted. Original files and other smart directories are not affected.</source>
-        <translation>&quot;%1&quot; i jego zasady zostaną usunięte. Oryginalne pliki i pozostałe Inteligentne katalogi zostaną nienaruszone.</translation>
+        <translation>&quot;%1&quot; i jego reguły zostaną usunięte. Oryginalne pliki i pozostałe Inteligentne katalogi zostaną nienaruszone.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="748"/>
@@ -8706,7 +8706,7 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="342"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="343"/>
         <source>Edit rule</source>
-        <translation type="unfinished"/>
+        <translation>Edytuj regułę</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="525"/>
