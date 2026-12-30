@@ -2643,29 +2643,29 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="212"/>
         <source>Full-text and image content search are off; directory results may be incomplete</source>
-        <translation type="unfinished"/>
+        <translation>La cerca de text complet i de contingut d&apos;imatges està desactivada. Els resultats del directori poden estar incomplets.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="215"/>
         <source>Full-text search is off; unable to match file contents</source>
-        <translation type="unfinished"/>
+        <translation>La cerca de text complet està desactivada: No es pot fer coincidir el contingut dels fitxers.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="218"/>
         <source>Image content search is off; unable to match text in images</source>
-        <translation type="unfinished"/>
+        <translation>La cerca de contingut d&apos;imatges està desactivada. No es pot fer coincidir text amb les imatges.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="233"/>
         <source>File index error; unable to get complete directory files</source>
-        <translation type="unfinished"/>
+        <translation>Error a l&apos;índex de fitxers. No s&apos;han pogut obtenir tots els fitxers del directori.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="234"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="246"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="295"/>
         <source>Retry update</source>
-        <translation type="unfinished"/>
+        <translation>Reintenta l&apos;actualització</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="245"/>
