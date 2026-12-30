@@ -8163,22 +8163,22 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="70"/>
         <source>Failed to save: the limit of self-created smart directories (%1) has been reached. Delete some directories and try again.</source>
-        <translation type="unfinished"/>
+        <translation>Nie udało się zapisać: osiągnięto limit (%1) własnych Inteligentnych katalogów. Wybierz kilka do usunięcia i spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="78"/>
         <source>Failed to save: the configuration file exceeds the size limit (%1 MiB). Simplify the rule and try again.</source>
-        <translation type="unfinished"/>
+        <translation>Nie udało się zapisać: przekroczono rozmiar (%1 MiB) pliku konfiguracyjnego. Zmniejsz ilość warunków i spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="87"/>
         <source>Failed to save: the smart directory no longer exists. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Nie udało się zapisać: Inteligentny katalog nie istnieje. Aktualne zmiany zostały zachowane; spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="94"/>
         <source>Failed to save: the smart directory was modified in another window. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Nie udało się zapisać: Inteligentny katalog został zmieniony w innym oknie. Aktualne zmiany zostały zachowane; spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="102"/>
