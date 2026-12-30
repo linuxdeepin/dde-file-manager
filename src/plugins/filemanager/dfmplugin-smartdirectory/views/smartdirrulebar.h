@@ -24,7 +24,7 @@ class DToolButton;
 class DSpinner;
 DWIDGET_END_NAMESPACE
 
-DPSMARTDIR_BEGIN_NAMESPACE
+namespace dfmplugin_smartdirectory {
 
 class SmartDirRuleBar : public QWidget
 {
@@ -73,6 +73,6 @@ private:
     bool querying { false };
 };
 
-DPSMARTDIR_END_NAMESPACE
+}
 
 #endif   // SMARTDIRRULEBAR_H

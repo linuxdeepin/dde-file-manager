@@ -43,6 +43,9 @@ DFMBASE_USE_NAMESPACE
 DFMGLOBAL_USE_NAMESPACE
 using namespace DPSMARTDIR_NAMESPACE;
 
+namespace dfmplugin_smartdirectory {
+
+
 namespace {
 
 QHash<quint64, QPointer<SmartDirHomeView>> &registeredViews()
@@ -846,3 +849,5 @@ void SmartDirHomeView::showEvent(QShowEvent *event)
     if (!focus || !isAncestorOf(focus))
         setFocus(Qt::OtherFocusReason);
 }
+
+}  // namespace dfmplugin_smartdirectory

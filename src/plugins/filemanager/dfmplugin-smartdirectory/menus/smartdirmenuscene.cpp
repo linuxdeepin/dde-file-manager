@@ -28,6 +28,8 @@ DFMBASE_USE_NAMESPACE
 DGUI_USE_NAMESPACE
 DPSMARTDIR_USE_NAMESPACE
 
+namespace dfmplugin_smartdirectory {
+
 namespace {
 
 constexpr char kWorkspaceMenuSceneName[] = "WorkspaceMenu";
@@ -390,3 +392,5 @@ void SmartDirMenuScene::notifyExclusionFailure(SmartDirError error, const QStrin
             tr("Failed to remove from smart directory"),
             detail.isEmpty() ? SmartDirDefinition::errorString(error) : detail);
 }
+
+}  // namespace dfmplugin_smartdirectory

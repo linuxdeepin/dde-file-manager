@@ -195,22 +195,14 @@ QString sizeText(const SmartDirSize &size)
                     .arg(sizeValue(size.min.value()), sizeValue(size.max.value()));
         }
 
-        const QString lower = size.minInclusive
-                ? SmartDirRuleTagBuilder::tr("Greater than or equal to %1").arg(sizeValue(size.min.value()))
-                : SmartDirRuleTagBuilder::tr("Greater than %1").arg(sizeValue(size.min.value()));
-        const QString upper = size.maxInclusive
-                ? SmartDirRuleTagBuilder::tr("Less than or equal to %1").arg(sizeValue(size.max.value()))
-                : SmartDirRuleTagBuilder::tr("Less than %1").arg(sizeValue(size.max.value()));
+        const QString lower = SmartDirRuleTagBuilder::tr("Greater than %1").arg(sizeValue(size.min.value()));
+        const QString upper = SmartDirRuleTagBuilder::tr("Less than %1").arg(sizeValue(size.max.value()));
         return SmartDirRuleTagBuilder::tr("%1 and %2").arg(lower, upper);
     }
     if (size.min.has_value()) {
-        return size.minInclusive
-                ? SmartDirRuleTagBuilder::tr("Greater than or equal to %1").arg(sizeValue(size.min.value()))
-                : SmartDirRuleTagBuilder::tr("Greater than %1").arg(sizeValue(size.min.value()));
+        return SmartDirRuleTagBuilder::tr("Greater than %1").arg(sizeValue(size.min.value()));
     }
-    return size.maxInclusive
-            ? SmartDirRuleTagBuilder::tr("Less than or equal to %1").arg(sizeValue(size.max.value()))
-            : SmartDirRuleTagBuilder::tr("Less than %1").arg(sizeValue(size.max.value()));
+    return SmartDirRuleTagBuilder::tr("Less than %1").arg(sizeValue(size.max.value()));
 }
 
 QStringList locationDetails(const SmartDirDefinition &definition)

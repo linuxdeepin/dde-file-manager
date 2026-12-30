@@ -33,7 +33,7 @@ class DComboBox;
 class DLineEdit;
 DWIDGET_END_NAMESPACE
 
-DPSMARTDIR_BEGIN_NAMESPACE
+namespace dfmplugin_smartdirectory {
 
 class ChipBar;
 class ComboTrigger;
@@ -207,6 +207,6 @@ private:
     DTK_WIDGET_NAMESPACE::DComboBox *sizeUnitCombo { nullptr };
 };
 
-DPSMARTDIR_END_NAMESPACE
+}
 
 #endif   // SMARTDIRCONDITIONROW_H

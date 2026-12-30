@@ -28,7 +28,7 @@ struct SmartDirRuleTag
 
 class SmartDirRuleTagBuilder
 {
-    Q_DECLARE_TR_FUNCTIONS(SmartDirRuleBar)
+    Q_DECLARE_TR_FUNCTIONS(dfmplugin_smartdirectory::SmartDirRuleBar)
 
 public:
     // Optional: expand a type category (e.g. "document") to the extensions it

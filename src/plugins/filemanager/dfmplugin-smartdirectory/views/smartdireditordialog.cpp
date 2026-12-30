@@ -58,6 +58,8 @@ DFMGLOBAL_USE_NAMESPACE
 DPSMARTDIR_USE_NAMESPACE
 DWIDGET_USE_NAMESPACE
 
+namespace dfmplugin_smartdirectory {
+
 namespace {
 
 QString localizedSaveError(SmartDirError result, const QString &detail)
@@ -66,7 +68,7 @@ QString localizedSaveError(SmartDirError result, const QString &detail)
     if (result == SmartDirError::LimitReached) {
         if (detail == QLatin1String("user rule count limit")) {
             return QCoreApplication::translate(
-                           "SmartDirEditorDialog",
+                           "dfmplugin_smartdirectory::SmartDirEditorDialog",
                            "Failed to save: the limit of self-created smart directories (%1) has been reached. "
                            "Delete some directories and try again.")
                     .arg(values.maxUserDefinitions);
@@ -74,7 +76,7 @@ QString localizedSaveError(SmartDirError result, const QString &detail)
         if (detail == QLatin1String("user rule total bytes limit")) {
             const double mib = static_cast<double>(values.maxTotalRuleBytes) / (1024.0 * 1024.0);
             return QCoreApplication::translate(
-                           "SmartDirEditorDialog",
+                           "dfmplugin_smartdirectory::SmartDirEditorDialog",
                            "Failed to save: the configuration file exceeds the size limit (%1 MiB). "
                            "Simplify the rule and try again.")
                     .arg(mib, 0, 'g', 4);
@@ -83,14 +85,14 @@ QString localizedSaveError(SmartDirError result, const QString &detail)
 
     if (result == SmartDirError::NotFound || detail == QLatin1String("rule not found")) {
         return QCoreApplication::translate(
-                "SmartDirEditorDialog",
+                "dfmplugin_smartdirectory::SmartDirEditorDialog",
                 "Failed to save: the smart directory no longer exists. "
                 "Current edits are kept; please try again.");
     }
     if (result == SmartDirError::Conflict
         || detail == QLatin1String("revision conflict")) {
         return QCoreApplication::translate(
-                "SmartDirEditorDialog",
+                "dfmplugin_smartdirectory::SmartDirEditorDialog",
                 "Failed to save: the smart directory was modified in another window. "
                 "Current edits are kept; please try again.");
     }
@@ -98,13 +100,13 @@ QString localizedSaveError(SmartDirError result, const QString &detail)
         || detail.contains(QLatin1String("write"), Qt::CaseInsensitive)
         || detail.contains(QLatin1String("cannot"), Qt::CaseInsensitive)) {
         return QCoreApplication::translate(
-                "SmartDirEditorDialog",
+                "dfmplugin_smartdirectory::SmartDirEditorDialog",
                 "Failed to save: the local configuration file cannot be written or disk space "
                 "is insufficient. Current edits are kept; please try again.");
     }
     const QString reason = detail.isEmpty() ? SmartDirDefinition::errorString(result) : detail;
     return QCoreApplication::translate(
-                   "SmartDirEditorDialog",
+                   "dfmplugin_smartdirectory::SmartDirEditorDialog",
                    "Failed to save: %1. Current edits are kept; please try again.")
             .arg(reason);
 }
@@ -112,16 +114,16 @@ QString localizedSaveError(SmartDirError result, const QString &detail)
 QString friendlyQueryError(const QString &error)
 {
     if (error == QLatin1String("no-valid-roots"))
-        return QCoreApplication::translate("SmartDirEditorDialog", "No valid location");
+        return QCoreApplication::translate("dfmplugin_smartdirectory::SmartDirEditorDialog", "No valid location");
     if (error == QLatin1String("no-available-target")
         || error == QLatin1String("all-targets-failed")) {
-        return QCoreApplication::translate("SmartDirEditorDialog", "Search targets are unavailable");
+        return QCoreApplication::translate("dfmplugin_smartdirectory::SmartDirEditorDialog", "Search targets are unavailable");
     }
     if (error == QLatin1String("duplicate-time-field")) {
-        return QCoreApplication::translate("SmartDirEditorDialog", "Duplicate time field");
+        return QCoreApplication::translate("dfmplugin_smartdirectory::SmartDirEditorDialog", "Duplicate time field");
     }
     if (error.isEmpty())
-        return QCoreApplication::translate("SmartDirEditorDialog", "Search failed");
+        return QCoreApplication::translate("dfmplugin_smartdirectory::SmartDirEditorDialog", "Search failed");
     return error;
 }
 
@@ -280,7 +282,7 @@ public:
         setOnButtonClickedClose(false);
         setCloseButtonVisible(false);
         setContentLayoutContentsMargins(QMargins(0, 0, 0, 0));
-        setWindowTitle(QCoreApplication::translate("SmartDirEditorDialog",
+        setWindowTitle(QCoreApplication::translate("dfmplugin_smartdirectory::SmartDirEditorDialog",
                                                    "Discard changes?"));
         hideSystemTitlebarOf(this);
         buildUi();
@@ -338,7 +340,7 @@ private:
         closeButton->setObjectName(QStringLiteral("smartDirDiscardCloseButton"));
         closeButton->setFixedSize(40, 40);
         closeButton->move(kDialogWidth - 40, 0);
-        closeButton->setToolTip(QCoreApplication::translate("SmartDirEditorDialog",
+        closeButton->setToolTip(QCoreApplication::translate("dfmplugin_smartdirectory::SmartDirEditorDialog",
                                                              "Close"));
         connect(closeButton, &QAbstractButton::clicked, this, [this]() { reject(); });
         rootLayout->addWidget(headerWidget);
@@ -353,7 +355,7 @@ private:
         const int textWidth = kDialogWidth - 40;
         messageLabel = new DLabel(
                 QCoreApplication::translate(
-                        "SmartDirEditorDialog",
+                        "dfmplugin_smartdirectory::SmartDirEditorDialog",
                         "The smart directory rule has not been saved. Discarding will lose "
                         "the entered description, conditions, and name, and restore the "
                         "previous page."),
@@ -373,7 +375,7 @@ private:
         bodyLayout->addWidget(messageLabel);
         bodyLayout->addSpacing(kMessageSpacing);
 
-        titleLabel = new DLabel(QCoreApplication::translate("SmartDirEditorDialog",
+        titleLabel = new DLabel(QCoreApplication::translate("dfmplugin_smartdirectory::SmartDirEditorDialog",
                                                             "Discard changes?"),
                                 bodyWidget);
         titleLabel->setObjectName(QStringLiteral("smartDirDiscardTitle"));
@@ -393,7 +395,7 @@ private:
         buttonsLayout->setContentsMargins(20, 0, 20, 0);
         buttonsLayout->setSpacing(8);
 
-        cancelButton = new DPushButton(QCoreApplication::translate("SmartDirEditorDialog",
+        cancelButton = new DPushButton(QCoreApplication::translate("dfmplugin_smartdirectory::SmartDirEditorDialog",
                                                                    "Cancel"),
                                        buttonsRow);
         cancelButton->setObjectName(QStringLiteral("smartDirDiscardCancelButton"));
@@ -403,7 +405,7 @@ private:
         connect(cancelButton, &QPushButton::clicked, this, [this]() { reject(); });
         buttonsLayout->addWidget(cancelButton, 1);
 
-        discardButton = new DPushButton(QCoreApplication::translate("SmartDirEditorDialog",
+        discardButton = new DPushButton(QCoreApplication::translate("dfmplugin_smartdirectory::SmartDirEditorDialog",
                                                                     "Discard"),
                                         buttonsRow);
         discardButton->setObjectName(QStringLiteral("smartDirDiscardDiscardButton"));
@@ -2092,3 +2094,5 @@ void SmartDirEditorDialog::showEvent(QShowEvent *event)
     }
     updateConditionsLayout();
 }
+
+}  // namespace dfmplugin_smartdirectory

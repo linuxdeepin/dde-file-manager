@@ -11,7 +11,7 @@
 #include <QPushButton>
 #include <QWidget>
 
-DPSMARTDIR_BEGIN_NAMESPACE
+namespace dfmplugin_smartdirectory {
 
 class SmartDirFilterTabs : public QWidget
 {
@@ -51,6 +51,6 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 };
 
-DPSMARTDIR_END_NAMESPACE
+}
 
 #endif   // SMARTDIRHOMECONTROLS_H
