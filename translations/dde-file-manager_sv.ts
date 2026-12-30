@@ -4582,7 +4582,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="48"/>
         <source>Switch display status</source>
-        <translation>Växla visningsstatus</translation>
+        <translation>Växla visningsläge</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/shortcut/shortcut.cpp" line="49"/>
@@ -5573,7 +5573,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="635"/>
         <source>To protect the files, you cannot share this folder.</source>
-        <translation>Du kan inte dela den här mappen, för att skydda filerna.</translation>
+        <translation>Mappen kan inte delas eftersom filerna behöver skyddas.</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="661"/>
