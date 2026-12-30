@@ -82,6 +82,14 @@ static QString getScreenName(QWidget *win)
     return win->property(DesktopFrameProperty::kPropScreenName).toString();
 }
 
+static QRect screenGeometryOf(QWidget *win)
+{
+    QRect rect = win->property(DesktopFrameProperty::kPropScreenGeometry).toRect();
+    if (rect.isEmpty())
+        rect = win->geometry();
+    return rect;
+}
+
 static QMap<QString, QWidget *> rootMap()
 {
     QList<QWidget *> root = ddplugin_desktop_util::desktopFrameRootWindows();
@@ -341,18 +349,24 @@ void CanvasManager::onGeometryChanged()
             continue;
         }
 
-        // calc current geometry.
+        // The view covers the whole screen so pointer events reach the canvas
+        // everywhere; availableGeometry only defines the area used for the grid.
+        const QRect screenRect = screenGeometryOf(win);
         QRect avRect = d->relativeRect(win->property(DesktopFrameProperty::kPropScreenAvailableGeometry).toRect(),
-                                       win->property(DesktopFrameProperty::kPropScreenGeometry).toRect());
+                                       screenRect);
+        const QRect viewRect(QPoint(0, 0), screenRect.size());
 
         // no need to update.
-        if (view->geometry() == avRect) {
-            fmDebug() << "View geometry unchanged, discarding changes for screen:" << itor.key() << "rect:" << avRect;
+        if (view->geometry() == viewRect && view->layoutGeometry() == avRect) {
+            fmDebug() << "Canvas geometry unchanged, discarding changes for screen:" << itor.key()
+                      << "view rect:" << viewRect << "layout rect:" << avRect;
             continue;
         }
 
-        fmInfo() << "View geometry changed from" << view->geometry() << "to" << avRect << "for screen:" << itor.key();
-        view->setGeometry(avRect);
+        fmInfo() << "Canvas geometry changed - screen:" << itor.key()
+                 << "view:" << view->geometry() << "->" << viewRect
+                 << "layout:" << view->layoutGeometry() << "->" << avRect;
+        view->setCanvasGeometry(viewRect, avRect);
     }
 }
 
@@ -488,12 +502,13 @@ CanvasViewPointer CanvasManagerPrivate::createView(QWidget *root, int index)
     view->initUI();
 
     view->setScreenNum(index);
+    const QRect screenRect = screenGeometryOf(root);
     auto avRect = relativeRect(root->property(DesktopFrameProperty::kPropScreenAvailableGeometry).toRect(),
-                               root->property(DesktopFrameProperty::kPropScreenGeometry).toRect());
+                               screenRect);
     view->setProperty(DesktopFrameProperty::kPropScreenName, getScreenName(root));
     view->setProperty(DesktopFrameProperty::kPropWidgetName, "canvas");
     view->setProperty(DesktopFrameProperty::kPropWidgetLevel, 10.0);
-    view->setGeometry(avRect);
+    view->setCanvasGeometry(QRect(QPoint(0, 0), screenRect.size()), avRect);
     return view;
 }
 
@@ -507,9 +522,10 @@ void CanvasManagerPrivate::updateView(const CanvasViewPointer &view, QWidget *ro
     view->setParent(root);
 
     view->setProperty(DesktopFrameProperty::kPropScreenName, getScreenName(root));
+    const QRect screenRect = screenGeometryOf(root);
     auto avRect = relativeRect(root->property(DesktopFrameProperty::kPropScreenAvailableGeometry).toRect(),
-                               root->property(DesktopFrameProperty::kPropScreenGeometry).toRect());
-    view->setGeometry(avRect);
+                               screenRect);
+    view->setCanvasGeometry(QRect(QPoint(0, 0), screenRect.size()), avRect);
 }
 
 void CanvasManagerPrivate::onHiddenFlagsChanged(bool show)

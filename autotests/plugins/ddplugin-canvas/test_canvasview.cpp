@@ -161,7 +161,7 @@ TEST_F(UT_CanvasView, updateGridSize)
     bool updateGridSizeCalled = false;
     
     // Stub private implementation
-    stub.set_lamda(ADDR(CanvasViewPrivate, updateGridSize), [&updateGridSizeCalled](CanvasViewPrivate*, const QSize&, const QMargins&, const QSize&) {
+    stub.set_lamda(ADDR(CanvasViewPrivate, updateGridSize), [&updateGridSizeCalled](CanvasViewPrivate*, const QRect&, const QMargins&, const QSize&) {
         __DBG_STUB_INVOKE__
         updateGridSizeCalled = true;
     });

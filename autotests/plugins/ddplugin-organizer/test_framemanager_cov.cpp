@@ -260,6 +260,26 @@ TEST_F(UT_FrameManagerCov, LayoutSurface_HiddenAndViewParent_ParentAndGeometrySe
     surface->setParent(nullptr);
 }
 
+TEST_F(UT_FrameManagerCov, LayoutSurface_OffsetAvailableArea_PreservesCoordinateOrigin)
+{
+    FrameManagerPrivate *d = manager->priv();
+    QWidget root;
+    root.resize(300, 200);
+    root.setProperty(DesktopFrameProperty::kPropScreenGeometry, QRect(100, 50, 300, 200));
+    root.setProperty(DesktopFrameProperty::kPropScreenAvailableGeometry, QRect(140, 50, 260, 200));
+    QListView canvasChild(&root);
+    canvasChild.setProperty(DesktopFrameProperty::kPropWidgetName, "canvas");
+    canvasChild.resize(300, 200);
+    SurfacePointer surface(new Surface());
+
+    d->layoutSurface(&root, surface, false);
+
+    EXPECT_EQ(surface->parentWidget(), canvasChild.viewport());
+    EXPECT_EQ(surface->geometry(), QRect(40, 0, 260, 200));
+
+    surface->setParent(nullptr);
+}
+
 TEST_F(UT_FrameManagerCov, Surfaces_RootWindowRegistered_ReturnsSurface)
 {
     FrameManagerPrivate *d = manager->priv();

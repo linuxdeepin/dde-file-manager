@@ -224,6 +224,43 @@ TEST_F(UT_CanvasViewBroker, gridPos_WithValidViewPoint_ReturnsGridPos)
     EXPECT_EQ(result, expectedGridPos);
 }
 
+TEST_F(UT_CanvasViewBroker, coordinateSlots_WithLayoutOffset_StayLayoutLocal)
+{
+    const int idx = 1;
+    QUrl testUrl("file:///test/file.txt");
+
+    stub.set_lamda(&CanvasManager::views, [this](const CanvasManager*) -> QList<QSharedPointer<CanvasView>> {
+        __DBG_STUB_INVOKE__
+        return mockViews;
+    });
+    stub.set_lamda(&CanvasView::screenNum, [idx](const CanvasView*) -> int {
+        __DBG_STUB_INVOKE__
+        return idx;
+    });
+    mockView->d->layoutRect = QRect(40, 20, 300, 200);
+
+    stub.set_lamda(&CanvasViewPrivate::itemGridpos, [](CanvasViewPrivate*, const QString&, QPoint&) -> bool {
+        __DBG_STUB_INVOKE__
+        return true;
+    });
+    stub.set_lamda(&CanvasViewPrivate::visualRect, [](CanvasViewPrivate*, const QPoint&) -> QRect {
+        __DBG_STUB_INVOKE__
+        return QRect(140, 120, 100, 100);
+    });
+
+    EXPECT_EQ(broker->visualRect(idx, testUrl), QRect(100, 100, 100, 100));
+    EXPECT_EQ(broker->gridVisualRect(idx, QPoint(0, 0)), QRect(100, 100, 100, 100));
+
+    QPoint capturedPoint;
+    stub.set_lamda(&CanvasViewPrivate::gridAt, [&capturedPoint](CanvasViewPrivate*, const QPoint& point) -> QPoint {
+        __DBG_STUB_INVOKE__
+        capturedPoint = point;
+        return QPoint(1, 2);
+    });
+    EXPECT_EQ(broker->gridPos(idx, QPoint(500, 600)), QPoint(1, 2));
+    EXPECT_EQ(capturedPoint, QPoint(540, 620));
+}
+
 TEST_F(UT_CanvasViewBroker, gridSize_WithValidIndex_ReturnsSize)
 {
     int idx = 1;

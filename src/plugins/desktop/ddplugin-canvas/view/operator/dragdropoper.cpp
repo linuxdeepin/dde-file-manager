@@ -95,7 +95,7 @@ bool DragDropOper::move(QDragMoveEvent *event)
         ext.insert("hoverUrl", QVariant(hoverUrl));
         ext.insert("dropAction", qlonglong(&dropAction));
 
-        if (view->d->hookIfs->dragMove(view->screenNum(), event->mimeData(), event->pos(), &ext)) {
+        if (view->d->hookIfs->dragMove(view->screenNum(), event->mimeData(), view->d->viewToLayout(event->pos()), &ext)) {
             if (dropAction != Qt::IgnoreAction) {
                 event->setDropAction(dropAction);
                 event->accept();
@@ -147,7 +147,7 @@ bool DragDropOper::drop(QDropEvent *event)
             dropUrl = view->model()->rootUrl();
 
         ext.insert("dropUrl", QVariant(dropUrl));
-        if (view->d->hookIfs->dropData(view->screenNum(), event->mimeData(), event->pos(), &ext)) {
+        if (view->d->hookIfs->dropData(view->screenNum(), event->mimeData(), view->d->viewToLayout(event->pos()), &ext)) {
             fmInfo() << "data droped by extend";
             return true;
         }

@@ -75,6 +75,8 @@ public:
     CanvasProxyModel *model() const;
     CanvasSelectionModel *selectionModel() const;
     void setGeometry(const QRect &rect);
+    void setCanvasGeometry(const QRect &viewRect, const QRect &layoutRect);
+    QRect layoutGeometry() const;
     void updateGrid();
     void showGrid(bool v) const;
 

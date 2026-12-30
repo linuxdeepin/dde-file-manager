@@ -158,6 +158,34 @@ TEST_F(CanvasViewReal, visualRectAndIndexAt)
     EXPECT_EQ(baseAt, first);
 }
 
+TEST_F(CanvasViewReal, canvasGeometryCoversViewWhileGridFollowsLayoutRect)
+{
+    const QRect viewRect(0, 0, 1000, 800);
+    const QRect layoutRect(100, 40, 900, 700);
+    view->setCanvasGeometry(viewRect, layoutRect);
+
+    EXPECT_EQ(view->geometry(), viewRect);
+    EXPECT_EQ(view->layoutGeometry(), layoutRect);
+
+    QModelIndex first = proxy->index(urls.at(0));
+    ASSERT_TRUE(first.isValid());
+    const QRect rect = view->visualRect(first);
+    EXPECT_FALSE(rect.isEmpty());
+    EXPECT_TRUE(layoutRect.contains(rect));
+
+    const QPoint gridPos = view->d->gridAt(rect.center());
+    EXPECT_EQ(view->d->visualRect(gridPos), rect);
+
+    // The bottom strip is outside the grid layout but still covered by the view.
+    const QPoint bottomPoint(500, 780);
+    EXPECT_TRUE(view->rect().contains(bottomPoint));
+    EXPECT_FALSE(layoutRect.contains(bottomPoint));
+    const QPoint bottomGridPos = view->d->gridAt(bottomPoint);
+    EXPECT_GE(bottomGridPos.y(), view->d->canvasInfo.rowCount);
+    const QPoint clamped = view->d->clampGridPos(bottomGridPos);
+    EXPECT_EQ(clamped.y(), view->d->canvasInfo.rowCount - 1);
+}
+
 TEST_F(CanvasViewReal, offsetsAndHidden)
 {
     EXPECT_GE(view->horizontalOffset(), 0);

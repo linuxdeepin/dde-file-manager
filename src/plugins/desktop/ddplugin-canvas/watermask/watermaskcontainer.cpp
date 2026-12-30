@@ -92,3 +92,12 @@ void WatermaskContainer::updatePosition()
     else if (frame)
         frame->updatePosition();
 }
+
+void WatermaskContainer::updatePosition(const QRect &layoutRect)
+{
+    if (control)
+        control->setLayoutRect(layoutRect);
+    if (frame)
+        frame->setLayoutRect(layoutRect);
+    updatePosition();
+}

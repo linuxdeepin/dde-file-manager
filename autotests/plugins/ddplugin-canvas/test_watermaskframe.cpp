@@ -156,6 +156,18 @@ TEST_F(UT_WaterMaskFrame, updatePosition_WithParentWidget_MovesToCorrectPosition
     }
 }
 
+TEST_F(UT_WaterMaskFrame, updatePosition_UsesCanvasLayoutRect)
+{
+    parentWidget->resize(800, 600);
+    frame->setLayoutRect(QRect(0, 0, 800, 500));
+
+    QSignalSpy showMaskSpy(frame, &WaterMaskFrame::showMask);
+    frame->updatePosition();
+
+    ASSERT_EQ(showMaskSpy.count(), 1);
+    EXPECT_EQ(showMaskSpy.takeFirst().at(0).toPoint(), QPoint(800, 500));
+}
+
 TEST_F(UT_WaterMaskFrame, stateChanged_CallStateChanged_UpdatesDisplay)
 {
     int state = 1;

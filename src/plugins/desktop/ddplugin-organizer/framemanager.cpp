@@ -137,7 +137,14 @@ void FrameManagerPrivate::layoutSurface(QWidget *root, SurfacePointer surface, b
     // check hidden flags
     if (view && !hidden) {
         surface->setParent(view->viewport());
-        surface->setGeometry(QRect(QPoint(0, 0), view->geometry().size()));
+        // The canvas view now covers the whole screen; keep the organizer
+        // surface in the available area so collection coordinates are unchanged.
+        QRect layoutRect(QPoint(0, 0), view->geometry().size());
+        const QRect screenRect = root->property(DesktopFrameProperty::kPropScreenGeometry).toRect();
+        const QRect avRect = root->property(DesktopFrameProperty::kPropScreenAvailableGeometry).toRect();
+        if (screenRect.isValid() && avRect.isValid())
+            layoutRect = QRect(avRect.topLeft() - screenRect.topLeft(), avRect.size());
+        surface->setGeometry(layoutRect);
     } else {
         surface->setParent(root);
         surface->setGeometry(QRect(QPoint(0, 0), root->geometry().size()));

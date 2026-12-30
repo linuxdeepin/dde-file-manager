@@ -6,6 +6,7 @@
 #define WATERMASKCONTAINER_H
 
 #include <QObject>
+#include <QRect>
 
 namespace ddplugin_canvas {
 
@@ -20,6 +21,7 @@ public:
     static bool isEnable();
     void refresh();
     void updatePosition();
+    void updatePosition(const QRect &layoutRect);
 signals:
 
 public slots:

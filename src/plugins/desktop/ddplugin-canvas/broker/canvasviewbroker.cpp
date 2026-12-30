@@ -78,7 +78,7 @@ QRect CanvasViewBroker::visualRect(int idx, const QUrl &url)
     if (auto view = getView(idx)) {
         QPoint pos;
         if (view->d->itemGridpos(url.toString(), pos))
-            return view->d->visualRect(pos);
+            return view->d->visualRect(pos).translated(-view->layoutGeometry().topLeft());
     }
     return rect;
 }
@@ -87,7 +87,7 @@ QRect CanvasViewBroker::gridVisualRect(int idx, const QPoint &gridPos)
 {
     QRect rect;
     if (auto view = getView(idx))
-        rect = view->d->visualRect(gridPos);
+        rect = view->d->visualRect(gridPos).translated(-view->layoutGeometry().topLeft());
     return rect;
 }
 
@@ -95,7 +95,7 @@ QPoint CanvasViewBroker::gridPos(int idx, const QPoint &viewPoint)
 {
     QPoint pos;
     if (auto view = getView(idx))
-        pos = view->d->gridAt(viewPoint);
+        pos = view->d->gridAt(viewPoint + view->layoutGeometry().topLeft());
     return pos;
 }
 

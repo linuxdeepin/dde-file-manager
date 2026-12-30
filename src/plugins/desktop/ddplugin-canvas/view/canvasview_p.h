@@ -57,7 +57,7 @@ public:
 public:
     explicit CanvasViewPrivate(CanvasView *qq);
     ~CanvasViewPrivate();
-    void updateGridSize(const QSize &viewSize, const QMargins &geometryMargins, const QSize &itemSize);
+    void updateGridSize(const QRect &layoutRect, const QMargins &geometryMargins, const QSize &itemSize);
     QMargins calcMargins(const QSize &inSize, const QSize &outSize);
     QRect visualRect(const QPoint &gridPos) const;
     QString visualItem(const QPoint &gridPos) const;
@@ -89,9 +89,27 @@ public:
 
     inline QPoint gridAt(const QPoint &point) const
     {
-        auto row = (point.x() - viewMargins.left()) / canvasInfo.gridWidth;
-        auto col = (point.y() - viewMargins.top()) / canvasInfo.gridHeight;
+        auto row = (point.x() - layoutRect.x() - viewMargins.left()) / canvasInfo.gridWidth;
+        auto col = (point.y() - layoutRect.y() - viewMargins.top()) / canvasInfo.gridHeight;
         return QPoint(row, col);
+    }
+
+    inline QPoint clampGridPos(const QPoint &gridPos) const
+    {
+        return QPoint(qBound(0, gridPos.x(), qMax(0, canvasInfo.columnCount - 1)),
+                      qBound(0, gridPos.y(), qMax(0, canvasInfo.rowCount - 1)));
+    }
+
+    // External hooks and broker slots historically use coordinates relative to
+    // the available area; translate to/from the full-screen view coordinates.
+    inline QPoint viewToLayout(const QPoint &point) const
+    {
+        return point - layoutRect.topLeft();
+    }
+
+    inline QPoint layoutToView(const QPoint &point) const
+    {
+        return point + layoutRect.topLeft();
     }
 
     QRect itemRect(const QPoint &gridPos) const
@@ -120,6 +138,7 @@ public:
     int screenNum;
 
     CanvasInfo canvasInfo;
+    QRect layoutRect;       // available area used for the grid, in view coordinates.
     QMargins gridMargins;   // grid inner margin.
     QMargins viewMargins;   // view margin is to decrease canvas rect on view.
 
