@@ -2557,47 +2557,47 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="81"/>
         <source>%1 index waiting for service upgrade</source>
-        <translation type="unfinished"/>
+        <translation>Indeks %1 czeka na aktualizację usług</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="144"/>
         <source>File index is off</source>
-        <translation type="unfinished"/>
+        <translation>Indeks plików jest wyłączony</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="147"/>
         <source>File index error</source>
-        <translation type="unfinished"/>
+        <translation>Wystąpił błąd indeksu plików</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="150"/>
         <source>File index is building</source>
-        <translation type="unfinished"/>
+        <translation>Trwa budowanie indeksu plików</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="156"/>
         <source>Full-text search is off</source>
-        <translation type="unfinished"/>
+        <translation>Wyszukiwanie Full-Text jest wyłączone</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="159"/>
         <source>Content index update failed</source>
-        <translation type="unfinished"/>
+        <translation>Wystąpił błąd aktualizacji indeksu treści</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="162"/>
         <source>Content</source>
-        <translation type="unfinished"/>
+        <translation>Treści</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="165"/>
         <source>Content index is updating</source>
-        <translation type="unfinished"/>
+        <translation>Trwa budowanie indeksu treści</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="172"/>
         <source>Image content search is off</source>
-        <translation type="unfinished"/>
+        <translation>Przeszukiwanie obrazów jest wyłączone</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="175"/>
