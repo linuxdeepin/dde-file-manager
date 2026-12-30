@@ -2681,68 +2681,68 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="280"/>
         <source>Currently on battery; some content indexing is paused</source>
-        <translation>Praca na baterii; aktualizacje niektórych indeksów zostały wstrzymane</translation>
+        <translation>Praca na baterii; aktualizacja niektórych indeksów została wstrzymana</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="283"/>
         <source>Power saving mode is enabled; some content indexing is paused</source>
-        <translation>Włączono tryb oszczędzania baterii; aktualizacje niektórych indeksów zostały wstrzymane</translation>
+        <translation>Włączono tryb oszczędzania baterii; aktualizacja niektórych indeksów została wstrzymana</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="286"/>
         <source>Waiting for the device to be idle before updating; some content indexing is paused</source>
-        <translation>Oczekiwanie na przejście w stan bezczynności; aktualizacje niektórych indeksów zostały wstrzymane</translation>
+        <translation>Oczekiwanie na przejście w stan bezczynności; aktualizacja niektórych indeksów została wstrzymana</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="289"/>
         <source>Waiting for index service upgrade; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>Oczekiwanie na aktualizację usługi indeksowania; aktualizacja niektórych indeksów została wstrzymana</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="296"/>
         <source>Continue updating</source>
-        <translation type="unfinished"/>
+        <translation>Wznów aktualizację</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="320"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="333"/>
         <source>file name</source>
-        <translation type="unfinished"/>
+        <translation>Nazwa pliku</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="322"/>
         <source>file content</source>
-        <translation type="unfinished"/>
+        <translation>Pliki</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="324"/>
         <source>image content</source>
-        <translation type="unfinished"/>
+        <translation>Obrazy</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="332"/>
         <source>Index is updating; current results may be incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Trwa aktualizacja indeksu; wyniki wyszukiwania mogą być niekompletne</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="334"/>
         <source>Index is updating; only file name matches are shown</source>
-        <translation type="unfinished"/>
+        <translation>Trwa aktualizacja indeksu; tylko nazwy plików są wyszukiwane</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="336"/>
         <source>Index is updating; %1 matches are shown</source>
-        <translation type="unfinished"/>
+        <translation>Trwa aktualizacja indeksu; znaleziono %1 dopasowań</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="351"/>
         <source>Index update completed; refresh to view complete directory results</source>
-        <translation type="unfinished"/>
+        <translation>Zakończono aktualizację indeksu; odśwież, aby uzyskać pełne wyniki wyszukiwania</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="352"/>
         <source>Refresh now</source>
-        <translation type="unfinished"/>
+        <translation>Odśwież teraz</translation>
     </message>
 </context>
 <context>
@@ -2750,17 +2750,17 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="11"/>
         <source>Spreadsheets</source>
-        <translation type="unfinished"/>
+        <translation>Arkusz kalkulacyjny</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="12"/>
         <source>Excel, CSV and other spreadsheets</source>
-        <translation type="unfinished"/>
+        <translation>Excel, CSV i inne arkusze kalkulacyjne</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="13"/>
         <source>Documents</source>
-        <translation type="unfinished"/>
+        <translation>Dokumenty</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="14"/>
