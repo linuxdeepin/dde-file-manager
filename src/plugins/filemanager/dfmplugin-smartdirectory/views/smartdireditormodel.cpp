@@ -7,6 +7,7 @@
 #include "query/smartdirtypeextensions.h"
 
 #include <dfm-base/utils/protocolutils.h>
+#include <dfm-base/utils/systempathutil.h>
 #include <dfm-search/semantic_types.h>
 #include <dfm-search/semanticsearcher.h>
 
@@ -551,23 +552,12 @@ QString SmartDirEditorModel::pathLabel(const QUrl &url)
         return url.toString();
 
     const QString path = trimmedPath(url.toLocalFile());
-    const QString home = trimmedPath(QDir::homePath());
-    if (path == home)
-        return SmartDirEditorModel::tr("Home");
-
-    const auto matches = [&path](QStandardPaths::StandardLocation location) {
-        const QString candidate =
-                trimmedPath(QStandardPaths::writableLocation(location));
-        return !candidate.isEmpty() && candidate == path;
-    };
-    if (matches(QStandardPaths::DesktopLocation))
-        return SmartDirEditorModel::tr("Desktop");
-    if (matches(QStandardPaths::DownloadLocation))
-        return SmartDirEditorModel::tr("Downloads");
-    if (matches(QStandardPaths::DocumentsLocation))
-        return SmartDirEditorModel::tr("Documents");
-    if (matches(QStandardPaths::PicturesLocation))
-        return SmartDirEditorModel::tr("Pictures");
+    // XDG standard directories take dfm-base's localized display names so the
+    // labels stay in sync with the rest of the file manager.
+    const QString label = DFMBASE_NAMESPACE::SystemPathUtil::instance()
+            ->systemPathDisplayNameByPath(path);
+    if (!label.isEmpty())
+        return label;
 
     const QFileInfo info(path);
     const QString name = info.fileName();
