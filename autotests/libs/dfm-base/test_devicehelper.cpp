@@ -654,3 +654,197 @@ TEST(DeviceHelperTest, BUG292155_EmptyBlockConfigurationOmitsKey)
 
     EXPECT_FALSE(datas.contains(DP::kConfiguration));
 }
+
+// ============================================================
+// checkNetworkConnection: scheme exemption & branch coverage
+// commit a64e4cb5 — afc:// exempted from TCP check (like mtp/gphoto2)
+// ============================================================
+
+/*
+ * Branch list for DeviceHelper::checkNetworkConnection (devicehelper.cpp:491-531):
+ * B1: !isRemoteFile(url) -> return true               | existing: BUG193961_CheckNetworkConnectionLocalPathReturnsTrue
+ * B2: isMTPFile(url) -> return true                   | case: CheckNetworkConnection_MtpUrl_ExemptedFromNetworkCheck
+ * B3: isGphotoFile(url) -> return true                | case: CheckNetworkConnection_GphotoUrl_ExemptedFromNetworkCheck
+ * B4: url.scheme()==kAfc -> return true (FIX a64e4cb5) | case: CheckNetworkConnection_AfcUrl_ExemptedFromNetworkCheck
+ * B5: host non-empty, url.port()>0 -> checkNetConn    | existing: BUG193961_CheckNetworkConnectionRespectsProbeResult
+ * B6: host non-empty, port<=0 -> defaultPortForScheme | case: CheckNetworkConnection_SftpDefaultPort_UsesDefaultPort22
+ * B7: host/port empty -> parseIp fallback              | (covered by B8/B10)
+ * B8: scheme=="smb"&&port==-1 -> check ports 445,139  | case: CheckNetworkConnection_SmbNoPort_* (short-circuit + all-fail)
+ * B9: host/port non-empty non-smb -> checkNetConn     | (covered by B5/B6)
+ * B10: host/port still empty -> warning + return true  | case: CheckNetworkConnection_UnparseableHost_ReturnsTrue
+ */
+
+// B4: afc:// URL — the fix in a64e4cb5: AFC devices (iOS USB) must be exempted
+// from the TCP check just like mtp and gphoto2.  Without the fix the method
+// would fall through to checkNetConnection("abc123def","12345") and return false.
+TEST(DeviceHelperTest, CheckNetworkConnection_AfcUrl_ExemptedFromNetworkCheck)
+{
+    // Arrange
+    stub_ext::StubExt stub;
+    bool networkCheckCalled = false;
+    using CncFunc = bool (NetworkUtils::*)(const QString &, const QString &, int, const bool);
+    stub.set_lamda(static_cast<CncFunc>(&NetworkUtils::checkNetConnection),
+                   [&networkCheckCalled](NetworkUtils *, const QString &,
+                                         const QString &, int, const bool) -> bool {
+                       __DBG_STUB_INVOKE__
+                       networkCheckCalled = true;
+                       return false;
+                   });
+
+    // Act
+    bool result = DeviceHelper::checkNetworkConnection(QStringLiteral("afc://abc123def:12345/"));
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_FALSE(networkCheckCalled);
+}
+
+// B2: mtp:// URL — MTP devices are exempted from TCP check
+TEST(DeviceHelperTest, CheckNetworkConnection_MtpUrl_ExemptedFromNetworkCheck)
+{
+    // Arrange
+    stub_ext::StubExt stub;
+    bool networkCheckCalled = false;
+    using CncFunc = bool (NetworkUtils::*)(const QString &, const QString &, int, const bool);
+    stub.set_lamda(static_cast<CncFunc>(&NetworkUtils::checkNetConnection),
+                   [&networkCheckCalled](NetworkUtils *, const QString &,
+                                         const QString &, int, const bool) -> bool {
+                       __DBG_STUB_INVOKE__
+                       networkCheckCalled = true;
+                       return false;
+                   });
+
+    // Act
+    bool result = DeviceHelper::checkNetworkConnection(QStringLiteral("mtp://usbhost/path"));
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_FALSE(networkCheckCalled);
+}
+
+// B3: gphoto2:// URL — gphoto2 devices are exempted from TCP check
+TEST(DeviceHelperTest, CheckNetworkConnection_GphotoUrl_ExemptedFromNetworkCheck)
+{
+    // Arrange
+    stub_ext::StubExt stub;
+    bool networkCheckCalled = false;
+    using CncFunc = bool (NetworkUtils::*)(const QString &, const QString &, int, const bool);
+    stub.set_lamda(static_cast<CncFunc>(&NetworkUtils::checkNetConnection),
+                   [&networkCheckCalled](NetworkUtils *, const QString &,
+                                         const QString &, int, const bool) -> bool {
+                       __DBG_STUB_INVOKE__
+                       networkCheckCalled = true;
+                       return false;
+                   });
+
+    // Act
+    bool result = DeviceHelper::checkNetworkConnection(QStringLiteral("gphoto2://host/path"));
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_FALSE(networkCheckCalled);
+}
+
+// B6: sftp://host/path (no explicit port) — should use default port 22
+TEST(DeviceHelperTest, CheckNetworkConnection_SftpDefaultPort_UsesDefaultPort22)
+{
+    // Arrange
+    QString capturedHost, capturedPort;
+    stub_ext::StubExt stub;
+    using CncFunc = bool (NetworkUtils::*)(const QString &, const QString &, int, const bool);
+    stub.set_lamda(static_cast<CncFunc>(&NetworkUtils::checkNetConnection),
+                   [&capturedHost, &capturedPort](NetworkUtils *, const QString &host,
+                                                  const QString &port, int, const bool) -> bool {
+                       __DBG_STUB_INVOKE__
+                       capturedHost = host;
+                       capturedPort = port;
+                       return true;
+                   });
+
+    // Act
+    bool result = DeviceHelper::checkNetworkConnection(QStringLiteral("sftp://myhost/path"));
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_EQ(capturedHost, QStringLiteral("myhost"));
+    EXPECT_EQ(capturedPort, QStringLiteral("22"));
+}
+
+// B8: smb://host/share (no port) — check default ports 445 then 139,
+// short-circuit on first success (std::any_of)
+TEST(DeviceHelperTest, CheckNetworkConnection_SmbNoPort_ShortCircuitsOnPort445)
+{
+    // Arrange
+    QStringList checkedPorts;
+    stub_ext::StubExt stub;
+    using CncFunc = bool (NetworkUtils::*)(const QString &, const QString &, int, const bool);
+    stub.set_lamda(static_cast<CncFunc>(&NetworkUtils::checkNetConnection),
+                   [&checkedPorts](NetworkUtils *, const QString &,
+                                   const QString &port, int, const bool) -> bool {
+                       __DBG_STUB_INVOKE__
+                       checkedPorts.append(port);
+                       return port == "445";
+                   });
+
+    // Act
+    bool result = DeviceHelper::checkNetworkConnection(QStringLiteral("smb://myhost/share"));
+
+    // Assert
+    EXPECT_TRUE(result);
+    ASSERT_EQ(checkedPorts.size(), 1);
+    EXPECT_EQ(checkedPorts[0], QStringLiteral("445"));
+}
+
+// B8: smb://host/share (no port) — all default ports fail, return false
+TEST(DeviceHelperTest, CheckNetworkConnection_SmbNoPort_AllPortsFail_ReturnsFalse)
+{
+    // Arrange
+    QStringList checkedPorts;
+    stub_ext::StubExt stub;
+    using CncFunc = bool (NetworkUtils::*)(const QString &, const QString &, int, const bool);
+    stub.set_lamda(static_cast<CncFunc>(&NetworkUtils::checkNetConnection),
+                   [&checkedPorts](NetworkUtils *, const QString &,
+                                   const QString &port, int, const bool) -> bool {
+                       __DBG_STUB_INVOKE__
+                       checkedPorts.append(port);
+                       return false;
+                   });
+
+    // Act
+    bool result = DeviceHelper::checkNetworkConnection(QStringLiteral("smb://myhost/share"));
+
+    // Assert
+    EXPECT_FALSE(result);
+    ASSERT_EQ(checkedPorts.size(), 2);
+    EXPECT_EQ(checkedPorts[0], QStringLiteral("445"));
+    EXPECT_EQ(checkedPorts[1], QStringLiteral("139"));
+}
+
+// B10: URL where host and port cannot be parsed — warning + return true
+TEST(DeviceHelperTest, CheckNetworkConnection_UnparseableHost_ReturnsTrue)
+{
+    // Arrange
+    stub_ext::StubExt stub;
+    bool networkCheckCalled = false;
+    using CncFunc = bool (NetworkUtils::*)(const QString &, const QString &, int, const bool);
+    stub.set_lamda(static_cast<CncFunc>(&NetworkUtils::checkNetConnection),
+                   [&networkCheckCalled](NetworkUtils *, const QString &,
+                                         const QString &, int, const bool) -> bool {
+                       __DBG_STUB_INVOKE__
+                       networkCheckCalled = true;
+                       return false;
+                   });
+    using ParseIpFunc = bool (NetworkUtils::*)(const QString &, QString &, QString &);
+    stub.set_lamda(static_cast<ParseIpFunc>(&NetworkUtils::parseIp),
+                   [](NetworkUtils *, const QString &, QString &, QString &) -> bool {
+                       __DBG_STUB_INVOKE__
+                       return false;
+                   });
+
+    // Act — ftp:///nonexistent_path has no host and a non-parseable path
+    bool result = DeviceHelper::checkNetworkConnection(QStringLiteral("ftp:///nonexistent_path"));
+
+    // Assert
+    EXPECT_TRUE(result);
+    EXPECT_FALSE(networkCheckCalled);
+}
