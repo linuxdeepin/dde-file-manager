@@ -2566,63 +2566,63 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="147"/>
         <source>File index error</source>
-        <translation type="unfinished"/>
+        <translation>Error d&apos;índex de fitxers</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="150"/>
         <source>File index is building</source>
-        <translation type="unfinished"/>
+        <translation>Es construeix l&apos;índex de fitxers.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="156"/>
         <source>Full-text search is off</source>
-        <translation type="unfinished"/>
+        <translation>La cerca en text complet està desactivada.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="159"/>
         <source>Content index update failed</source>
-        <translation type="unfinished"/>
+        <translation>L&apos;actualització de l&apos;índex de contingut ha fallat.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="162"/>
         <source>Content</source>
-        <translation type="unfinished"/>
+        <translation>Contingut</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="165"/>
         <source>Content index is updating</source>
-        <translation type="unfinished"/>
+        <translation>L&apos;índex de contingut s&apos;actualitza.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="172"/>
         <source>Image content search is off</source>
-        <translation type="unfinished"/>
+        <translation>La cerca de contingut d&apos;imatges està desactivada.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="175"/>
         <source>Image content index update failed</source>
-        <translation type="unfinished"/>
+        <translation>No s&apos;ha pogut actualitzar l&apos;índex de contingut d&apos;imatges.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="178"/>
         <source>Image content</source>
-        <translation type="unfinished"/>
+        <translation>Contingut d&apos;imatge</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="181"/>
         <source>Image content index is updating</source>
-        <translation type="unfinished"/>
+        <translation>L&apos;índex de contingut d&apos;imatge s&apos;actualitza.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="191"/>
         <source>File index is off; unable to get files for this directory</source>
-        <translation type="unfinished"/>
+        <translation>L&apos;índex de fitxers no és correcte. No es poden obtenir els fitxers d&apos;aquest directori.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="192"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="220"/>
         <source>Enable</source>
-        <translation type="unfinished"/>
+        <translation>Habilita</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="193"/>
@@ -2633,12 +2633,12 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="298"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="339"/>
         <source>View</source>
-        <translation type="unfinished"/>
+        <translation>Visualització</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="209"/>
         <source>Full-text search is off; unable to get files for this directory</source>
-        <translation type="unfinished"/>
+        <translation>La cerca en text complet està desactivada. No s&apos;han pogut obtenir els fitxers d&apos;aquest directori.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="212"/>
