@@ -8106,24 +8106,24 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1996"/>
         <source>Select at least one file type.</source>
-        <translation type="unfinished"/>
+        <translation>Wybierz co najmniej jeden typ pliku.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2007"/>
         <source>Select a location.</source>
-        <translation type="unfinished"/>
+        <translation>Wybierz lokalizację.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2086"/>
         <source>Enter a valid number of days between 1 and %1.</source>
-        <translation type="unfinished"/>
+        <translation>Wprowadź prawidłową liczbę dni pomiędzy 1 a %1.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2138"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2157"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2331"/>
         <source>Start date must not be later than end date.</source>
-        <translation type="unfinished"/>
+        <translation>Data rozpoczęcia nie może zaczynać się później niż zakończenia.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2192"/>
@@ -8133,29 +8133,29 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2359"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2366"/>
         <source>Enter a value greater than 0.</source>
-        <translation type="unfinished"/>
+        <translation>Wpisz wartość większą niż 0.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2194"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2361"/>
         <source>Size value is out of range.</source>
-        <translation type="unfinished"/>
+        <translation>Wartość znajduje się poza zakresem.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2209"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2376"/>
         <source>Size upper limit must be greater than the lower limit.</source>
-        <translation type="unfinished"/>
+        <translation>Górny limit rozmiaru musi być większy od dolnego.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2322"/>
         <source>Select a time range.</source>
-        <translation type="unfinished"/>
+        <translation>Wybierz okres.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2329"/>
         <source>Select at least a start or end date.</source>
-        <translation type="unfinished"/>
+        <translation>Wybierz co najmniej datę rozpoczęcia lub zakończenia.</translation>
     </message>
 </context>
 <context>
