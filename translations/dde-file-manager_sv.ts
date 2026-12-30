@@ -242,19 +242,19 @@ Flashminnet kan vara på väg att gå sönder. Säkerhetskopiera data omedelbart
     <message>
         <location filename="../src/apps/common/safemode/pluginblacklist.cpp" line="388"/>
         <source>Plugin &quot;%1&quot; caused repeated file manager crashes and has been temporarily disabled. It will auto-recover after the plugin is updated.</source>
-        <translation type="unfinished"/>
+        <translation>Insticksmodulen ”%1” orsakade upprepade krascher i filhanteraren och har inaktiverats tillfälligt. Den aktiveras automatiskt när den har uppdaterats.</translation>
     </message>
     <message>
         <location filename="../src/apps/common/safemode/pluginblacklist.cpp" line="393"/>
         <source>The following plugins caused repeated file manager crashes and have been temporarily disabled:
 %1
 They will auto-recover after being updated.</source>
-        <translation type="unfinished"/>
+        <translation>Följande insticksmoduler orsakade upprepade krascher i filhanteraren och har inaktiverats tillfälligt:\n%1\nDe aktiveras automatiskt när de har uppdaterats.</translation>
     </message>
     <message>
         <location filename="../src/apps/common/safemode/pluginblacklist.cpp" line="407"/>
         <source>Crash-disabled plugins</source>
-        <translation type="unfinished"/>
+        <translation>Insticksmoduler som inaktiverats efter krascher</translation>
     </message>
 </context>
 <context>
@@ -2393,12 +2393,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="45"/>
         <source>Unable to get files for this directory</source>
-        <translation type="unfinished"/>
+        <translation>Det går inte att hämta filer för den här katalogen</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="46"/>
         <source>File index is off. Click “Enable” in the notification below or go to “Settings - Search” to enable it.</source>
-        <translation type="unfinished"/>
+        <translation>Filindexet är avstängt. Klicka på ”Aktivera” i meddelandet nedan eller gå till ”Inställningar – Sök” för att aktivera det.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="51"/>
@@ -2406,44 +2406,44 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="77"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="79"/>
         <source>Search failed</source>
-        <translation type="unfinished"/>
+        <translation>Sökningen misslyckades</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="52"/>
         <source>File index error; unable to get directory files</source>
-        <translation type="unfinished"/>
+        <translation>Fel i filindexet. Det går inte att hämta katalogens filer.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="56"/>
         <source>No files match the current conditions</source>
-        <translation type="unfinished"/>
+        <translation>Inga filer matchar de aktuella villkoren</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="57"/>
         <source>File index is being built. Click Refresh after it completes to view complete results.</source>
-        <translation type="unfinished"/>
+        <translation>Filindexet byggs upp. Klicka på Uppdatera när det är klart för att se fullständiga resultat.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="75"/>
         <source>Search locations are unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Sökplatserna är inte tillgängliga</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="78"/>
         <source>Selected search targets are unavailable</source>
-        <translation type="unfinished"/>
+        <translation>De valda sökmålen är inte tillgängliga</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="80"/>
         <source>Unable to complete the search</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att slutföra sökningen</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="169"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="184"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/events/smartdireventreceiver.cpp" line="82"/>
         <source>Smart Directory</source>
-        <translation type="unfinished"/>
+        <translation>Smart katalog</translation>
     </message>
 </context>
 <context>
@@ -2541,88 +2541,88 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="76"/>
         <source>%1 index paused on battery</source>
-        <translation type="unfinished"/>
+        <translation>Indexeringen av %1 är pausad vid batteridrift</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="78"/>
         <source>%1 index paused in power saving mode</source>
-        <translation type="unfinished"/>
+        <translation>Indexeringen av %1 är pausad i energisparläget</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="80"/>
         <source>%1 index waiting for the device to be idle</source>
-        <translation type="unfinished"/>
+        <translation>Indexeringen av %1 väntar på att enheten ska bli inaktiv</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="81"/>
         <source>%1 index waiting for service upgrade</source>
-        <translation type="unfinished"/>
+        <translation>Indexeringen av %1 väntar på en uppgradering av tjänsten</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="144"/>
         <source>File index is off</source>
-        <translation type="unfinished"/>
+        <translation>Filindexet är avstängt</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="147"/>
         <source>File index error</source>
-        <translation type="unfinished"/>
+        <translation>Fel i filindexet</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="150"/>
         <source>File index is building</source>
-        <translation type="unfinished"/>
+        <translation>Filindexet byggs upp</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="156"/>
         <source>Full-text search is off</source>
-        <translation type="unfinished"/>
+        <translation>Fulltextsökningen är avstängd</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="159"/>
         <source>Content index update failed</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att uppdatera innehållsindexet</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="162"/>
         <source>Content</source>
-        <translation type="unfinished"/>
+        <translation>Innehåll</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="165"/>
         <source>Content index is updating</source>
-        <translation type="unfinished"/>
+        <translation>Innehållsindexet uppdateras</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="172"/>
         <source>Image content search is off</source>
-        <translation type="unfinished"/>
+        <translation>Sökning i bildinnehåll är avstängd</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="175"/>
         <source>Image content index update failed</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att uppdatera indexet för bildinnehåll</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="178"/>
         <source>Image content</source>
-        <translation type="unfinished"/>
+        <translation>Bildinnehåll</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="181"/>
         <source>Image content index is updating</source>
-        <translation type="unfinished"/>
+        <translation>Indexet för bildinnehåll uppdateras</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="191"/>
         <source>File index is off; unable to get files for this directory</source>
-        <translation type="unfinished"/>
+        <translation>Filindexet är avstängt. Det går inte att hämta filer för den här katalogen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="192"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="220"/>
         <source>Enable</source>
-        <translation type="unfinished"/>
+        <translation>Aktivera</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="193"/>
@@ -2633,115 +2633,115 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="298"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="339"/>
         <source>View</source>
-        <translation type="unfinished"/>
+        <translation>Visa</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="209"/>
         <source>Full-text search is off; unable to get files for this directory</source>
-        <translation type="unfinished"/>
+        <translation>Fulltextsökningen är avstängd. Det går inte att hämta filer för den här katalogen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="212"/>
         <source>Full-text and image content search are off; directory results may be incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Fulltextsökning och sökning i bildinnehåll är avstängda. Katalogresultaten kan vara ofullständiga.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="215"/>
         <source>Full-text search is off; unable to match file contents</source>
-        <translation type="unfinished"/>
+        <translation>Fulltextsökningen är avstängd. Det går inte att söka i filernas innehåll.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="218"/>
         <source>Image content search is off; unable to match text in images</source>
-        <translation type="unfinished"/>
+        <translation>Sökning i bildinnehåll är avstängd. Det går inte att söka efter text i bilder.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="233"/>
         <source>File index error; unable to get complete directory files</source>
-        <translation type="unfinished"/>
+        <translation>Fel i filindexet. Det går inte att hämta katalogens samtliga filer.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="234"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="246"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="295"/>
         <source>Retry update</source>
-        <translation type="unfinished"/>
+        <translation>Försök uppdatera igen</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="245"/>
         <source>Some index updates failed; directory results may be incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Vissa indexuppdateringar misslyckades. Katalogresultaten kan vara ofullständiga.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="258"/>
         <source>File index is building; directory results are temporarily incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Filindexet byggs upp. Katalogresultaten är tillfälligt ofullständiga.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="280"/>
         <source>Currently on battery; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>Enheten drivs för närvarande med batteri. Viss innehållsindexering är pausad.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="283"/>
         <source>Power saving mode is enabled; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>Energisparläget är aktiverat. Viss innehållsindexering är pausad.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="286"/>
         <source>Waiting for the device to be idle before updating; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>Väntar på att enheten ska bli inaktiv innan uppdateringen. Viss innehållsindexering är pausad.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="289"/>
         <source>Waiting for index service upgrade; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>Väntar på uppgradering av indextjänsten. Viss innehållsindexering är pausad.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="296"/>
         <source>Continue updating</source>
-        <translation type="unfinished"/>
+        <translation>Fortsätt uppdateringen</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="320"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="333"/>
         <source>file name</source>
-        <translation type="unfinished"/>
+        <translation>filnamn</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="322"/>
         <source>file content</source>
-        <translation type="unfinished"/>
+        <translation>filinnehåll</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="324"/>
         <source>image content</source>
-        <translation type="unfinished"/>
+        <translation>bildinnehåll</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="332"/>
         <source>Index is updating; current results may be incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Indexet uppdateras. Resultaten kan vara ofullständiga.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="334"/>
         <source>Index is updating; only file name matches are shown</source>
-        <translation type="unfinished"/>
+        <translation>Indexet uppdateras. Endast matchande filnamn visas.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="336"/>
         <source>Index is updating; %1 matches are shown</source>
-        <translation type="unfinished"/>
+        <translation>Indexet uppdateras. %1 träffar visas.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="351"/>
         <source>Index update completed; refresh to view complete directory results</source>
-        <translation type="unfinished"/>
+        <translation>Indexuppdateringen är klar. Uppdatera för att se fullständiga katalogresultat.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="352"/>
         <source>Refresh now</source>
-        <translation type="unfinished"/>
+        <translation>Uppdatera nu</translation>
     </message>
 </context>
 <context>
@@ -2749,52 +2749,52 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="11"/>
         <source>Spreadsheets</source>
-        <translation type="unfinished"/>
+        <translation>Kalkylblad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="12"/>
         <source>Excel, CSV and other spreadsheets</source>
-        <translation type="unfinished"/>
+        <translation>Excel, CSV och andra kalkylblad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="13"/>
         <source>Documents</source>
-        <translation type="unfinished"/>
+        <translation>Dokument</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="14"/>
         <source>Word, text and other documents</source>
-        <translation type="unfinished"/>
+        <translation>Word, text och andra dokument</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="15"/>
         <source>Presentations</source>
-        <translation type="unfinished"/>
+        <translation>Presentationer</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="16"/>
         <source>PowerPoint, ODP and other presentations</source>
-        <translation type="unfinished"/>
+        <translation>PowerPoint, ODP och andra presentationer</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="17"/>
         <source>PDF documents</source>
-        <translation type="unfinished"/>
+        <translation>PDF-dokument</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="18"/>
         <source>Screenshots and images</source>
-        <translation type="unfinished"/>
+        <translation>Skärmbilder och bilder</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="19"/>
         <source>Chat received files</source>
-        <translation type="unfinished"/>
+        <translation>Filer från chattar</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="20"/>
         <source>Files received from chat applications</source>
-        <translation type="unfinished"/>
+        <translation>Filer som tagits emot från chattappar</translation>
     </message>
 </context>
 <context>
@@ -2883,7 +2883,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="258"/>
         <source>The device has been removed. Repair has been aborted.</source>
-        <translation type="unfinished"/>
+        <translation>Enheten har tagits bort. Reparationen avbröts.</translation>
     </message>
     <message>
         <location filename="../src/services/usbrepair/usbrepairworker.cpp" line="276"/>
@@ -4859,12 +4859,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="168"/>
         <source>Copy file path</source>
-        <translation type="unfinished"/>
+        <translation>Kopiera filsökväg</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="169"/>
         <source>Copy folder path</source>
-        <translation type="unfinished"/>
+        <translation>Kopiera mappsökväg</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-avfsbrowser/menu/avfsmenuscene.cpp" line="170"/>
@@ -6864,7 +6864,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-myshares/menu/mysharemenuscene.cpp" line="132"/>
         <source>Copy file path</source>
-        <translation type="unfinished"/>
+        <translation>Kopiera filsökväg</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-myshares/menu/mysharemenuscene.cpp" line="133"/>
@@ -7812,7 +7812,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="241"/>
         <source>Save as Smart Directory</source>
-        <translation type="unfinished"/>
+        <translation>Spara som smart katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="242"/>
@@ -7863,12 +7863,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="765"/>
         <source>Clear</source>
-        <translation type="unfinished"/>
+        <translation>Rensa</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="768"/>
         <source>Today</source>
-        <translation type="unfinished"/>
+        <translation>I dag</translation>
     </message>
 </context>
 <context>
@@ -7876,7 +7876,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="382"/>
         <source>Remove</source>
-        <translation type="unfinished"/>
+        <translation>Ta bort</translation>
     </message>
 </context>
 <context>
@@ -7884,7 +7884,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdircontrols.h" line="145"/>
         <source>Days</source>
-        <translation type="unfinished"/>
+        <translation>Dagar</translation>
     </message>
 </context>
 <context>
@@ -7893,54 +7893,54 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="521"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="522"/>
         <source>Delete condition</source>
-        <translation type="unfinished"/>
+        <translation>Ta bort villkor</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="585"/>
         <source>Enter keywords, you can add multiple</source>
-        <translation type="unfinished"/>
+        <translation>Ange nyckelord. Du kan lägga till flera.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="679"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="934"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="935"/>
         <source>Custom extensions</source>
-        <translation type="unfinished"/>
+        <translation>Anpassade filändelser</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="688"/>
         <source>Enter extensions such as ofd, md</source>
-        <translation type="unfinished"/>
+        <translation>Ange filändelser som ofd, md</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="730"/>
         <source>Select file type</source>
-        <translation type="unfinished"/>
+        <translation>Välj filtyp</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="731"/>
         <source>Selected %1 types</source>
-        <translation type="unfinished"/>
+        <translation>%1 typer valda</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="881"/>
         <source>Select all</source>
-        <translation type="unfinished"/>
+        <translation>Markera alla</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="914"/>
         <source>Other</source>
-        <translation type="unfinished"/>
+        <translation>Övrigt</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="920"/>
         <source>File types</source>
-        <translation type="unfinished"/>
+        <translation>Filtyper</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="928"/>
         <source>Office documents</source>
-        <translation type="unfinished"/>
+        <translation>Officedokument</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="994"/>
@@ -7948,79 +7948,79 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2042"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2074"/>
         <source>Enter a valid extension (letters and digits only).</source>
-        <translation type="unfinished"/>
+        <translation>Ange en giltig filändelse (endast bokstäver och siffror).</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1072"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1320"/>
         <source>Start date</source>
-        <translation type="unfinished"/>
+        <translation>Startdatum</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1085"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1324"/>
         <source>End date</source>
-        <translation type="unfinished"/>
+        <translation>Slutdatum</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1099"/>
         <source>Last</source>
-        <translation type="unfinished"/>
+        <translation>Senaste</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1106"/>
         <source>days</source>
-        <translation type="unfinished"/>
+        <translation>dagar</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1158"/>
         <source>Select time range</source>
-        <translation type="unfinished"/>
+        <translation>Välj tidsintervall</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1162"/>
         <source>Common periods</source>
-        <translation type="unfinished"/>
+        <translation>Vanliga perioder</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1183"/>
         <source>Recent N days</source>
-        <translation type="unfinished"/>
+        <translation>Senaste N dagarna</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1185"/>
         <source>Last %1 days</source>
-        <translation type="unfinished"/>
+        <translation>Senaste %1 dagarna</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1191"/>
         <source>Custom...</source>
-        <translation type="unfinished"/>
+        <translation>Anpassad...</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1197"/>
         <source>Specific date</source>
-        <translation type="unfinished"/>
+        <translation>Särskilt datum</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1198"/>
         <source>Specific date...</source>
-        <translation type="unfinished"/>
+        <translation>Särskilt datum...</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1416"/>
         <source>Include subdirectories</source>
-        <translation type="unfinished"/>
+        <translation>Ta med underkataloger</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1417"/>
         <source>Current folder only</source>
-        <translation type="unfinished"/>
+        <translation>Endast aktuell mapp</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1471"/>
         <source>Network paths are not supported. Select a local directory.</source>
-        <translation type="unfinished"/>
+        <translation>Nätverkssökvägar stöds inte. Välj en lokal katalog.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1480"/>
@@ -8028,101 +8028,101 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2003"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2011"/>
         <source>The selected directory does not exist or is not accessible. Select another local directory.</source>
-        <translation type="unfinished"/>
+        <translation>Den valda katalogen finns inte eller är inte tillgänglig. Välj en annan lokal katalog.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1552"/>
         <source>Select location</source>
-        <translation type="unfinished"/>
+        <translation>Välj plats</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1635"/>
         <source>System directories</source>
-        <translation type="unfinished"/>
+        <translation>Systemkataloger</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1639"/>
         <source>Local custom directories</source>
-        <translation type="unfinished"/>
+        <translation>Lokala anpassade kataloger</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1657"/>
         <source>Select directory</source>
-        <translation type="unfinished"/>
+        <translation>Välj katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1660"/>
         <source>Select folder</source>
-        <translation type="unfinished"/>
+        <translation>Välj mapp</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1689"/>
         <source>Greater than</source>
-        <translation type="unfinished"/>
+        <translation>Större än</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1690"/>
         <source>Less than</source>
-        <translation type="unfinished"/>
+        <translation>Mindre än</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1691"/>
         <source>Between</source>
-        <translation type="unfinished"/>
+        <translation>Mellan</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1718"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1821"/>
         <source>Value</source>
-        <translation type="unfinished"/>
+        <translation>Värde</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1756"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1820"/>
         <source>Upper limit</source>
-        <translation type="unfinished"/>
+        <translation>Övre gräns</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1970"/>
         <source>Press Enter to confirm the keyword.</source>
-        <translation type="unfinished"/>
+        <translation>Tryck på Retur för att bekräfta nyckelordet.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1972"/>
         <source>Enter at least one keyword.</source>
-        <translation type="unfinished"/>
+        <translation>Ange minst ett nyckelord.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1984"/>
         <source>Press Enter to confirm the custom extension.</source>
-        <translation type="unfinished"/>
+        <translation>Tryck på Retur för att bekräfta den anpassade filändelsen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1986"/>
         <source>Enter custom extensions.</source>
-        <translation type="unfinished"/>
+        <translation>Ange anpassade filändelser.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1996"/>
         <source>Select at least one file type.</source>
-        <translation type="unfinished"/>
+        <translation>Välj minst en filtyp.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2007"/>
         <source>Select a location.</source>
-        <translation type="unfinished"/>
+        <translation>Välj en plats.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2086"/>
         <source>Enter a valid number of days between 1 and %1.</source>
-        <translation type="unfinished"/>
+        <translation>Ange ett giltigt antal dagar mellan 1 och %1.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2138"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2157"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2331"/>
         <source>Start date must not be later than end date.</source>
-        <translation type="unfinished"/>
+        <translation>Startdatumet får inte ligga efter slutdatumet.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2192"/>
@@ -8132,29 +8132,29 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2359"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2366"/>
         <source>Enter a value greater than 0.</source>
-        <translation type="unfinished"/>
+        <translation>Ange ett värde större än 0.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2194"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2361"/>
         <source>Size value is out of range.</source>
-        <translation type="unfinished"/>
+        <translation>Storleksvärdet ligger utanför intervallet.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2209"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2376"/>
         <source>Size upper limit must be greater than the lower limit.</source>
-        <translation type="unfinished"/>
+        <translation>Den övre storleksgränsen måste vara större än den undre.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2322"/>
         <source>Select a time range.</source>
-        <translation type="unfinished"/>
+        <translation>Välj ett tidsintervall.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2329"/>
         <source>Select at least a start or end date.</source>
-        <translation type="unfinished"/>
+        <translation>Välj minst ett startdatum eller slutdatum.</translation>
     </message>
 </context>
 <context>
@@ -8162,354 +8162,354 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="70"/>
         <source>Failed to save: the limit of self-created smart directories (%1) has been reached. Delete some directories and try again.</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att spara. Gränsen för egna smarta kataloger (%1) har nåtts. Ta bort några kataloger och försök igen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="78"/>
         <source>Failed to save: the configuration file exceeds the size limit (%1 MiB). Simplify the rule and try again.</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att spara. Konfigurationsfilen överskrider storleksgränsen (%1 MiB). Förenkla regeln och försök igen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="87"/>
         <source>Failed to save: the smart directory no longer exists. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att spara. Den smarta katalogen finns inte längre. Dina ändringar finns kvar. Försök igen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="94"/>
         <source>Failed to save: the smart directory was modified in another window. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att spara. Den smarta katalogen ändrades i ett annat fönster. Dina ändringar finns kvar. Försök igen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="102"/>
         <source>Failed to save: the local configuration file cannot be written or disk space is insufficient. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att spara. Det går inte att skriva till den lokala konfigurationsfilen eller så är diskutrymmet otillräckligt. Dina ändringar finns kvar. Försök igen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="108"/>
         <source>Failed to save: %1. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att spara: %1. Dina ändringar finns kvar. Försök igen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="117"/>
         <source>No valid location</source>
-        <translation type="unfinished"/>
+        <translation>Ingen giltig plats</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="120"/>
         <source>Search targets are unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Sökmålen är inte tillgängliga</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="123"/>
         <source>Duplicate time field</source>
-        <translation type="unfinished"/>
+        <translation>Dubblerat tidsfält</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="126"/>
         <source>Search failed</source>
-        <translation type="unfinished"/>
+        <translation>Sökningen misslyckades</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="285"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="378"/>
         <source>Discard changes?</source>
-        <translation type="unfinished"/>
+        <translation>Vill du förkasta ändringarna?</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="343"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="620"/>
         <source>Close</source>
-        <translation type="unfinished"/>
+        <translation>Stäng</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="357"/>
         <source>The smart directory rule has not been saved. Discarding will lose the entered description, conditions, and name, and restore the previous page.</source>
-        <translation type="unfinished"/>
+        <translation>Regeln för den smarta katalogen har inte sparats. Om du förkastar ändringarna försvinner beskrivningen, villkoren och namnet du angett, och föregående sida visas igen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="398"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="813"/>
         <source>Cancel</source>
-        <translation type="unfinished"/>
+        <translation>Avbryt</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="408"/>
         <source>Discard</source>
-        <translation type="unfinished"/>
+        <translation>Förkasta</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="493"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="607"/>
         <source>Edit smart directory</source>
-        <translation type="unfinished"/>
+        <translation>Redigera smart katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="494"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="608"/>
         <source>New smart directory</source>
-        <translation type="unfinished"/>
+        <translation>Ny smart katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="643"/>
         <source>Describe the file collection</source>
-        <translation type="unfinished"/>
+        <translation>Beskriv filsamlingen</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="655"/>
         <source>For example: invoice PDFs modified in the last 30 days</source>
-        <translation type="unfinished"/>
+        <translation>Till exempel PDF-fakturor som ändrats de senaste 30 dagarna</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="677"/>
         <source>Classification conditions</source>
-        <translation type="unfinished"/>
+        <translation>Klassificeringsvillkor</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="724"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1202"/>
         <source>Add condition</source>
-        <translation type="unfinished"/>
+        <translation>Lägg till villkor</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="748"/>
         <source>Name</source>
-        <translation type="unfinished"/>
+        <translation>Namn</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="761"/>
         <source>Restore auto name</source>
-        <translation type="unfinished"/>
+        <translation>Återställ automatiskt namn</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="820"/>
         <source>Save</source>
-        <translation type="unfinished"/>
+        <translation>Spara</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1585"/>
         <source>Searching locally...</source>
-        <translation type="unfinished"/>
+        <translation>Söker lokalt …</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1587"/>
         <source>Found %1 files</source>
-        <translation type="unfinished"/>
+        <translation>Hittade %1 filer</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1589"/>
         <source>No matching files found</source>
-        <translation type="unfinished"/>
+        <translation>Inga matchande filer hittades</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1591"/>
         <source>Found %1 files (partial results)</source>
-        <translation type="unfinished"/>
+        <translation>Hittade %1 filer (delresultat)</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1595"/>
         <source>Search failed: %1</source>
-        <translation type="unfinished"/>
+        <translation>Sökningen misslyckades: %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1766"/>
         <source>Add at least one condition before saving.</source>
-        <translation type="unfinished"/>
+        <translation>Lägg till minst ett villkor innan du sparar.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1855"/>
         <source>Unable to build the smart directory rule.</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att skapa regeln för den smarta katalogen.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="62"/>
         <source>last</source>
-        <translation type="unfinished"/>
+        <translation>senaste</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="64"/>
         <source>days</source>
-        <translation type="unfinished"/>
+        <translation>dagar</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="438"/>
         <source>Keyword</source>
-        <translation type="unfinished"/>
+        <translation>Nyckelord</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="440"/>
         <source>File type</source>
-        <translation type="unfinished"/>
+        <translation>Filtyp</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="442"/>
         <source>Time</source>
-        <translation type="unfinished"/>
+        <translation>Tid</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="444"/>
         <source>Location</source>
-        <translation type="unfinished"/>
+        <translation>Plats</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="446"/>
         <source>Size</source>
-        <translation type="unfinished"/>
+        <translation>Storlek</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="454"/>
         <source>Word document</source>
-        <translation type="unfinished"/>
+        <translation>Word-dokument</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="455"/>
         <source>PDF document</source>
-        <translation type="unfinished"/>
+        <translation>PDF-dokument</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="456"/>
         <source>Excel spreadsheet</source>
-        <translation type="unfinished"/>
+        <translation>Excel-kalkylblad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="457"/>
         <source>PPT presentation</source>
-        <translation type="unfinished"/>
+        <translation>PowerPoint-presentation</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="458"/>
         <source>Documents</source>
-        <translation type="unfinished"/>
+        <translation>Dokument</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="459"/>
         <source>Spreadsheets</source>
-        <translation type="unfinished"/>
+        <translation>Kalkylblad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="460"/>
         <source>Presentations</source>
-        <translation type="unfinished"/>
+        <translation>Presentationer</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="461"/>
         <source>Images</source>
-        <translation type="unfinished"/>
+        <translation>Bilder</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="462"/>
         <source>Videos</source>
-        <translation type="unfinished"/>
+        <translation>Videor</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="463"/>
         <source>Audio</source>
-        <translation type="unfinished"/>
+        <translation>Ljud</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="464"/>
         <source>Archives</source>
-        <translation type="unfinished"/>
+        <translation>Arkiv</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="465"/>
         <source>Applications</source>
-        <translation type="unfinished"/>
+        <translation>Program</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="466"/>
         <source>Design files</source>
-        <translation type="unfinished"/>
+        <translation>Designfiler</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="481"/>
         <source>Created</source>
-        <translation type="unfinished"/>
+        <translation>Skapad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="483"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="489"/>
         <source>Modified</source>
-        <translation type="unfinished"/>
+        <translation>Ändrad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="485"/>
         <source>Accessed</source>
-        <translation type="unfinished"/>
+        <translation>Åtkomst</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="487"/>
         <source>Created or modified</source>
-        <translation type="unfinished"/>
+        <translation>Skapad eller ändrad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="496"/>
         <source>Today</source>
-        <translation type="unfinished"/>
+        <translation>I dag</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="498"/>
         <source>Yesterday</source>
-        <translation type="unfinished"/>
+        <translation>I går</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="500"/>
         <source>Day before yesterday</source>
-        <translation type="unfinished"/>
+        <translation>I förrgår</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="502"/>
         <source>This week</source>
-        <translation type="unfinished"/>
+        <translation>Den här veckan</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="504"/>
         <source>Last week</source>
-        <translation type="unfinished"/>
+        <translation>Förra veckan</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="506"/>
         <source>This month</source>
-        <translation type="unfinished"/>
+        <translation>Den här månaden</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="508"/>
         <source>Last month</source>
-        <translation type="unfinished"/>
+        <translation>Förra månaden</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="510"/>
         <source>This year</source>
-        <translation type="unfinished"/>
+        <translation>I år</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="512"/>
         <source>Last year</source>
-        <translation type="unfinished"/>
+        <translation>Förra året</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="658"/>
         <source>Smart Directory</source>
-        <translation type="unfinished"/>
+        <translation>Smart katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="735"/>
         <source>The description must not exceed %1 characters.</source>
-        <translation type="unfinished"/>
+        <translation>Beskrivningen får inte vara längre än %1 tecken.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="743"/>
         <source>Enter a directory name.</source>
-        <translation type="unfinished"/>
+        <translation>Ange ett katalognamn.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="746"/>
         <source>The name cannot contain only whitespace.</source>
-        <translation type="unfinished"/>
+        <translation>Namnet får inte bestå enbart av blanktecken.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="748"/>
         <source>The name must not exceed 64 characters.</source>
-        <translation type="unfinished"/>
+        <translation>Namnet får inte vara längre än 64 tecken.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="909"/>
@@ -8518,12 +8518,12 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="930"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="935"/>
         <source>Invalid condition.</source>
-        <translation type="unfinished"/>
+        <translation>Ogiltigt villkor.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="927"/>
         <source>Select at least one location.</source>
-        <translation type="unfinished"/>
+        <translation>Välj minst en plats.</translation>
     </message>
 </context>
 <context>
@@ -8531,17 +8531,17 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="125"/>
         <source>All</source>
-        <translation type="unfinished"/>
+        <translation>Alla</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="126"/>
         <source>System recommendations</source>
-        <translation type="unfinished"/>
+        <translation>Systemrekommendationer</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomecontrols.cpp" line="128"/>
         <source>My directories</source>
-        <translation type="unfinished"/>
+        <translation>Mina kataloger</translation>
     </message>
 </context>
 <context>
@@ -8549,104 +8549,104 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="164"/>
         <source>New smart directory</source>
-        <translation type="unfinished"/>
+        <translation>Ny smart katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="280"/>
         <source>System recommendation</source>
-        <translation type="unfinished"/>
+        <translation>Systemrekommendation</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="295"/>
         <source>My directory</source>
-        <translation type="unfinished"/>
+        <translation>Min katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="305"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="306"/>
         <source>Cannot load</source>
-        <translation type="unfinished"/>
+        <translation>Det går inte att läsa in</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="414"/>
         <source>No smart directories yet. Create one to get started.</source>
-        <translation type="unfinished"/>
+        <translation>Det finns inga smarta kataloger ännu. Skapa en för att komma igång.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="420"/>
         <source>Create a smart directory, or restore system recommendations from the context menu.</source>
-        <translation type="unfinished"/>
+        <translation>Skapa en smart katalog eller återställ systemrekommendationer från snabbmenyn.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="423"/>
         <source>No matching smart directories.</source>
-        <translation type="unfinished"/>
+        <translation>Inga matchande smarta kataloger.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="437"/>
         <source>Reached the limit (%1)</source>
-        <translation type="unfinished"/>
+        <translation>Gränsen (%1) har nåtts</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="617"/>
         <source>Open in new window</source>
-        <translation type="unfinished"/>
+        <translation>Öppna i nytt fönster</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="622"/>
         <source>Open in new tab</source>
-        <translation type="unfinished"/>
+        <translation>Öppna i ny flik</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="631"/>
         <source>Edit</source>
-        <translation type="unfinished"/>
+        <translation>Redigera</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="636"/>
         <source>Hide</source>
-        <translation type="unfinished"/>
+        <translation>Dölj</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="642"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="749"/>
         <source>Delete</source>
-        <translation type="unfinished"/>
+        <translation>Ta bort</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="660"/>
         <source>Restore hidden recommendations</source>
-        <translation type="unfinished"/>
+        <translation>Återställ dolda rekommendationer</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="670"/>
         <source>Restore all</source>
-        <translation type="unfinished"/>
+        <translation>Återställ alla</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="741"/>
         <source>Delete smart directory?</source>
-        <translation type="unfinished"/>
+        <translation>Vill du ta bort den smarta katalogen?</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="742"/>
         <source>&quot;%1&quot; and its rule will be deleted. Original files and other smart directories are not affected.</source>
-        <translation type="unfinished"/>
+        <translation>”%1” och dess regel tas bort. Originalfilerna och andra smarta kataloger påverkas inte.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="748"/>
         <source>Cancel</source>
-        <translation type="unfinished"/>
+        <translation>Avbryt</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="756"/>
         <source>Smart directory operation failed</source>
-        <translation type="unfinished"/>
+        <translation>Åtgärden för den smarta katalogen misslyckades</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="757"/>
         <source>Unknown error</source>
-        <translation type="unfinished"/>
+        <translation>Okänt fel</translation>
     </message>
 </context>
 <context>
@@ -8654,22 +8654,22 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="240"/>
         <source>Open file location</source>
-        <translation type="unfinished"/>
+        <translation>Öppna filplats</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="247"/>
         <source>Remove from this smart directory</source>
-        <translation type="unfinished"/>
+        <translation>Ta bort från den här smarta katalogen</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="385"/>
         <source>Unable to remove. The removal limit for this directory has been reached.</source>
-        <translation type="unfinished"/>
+        <translation>Det går inte att ta bort. Gränsen för borttagning i den här katalogen har nåtts.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/menus/smartdirmenuscene.cpp" line="392"/>
         <source>Failed to remove from smart directory</source>
-        <translation type="unfinished"/>
+        <translation>Det gick inte att ta bort från den smarta katalogen</translation>
     </message>
 </context>
 <context>
@@ -8677,283 +8677,283 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="296"/>
         <source>Classification conditions</source>
-        <translation type="unfinished"/>
+        <translation>Klassificeringsvillkor</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="313"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="314"/>
         <source>Show all conditions</source>
-        <translation type="unfinished"/>
+        <translation>Visa alla villkor</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="323"/>
         <source>Some search targets or locations are unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Vissa sökmål eller platser är inte tillgängliga</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="324"/>
         <source>Search warning</source>
-        <translation type="unfinished"/>
+        <translation>Sökvarning</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="333"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="334"/>
         <source>Refresh</source>
-        <translation type="unfinished"/>
+        <translation>Uppdatera</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="342"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="343"/>
         <source>Edit rule</source>
-        <translation type="unfinished"/>
+        <translation>Redigera regel</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="525"/>
         <source>Show hidden conditions</source>
-        <translation type="unfinished"/>
+        <translation>Visa dolda villkor</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="597"/>
         <source>Unavailable location: %1</source>
-        <translation type="unfinished"/>
+        <translation>Otillgänglig plats: %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="603"/>
         <source>Unavailable target: %1</source>
-        <translation type="unfinished"/>
+        <translation>Otillgängligt mål: %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="616"/>
         <source>Search is unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Sökning är inte tillgänglig</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="617"/>
         <source>(Click to open search settings)</source>
-        <translation type="unfinished"/>
+        <translation>(Klicka för att öppna sökinställningarna)</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="22"/>
         <source>created</source>
-        <translation type="unfinished"/>
+        <translation>skapad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="24"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="30"/>
         <source>modified</source>
-        <translation type="unfinished"/>
+        <translation>ändrad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="26"/>
         <source>accessed</source>
-        <translation type="unfinished"/>
+        <translation>åtkomst</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="28"/>
         <source>created or modified</source>
-        <translation type="unfinished"/>
+        <translation>skapad eller ändrad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="37"/>
         <source>today</source>
-        <translation type="unfinished"/>
+        <translation>i dag</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="39"/>
         <source>yesterday</source>
-        <translation type="unfinished"/>
+        <translation>i går</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="41"/>
         <source>the day before yesterday</source>
-        <translation type="unfinished"/>
+        <translation>i förrgår</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="43"/>
         <source>this week</source>
-        <translation type="unfinished"/>
+        <translation>den här veckan</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="45"/>
         <source>last week</source>
-        <translation type="unfinished"/>
+        <translation>förra veckan</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="47"/>
         <source>this month</source>
-        <translation type="unfinished"/>
+        <translation>den här månaden</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="49"/>
         <source>last month</source>
-        <translation type="unfinished"/>
+        <translation>förra månaden</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="51"/>
         <source>this year</source>
-        <translation type="unfinished"/>
+        <translation>i år</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="53"/>
         <source>last year</source>
-        <translation type="unfinished"/>
+        <translation>förra året</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="65"/>
         <source>last</source>
-        <translation type="unfinished"/>
+        <translation>senaste</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="67"/>
         <source>days</source>
-        <translation type="unfinished"/>
+        <translation>dagar</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="95"/>
         <source>Fixed range</source>
-        <translation type="unfinished"/>
+        <translation>Fast intervall</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="96"/>
         <source>Recalculated on refresh</source>
-        <translation type="unfinished"/>
+        <translation>Beräknas på nytt vid uppdatering</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="100"/>
         <source>Creation time</source>
-        <translation type="unfinished"/>
+        <translation>Skapandetid</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="103"/>
         <source>Modification time</source>
-        <translation type="unfinished"/>
+        <translation>Ändringstid</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="106"/>
         <source>Access time</source>
-        <translation type="unfinished"/>
+        <translation>Åtkomsttid</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="109"/>
         <source>Creation or modification time</source>
-        <translation type="unfinished"/>
+        <translation>Skapande- eller ändringstid</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="118"/>
         <source>Word</source>
-        <translation type="unfinished"/>
+        <translation>Word</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="119"/>
         <source>PDF</source>
-        <translation type="unfinished"/>
+        <translation>PDF</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="120"/>
         <source>Excel</source>
-        <translation type="unfinished"/>
+        <translation>Excel</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="121"/>
         <source>PPT</source>
-        <translation type="unfinished"/>
+        <translation>PowerPoint</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="122"/>
         <source>Documents</source>
-        <translation type="unfinished"/>
+        <translation>Dokument</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="123"/>
         <source>Spreadsheets</source>
-        <translation type="unfinished"/>
+        <translation>Kalkylblad</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="124"/>
         <source>Presentations</source>
-        <translation type="unfinished"/>
+        <translation>Presentationer</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="125"/>
         <source>Images</source>
-        <translation type="unfinished"/>
+        <translation>Bilder</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="126"/>
         <source>Videos</source>
-        <translation type="unfinished"/>
+        <translation>Videor</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="127"/>
         <source>Audio</source>
-        <translation type="unfinished"/>
+        <translation>Ljud</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="128"/>
         <source>Archives</source>
-        <translation type="unfinished"/>
+        <translation>Arkiv</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="129"/>
         <source>Applications</source>
-        <translation type="unfinished"/>
+        <translation>Program</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="130"/>
         <source>Design files</source>
-        <translation type="unfinished"/>
+        <translation>Designfiler</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="143"/>
         <source>file name</source>
-        <translation type="unfinished"/>
+        <translation>filnamn</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="145"/>
         <source>content</source>
-        <translation type="unfinished"/>
+        <translation>innehåll</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="147"/>
         <source>OCR</source>
-        <translation type="unfinished"/>
+        <translation>OCR</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="149"/>
         <source>Search in: %1</source>
-        <translation type="unfinished"/>
+        <translation>Sök i: %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="191"/>
         <source>Between %1-%2 %3</source>
-        <translation type="unfinished"/>
+        <translation>Mellan %1 och %2 %3</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="194"/>
         <source>Between %1 and %2</source>
-        <translation type="unfinished"/>
+        <translation>Mellan %1 och %2</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="198"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="203"/>
         <source>Greater than %1</source>
-        <translation type="unfinished"/>
+        <translation>Större än %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="199"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="205"/>
         <source>Less than %1</source>
-        <translation type="unfinished"/>
+        <translation>Mindre än %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="200"/>
         <source>%1 and %2</source>
-        <translation type="unfinished"/>
+        <translation>%1 och %2</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="219"/>
         <source>Current folder only</source>
-        <translation type="unfinished"/>
+        <translation>Endast aktuell mapp</translation>
     </message>
 </context>
 <context>
@@ -8962,7 +8962,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/smartdirectory.cpp" line="56"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/smartdirectory.cpp" line="57"/>
         <source>Smart Directory</source>
-        <translation type="unfinished"/>
+        <translation>Smart katalog</translation>
     </message>
 </context>
 <context>
