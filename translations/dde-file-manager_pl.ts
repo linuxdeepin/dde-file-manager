@@ -8183,12 +8183,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="102"/>
         <source>Failed to save: the local configuration file cannot be written or disk space is insufficient. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Nie udało się zapisać: plik konfiguracyjny nie posiada uprawnień zapisu lub zabrakło miejsca na dysku. Aktualne zmiany zostały zachowane; spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="108"/>
         <source>Failed to save: %1. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>Nie udało się zapisać: %1. Aktualne zmiany zostały zachowane; spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="117"/>
