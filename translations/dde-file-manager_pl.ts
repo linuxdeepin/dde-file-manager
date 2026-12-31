@@ -1754,7 +1754,7 @@ Wprowadź nazwę użytkownika i hasło dla %1</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/utils/vaulthelper.cpp" line="296"/>
         <source>Auto lock</source>
-        <translation>Automatyczne zablokuj</translation>
+        <translation>Automatyczna blokada</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/utils/vaulthelper.cpp" line="300"/>
@@ -2136,7 +2136,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="592"/>
         <source>Recovery key export path cannot be a symlink or non-directory!</source>
-        <translation>Ścieżka eksportu klucza nie może być powiązaniem symbolicznym lub nie-katalogiem!</translation>
+        <translation>Ścieżka eksportu klucza nie może być dowiązaniem symbolicznym lub nie-katalogiem!</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/utils/encryptutils.cpp" line="600"/>
@@ -6901,7 +6901,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="170"/>
         <source>%1 burning is not supported</source>
-        <translation>Wypalanie %1 jest nie jest wspierane</translation>
+        <translation>Wypalanie %1 nie jest wspierane</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="174"/>
@@ -8086,7 +8086,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1970"/>
         <source>Press Enter to confirm the keyword.</source>
-        <translation>Kliknij Enter, aby zatwierdzić hasło kluczowe.</translation>
+        <translation>Naciśnij Enter, aby zatwierdzić hasło kluczowe.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1972"/>
@@ -8096,7 +8096,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1984"/>
         <source>Press Enter to confirm the custom extension.</source>
-        <translation>Kliknij Enter, aby zatwierdzić własne rozszerzenie.</translation>
+        <translation>Naciśnij Enter, aby zatwierdzić własne rozszerzenie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1986"/>
@@ -8123,7 +8123,7 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2157"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2331"/>
         <source>Start date must not be later than end date.</source>
-        <translation>Data rozpoczęcia nie może zaczynać się później niż zakończenia.</translation>
+        <translation>Data rozpoczęcia nie może być późniejsza niż data zakończenia.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2192"/>
@@ -8168,7 +8168,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="78"/>
         <source>Failed to save: the configuration file exceeds the size limit (%1 MiB). Simplify the rule and try again.</source>
-        <translation>Nie udało się zapisać: przekroczono rozmiar (%1 MiB) pliku konfiguracyjnego. Zmniejsz ilość warunków i spróbuj ponownie.</translation>
+        <translation>Nie udało się zapisać: przekroczono rozmiar (%1 MiB) pliku konfiguracyjnego. Zmniejsz liczbę warunków i spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="87"/>
@@ -8304,7 +8304,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1591"/>
         <source>Found %1 files (partial results)</source>
-        <translation>Znaleziono %1 plików (połowiczne wyniki)</translation>
+        <translation>Znaleziono %1 plików (częściowe wyniki)</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1595"/>
@@ -9661,7 +9661,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/common/dfmplugin-utils/shred/fileshredworker.cpp" line="352"/>
         <source>The file has been moved or the process has exited</source>
-        <translation>Plik został przeniesiony lub proces zakończył prace</translation>
+        <translation>Plik został przeniesiony lub proces zakończył pracę</translation>
     </message>
 </context>
 <context>
@@ -9956,7 +9956,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/recoverykeyview.cpp" line="37"/>
         <source>Input the 32-digit recovery key</source>
-        <translation>Wprowadź 32 cyfrowy klucz odzyskiwania</translation>
+        <translation>Wprowadź 32-cyfrowy klucz przywracania</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/unlockview/recoverykeyview.cpp" line="65"/>
@@ -10632,7 +10632,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/vaultcreatepage.cpp" line="192"/>
         <source>Failed to create vault: Unknown encryption method!</source>
-        <translation>Nie udało utworzyć skarbca: Nieznana metoda szyfrowania!</translation>
+        <translation>Nie udało się utworzyć skarbca: Nieznana metoda szyfrowania!</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/vaultcreatepage.cpp" line="205"/>
@@ -10784,7 +10784,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="69"/>
         <source>Input the 32-digit recovery key</source>
-        <translation>Wprowadź 32 cyfrowy klucz odzyskiwania</translation>
+        <translation>Wprowadź 32-cyfrowy klucz przywracania</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebyrecoverykeyview.cpp" line="132"/>
