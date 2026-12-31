@@ -14,7 +14,11 @@
 #include <dfm-base/utils/universalutils.h>
 #include <dfm-base/utils/filenamesorter.h>
 #include <dfm-base/utils/fileutils.h>
+#include <dfm-base/utils/protocolutils.h>
+#include <dfm-base/utils/systempathutil.h>
 #include <dfm-framework/event/event.h>
+
+#include <dfm-io/dfmio_utils.h>
 
 #include <QMimeData>
 #include <QDebug>
@@ -22,8 +26,137 @@
 #include <QStack>
 #include <QTreeView>
 
+#include <algorithm>
+
 DPSIDEBAR_USE_NAMESPACE
 DFMBASE_USE_NAMESPACE
+
+namespace {
+
+bool isFastLocalFileUrl(const QUrl &url)
+{
+    return url.isValid() && url.isLocalFile()
+            && url.host().isEmpty() && url.userInfo().isEmpty()
+            && !ProtocolUtils::isRemoteFile(url);
+}
+
+struct NormalizedUrlSet
+{
+    QSet<QString> keys;
+    QSet<QUrl> unkeyed;
+
+    void insert(const QUrl &url)
+    {
+        const QString key = urlIndexKey(url);
+        if (key.isEmpty())
+            unkeyed.insert(url);
+        else
+            keys.insert(key);
+    }
+
+    bool contains(const QUrl &url) const
+    {
+        const QString key = urlIndexKey(url);
+        return key.isEmpty() ? unkeyed.contains(url) : keys.contains(key);
+    }
+};
+
+QString parentPathKey(const QUrl &url)
+{
+    const QString path = url.path();
+    const int slash = path.lastIndexOf('/');
+    return slash >= 0 ? path.left(slash + 1) : QString();
+}
+
+QSet<QString> loadParentHideList(const QString &parentPathKey)
+{
+    if (parentPathKey.isEmpty())
+        return {};
+    return DFMIO::DFMUtils::hideListFromUrl(
+            QUrl::fromLocalFile(parentPathKey + QStringLiteral(".hidden")));
+}
+
+SideBarItem *createPartitionSubItem(const QUrl &url, const QString &group,
+                                    const QIcon &folderIcon, bool showHidden,
+                                    const QSet<QString> *parentHideList,
+                                    ItemInfo *outInfo)
+{
+    QString fileName;
+    if (isFastLocalFileUrl(url)) {
+        const QString name = url.fileName();
+        if (!name.isEmpty()) {
+            if (!showHidden) {
+                const bool hidden = name.startsWith('.')
+                        || (parentHideList && parentHideList->contains(name));
+                if (hidden) {
+                    fmInfo() << "Hidden file created and not hidden files should not be displayed" << url;
+                    return nullptr;
+                }
+
+                // Hide system-default hidden directories (e.g. /<mount-point>/root, /<mount-point>/lost+found)
+                // to keep the sidebar sub-tree consistent with the file view, which filters them via
+                // FileSortWorker::isDefaultHiddenFile.
+                if (FileUtils::isDefaultHiddenFile(url)) {
+                    fmInfo() << "Default hidden directory should not be displayed in sidebar" << url;
+                    return nullptr;
+                }
+            }
+
+            fileName = SystemPathUtil::instance()->systemPathDisplayNameByPath(url.path());
+            if (fileName.isEmpty())
+                fileName = name;
+        }
+    }
+
+    if (fileName.isEmpty()) {
+        auto info = InfoFactory::create<FileInfo>(url, dfmbase::Global::kCreateFileInfoSync);
+        if (!info) {
+            fmWarning() << "Failed to create FileInfo instance!" << url;
+            return nullptr;
+        }
+
+        if (info->isAttributes(FileInfo::FileIsType::kIsHidden) && !showHidden) {
+            fmInfo() << "Hidden file created and not hidden files should not be displayed" << url;
+            return nullptr;
+        }
+
+        // Hide system-default hidden directories (e.g. /<mount-point>/root, /<mount-point>/lost+found)
+        // to keep the sidebar sub-tree consistent with the file view, which filters them via
+        // FileSortWorker::isDefaultHiddenFile.
+        if (!showHidden && FileUtils::isDefaultHiddenFile(url)) {
+            fmInfo() << "Default hidden directory should not be displayed in sidebar" << url;
+            return nullptr;
+        }
+
+        // Use the file-view display name (translated via SystemPathUtil) so XDG directories
+        // (Desktop/Documents/...) and /home/<user> show localized names (桌面/文档/主目录) in the
+        // sidebar tree, consistent with the workspace file view.
+        fileName = info->displayOf(DisPlayInfoType::kFileDisplayName);
+        if (fileName.isEmpty())
+            fileName = info->fileName();
+    }
+
+    SideBarItem *item = new SideBarItem(folderIcon, fileName, group, url);
+
+    ItemInfo itemInfo = ItemInfo(url, { { PropertyKey::kItemExpandable, true },
+                                        { PropertyKey::kFinalUrl, url },
+                                        { PropertyKey::kGroup, group },
+                                        { PropertyKey::kDisplayName, fileName } });
+    if (outInfo)
+        *outInfo = itemInfo;
+
+    item->setExpandable(true);
+
+    // Sub-items are not editable and not draggable.
+    Qt::ItemFlags flags = item->flags();
+    flags &= ~Qt::ItemIsEditable;
+    flags &= ~Qt::ItemIsDragEnabled;
+    item->setFlags(flags);
+
+    return item;
+}
+
+}   // namespace
 
 /*!
  * \class SideBarModel
@@ -525,32 +658,143 @@ void SideBarModel::addSubItems(const QModelIndex &index, const QList<QUrl> &urls
         return;
     }
 
-    QSet<QUrl> urlSet(urls.begin(), urls.end());
+    NormalizedUrlSet urlSet;
+    for (const QUrl &url : urls)
+        urlSet.insert(url);
 
-    QSet<QUrl> existingSet;
+    NormalizedUrlSet existingSet;
     for (int i = 0; i < parentItem->rowCount(); ++i) {
         SideBarItem *child = static_cast<SideBarItem *>(parentItem->child(i));
         if (child)
             existingSet.insert(child->url());
     }
 
+    QList<int> staleRows;
+    QList<QUrl> staleUrls;
     for (int i = parentItem->rowCount() - 1; i >= 0; --i) {
         SideBarItem *child = static_cast<SideBarItem *>(parentItem->child(i));
         if (child && !urlSet.contains(child->url())) {
-            SideBarInfoCacheMananger::instance()->removeItemInfoCache(child->url());
-            parentItem->removeRow(i);
+            staleUrls.append(child->url());
+            staleRows.append(i);
         }
     }
+    if (!staleUrls.isEmpty()) {
+        SideBarInfoCacheMananger::instance()->removeItemInfoCaches(staleUrls);
+        // staleRows 为降序，连续区间从高往低批量删除，避免逐行移动模型数据。
+        int rangeEnd = staleRows.first();
+        int rangeStart = rangeEnd;
+        for (int k = 1; k < staleRows.size(); ++k) {
+            if (staleRows.at(k) == rangeStart - 1) {
+                rangeStart = staleRows.at(k);
+            } else {
+                parentItem->removeRows(rangeStart, rangeEnd - rangeStart + 1);
+                rangeEnd = staleRows.at(k);
+                rangeStart = rangeEnd;
+            }
+        }
+        parentItem->removeRows(rangeStart, rangeEnd - rangeStart + 1);
+    }
 
-    // Preserve the order of the incoming list (already sorted by
-    // TraversalDirThread via FileNameSorter) rather than iterating over a
-    // QSet (which discards order). addSubItem inserts each new item at the
-    // correct position relative to existing children; since the incoming list
-    // is already sorted, the linear scan in addSubItem hits the best case
-    // (append at end) for each item, giving overall O(n) on the batch path.
+    // 批量构建新子项，避免逐项查重、逐项缓存查找和 O(n²) 线性插入。
+    // 新项先按 FileNameSorter 排序，再批量插入，保持与原先逐项插入相同的顺序。
+    QSet<QString> seenUrlKeys;
+    const int remainingCount = parentItem->rowCount();
+    for (int i = 0; i < remainingCount; ++i) {
+        SideBarItem *child = static_cast<SideBarItem *>(parentItem->child(i));
+        if (!child)
+            continue;
+        const QString key = urlIndexKey(child->url());
+        if (!key.isEmpty())
+            seenUrlKeys.insert(key);
+    }
+
+    struct PendingItem {
+        SideBarItem *item { nullptr };
+        ItemInfo info;
+        QByteArray sortKey;
+    };
+    QList<PendingItem> pending;
+    pending.reserve(urls.size());
+
+    const bool showHidden = Application::instance()->genericAttribute(dfmbase::Application::kShowedHiddenFiles).toBool();
+    const QString group = parentItem->group();
+    const QIcon folderIcon = QIcon::fromTheme("folder");
+    QHash<QString, QSet<QString>> hideListCache;
+
     for (const QUrl &url : urls) {
-        if (!existingSet.contains(url))
-            addSubItem(index, url);
+        if (existingSet.contains(url))
+            continue;
+
+        const QString key = urlIndexKey(url);
+        if (!key.isEmpty()) {
+            if (seenUrlKeys.contains(key))
+                continue;
+            seenUrlKeys.insert(key);
+        }
+
+        const QSet<QString> *parentHideList = nullptr;
+        if (!showHidden && isFastLocalFileUrl(url)) {
+            const QString parentPath = parentPathKey(url);
+            auto hideIt = hideListCache.find(parentPath);
+            if (hideIt == hideListCache.end())
+                hideIt = hideListCache.insert(parentPath, loadParentHideList(parentPath));
+            parentHideList = &hideIt.value();
+        }
+
+        ItemInfo info;
+        SideBarItem *item = createPartitionSubItem(url, group, folderIcon, showHidden,
+                                                   parentHideList, &info);
+        if (!item)
+            continue;
+
+        pending.append({ item, info, FileNameSorter::sortKey(item->text()) });
+    }
+
+    if (pending.isEmpty())
+        return;
+
+    std::stable_sort(pending.begin(), pending.end(), [](const PendingItem &a, const PendingItem &b) {
+        return a.sortKey < b.sortKey;
+    });
+
+    QList<QStandardItem *> items;
+    items.reserve(pending.size());
+    auto *cache = SideBarInfoCacheMananger::instance();
+    for (const PendingItem &entry : pending) {
+        cache->addItemInfoCache(entry.info);
+        items.append(entry.item);
+    }
+
+    const int rowCount = parentItem->rowCount();
+    if (rowCount == 0) {
+        parentItem->insertRows(0, items);
+        return;
+    }
+
+    auto *firstChild = static_cast<SideBarItem *>(parentItem->child(0));
+    auto *lastChild = static_cast<SideBarItem *>(parentItem->child(rowCount - 1));
+    if (lastChild && !FileNameSorter::compare(pending.first().item->text(), lastChild->text(), Qt::AscendingOrder)) {
+        parentItem->insertRows(rowCount, items);
+        return;
+    }
+    if (firstChild && FileNameSorter::compare(pending.last().item->text(), firstChild->text(), Qt::AscendingOrder)) {
+        parentItem->insertRows(0, items);
+        return;
+    }
+
+    for (const PendingItem &entry : pending) {
+        int lo = 0;
+        int hi = parentItem->rowCount();
+        const QString newName = entry.item->text();
+        while (lo < hi) {
+            const int mid = (lo + hi) / 2;
+            auto *child = static_cast<SideBarItem *>(parentItem->child(mid));
+            if (child && FileNameSorter::compare(newName, child->text(), Qt::AscendingOrder))
+                hi = mid;
+            else
+                lo = mid + 1;
+        }
+        parentItem->insertRow(lo, entry.item);
     }
 }
 
@@ -588,27 +832,6 @@ void SideBarModel::onDirectoryRenamed(const QUrl &parentUrl, const QUrl &oldUrl,
 
 void SideBarModel::addSubItem(const QModelIndex &index, const QUrl &url)
 {
-    auto info = InfoFactory::create<FileInfo>(url, dfmbase::Global::kCreateFileInfoSync);
-    if (!info) {
-        fmWarning() << "Failed to create FileInfo instance!" << url;
-        return;
-    }
-
-    if (info->isAttributes(FileInfo::FileIsType::kIsHidden)
-        && !Application::instance()->genericAttribute(dfmbase::Application::kShowedHiddenFiles).toBool()) {
-        fmInfo() << "Hidden file created and not hidden files should not be displayed" << url;
-        return;
-    }
-
-    // Hide system-default hidden directories (e.g. /<mount-point>/root, /<mount-point>/lost+found)
-    // to keep the sidebar sub-tree consistent with the file view, which filters them via
-    // FileSortWorker::isDefaultHiddenFile.
-    if (!Application::instance()->genericAttribute(dfmbase::Application::kShowedHiddenFiles).toBool()
-        && FileUtils::isDefaultHiddenFile(url)) {
-        fmInfo() << "Default hidden directory should not be displayed in sidebar" << url;
-        return;
-    }
-
     SideBarItem *parentItem = itemFromIndex(index);
     if (!parentItem) {
         fmDebug() << "Failed to get parent item from index";
@@ -616,59 +839,45 @@ void SideBarModel::addSubItem(const QModelIndex &index, const QUrl &url)
     }
 
     // Skip if the child already exists.
-    int childCount = parentItem->rowCount();
+    const int childCount = parentItem->rowCount();
     for (int i = 0; i < childCount; ++i) {
         SideBarItem *childItem = dynamic_cast<SideBarItem *>(parentItem->child(i));
         if (childItem && DFMBASE_NAMESPACE::UniversalUtils::urlEquals(url, childItem->url()))
             return;
     }
 
-    QString group = parentItem->group();
-    // Use the file-view display name (translated via SystemPathUtil) so XDG directories
-    // (Desktop/Documents/...) and /home/<user> show localized names (桌面/文档/主目录) in the
-    // sidebar tree, consistent with the workspace file view.
-    QString fileName = info ? info->displayOf(DisPlayInfoType::kFileDisplayName) : "Unknown";
-    if (fileName.isEmpty())
-        fileName = info ? info->fileName() : "Unknown";
-    QIcon folderIcon = QIcon::fromTheme("folder");
-
-    SideBarItem *item = new SideBarItem(folderIcon, fileName, group, url);
-    if (!item) {
-        fmDebug() << "Failed to create new sidebar item";
-        return;
+    const bool showHidden = Application::instance()->genericAttribute(dfmbase::Application::kShowedHiddenFiles).toBool();
+    const QIcon folderIcon = QIcon::fromTheme("folder");
+    QSet<QString> parentHideList;
+    const QSet<QString> *hideListPtr = nullptr;
+    if (!showHidden && isFastLocalFileUrl(url)) {
+        parentHideList = loadParentHideList(parentPathKey(url));
+        hideListPtr = &parentHideList;
     }
+    ItemInfo itemInfo;
+    SideBarItem *item = createPartitionSubItem(url, parentItem->group(), folderIcon,
+                                               showHidden, hideListPtr, &itemInfo);
+    if (!item)
+        return;
 
-    ItemInfo itemInfo = ItemInfo(url, { { PropertyKey::kItemExpandable, true },
-                                        { PropertyKey::kFinalUrl, url },
-                                        { PropertyKey::kGroup, DefaultGroup::kDevice },
-                                        { PropertyKey::kDisplayName, fileName } });
     SideBarInfoCacheMananger::instance()->addItemInfoCache(itemInfo);
-
-    item->setExpandable(true);
-
-    // Sub-items are not editable and not draggable.
-    Qt::ItemFlags flags = item->flags();
-    flags &= ~Qt::ItemIsEditable;
-    flags &= ~Qt::ItemIsDragEnabled;
-    item->setFlags(flags);
 
     // Insert in sorted order using the global FileNameSorter (numeric-aware ICU
     // collation) so that the sidebar sub-tree ordering matches the file view,
     // title bar crumb completion, and desktop canvas.
-    QString newName = fileName;
-    int insertRow = childCount;
-    for (int i = 0; i < childCount; ++i) {
-        SideBarItem *childItem = dynamic_cast<SideBarItem *>(parentItem->child(i));
-        if (childItem) {
-            QString childName = childItem->text();
-            if (dfmbase::FileNameSorter::compare(newName, childName, Qt::AscendingOrder)) {
-                insertRow = i;
-                break;
-            }
-        }
+    const QString newName = item->text();
+    int lo = 0;
+    int hi = childCount;
+    while (lo < hi) {
+        const int mid = (lo + hi) / 2;
+        SideBarItem *childItem = dynamic_cast<SideBarItem *>(parentItem->child(mid));
+        if (childItem && FileNameSorter::compare(newName, childItem->text(), Qt::AscendingOrder))
+            hi = mid;
+        else
+            lo = mid + 1;
     }
 
-    parentItem->insertRow(insertRow, item);
+    parentItem->insertRow(lo, item);
 }
 
 void SideBarModel::removeSubItem(const QModelIndex &index, const QUrl &url)

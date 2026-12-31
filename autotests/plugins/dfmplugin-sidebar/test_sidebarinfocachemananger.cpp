@@ -423,3 +423,83 @@ TEST_F(UT_SideBarInfoCacheMananger, ClearLastSettingBindingKey)
     manager->clearLastSettingBindingKey();
     EXPECT_TRUE(manager->getLastSettingBindingKeys().isEmpty());
 }
+
+TEST_F(UT_SideBarInfoCacheMananger, UrlLookup_TrailingSlashUsesIndex)
+{
+    ItemInfo info;
+    info.url = QUrl::fromLocalFile("/home/slash");
+    info.group = DefaultGroup::kDevice;
+    info.displayName = "Slash";
+
+    ASSERT_TRUE(manager->addItemInfoCache(info));
+
+    const QUrl slashUrl = QUrl::fromLocalFile("/home/slash/");
+    EXPECT_TRUE(manager->contains(slashUrl));
+    EXPECT_TRUE(manager->contains(DefaultGroup::kDevice, slashUrl));
+    EXPECT_EQ(manager->itemInfo(DefaultGroup::kDevice, slashUrl).displayName, QString("Slash"));
+    EXPECT_EQ(manager->itemInfo(slashUrl).displayName, QString("Slash"));
+
+    EXPECT_TRUE(manager->removeItemInfoCache(DefaultGroup::kDevice, slashUrl));
+    EXPECT_FALSE(manager->contains(info.url));
+}
+
+TEST_F(UT_SideBarInfoCacheMananger, UpdateItemInfoCache_UrlChangedUpdatesIndex)
+{
+    ItemInfo oldInfo;
+    oldInfo.url = QUrl::fromLocalFile("/home/old-name");
+    oldInfo.group = DefaultGroup::kCommon;
+    oldInfo.displayName = "Old";
+
+    ASSERT_TRUE(manager->addItemInfoCache(oldInfo));
+
+    ItemInfo newInfo = oldInfo;
+    newInfo.url = QUrl::fromLocalFile("/home/new-name");
+    newInfo.displayName = "New";
+
+    ASSERT_TRUE(manager->updateItemInfoCache(oldInfo.url, newInfo));
+
+    EXPECT_FALSE(manager->contains(oldInfo.url));
+    EXPECT_TRUE(manager->contains(newInfo.url));
+    EXPECT_EQ(manager->itemInfo(newInfo.url).displayName, QString("New"));
+    EXPECT_EQ(manager->indexCacheList(DefaultGroup::kCommon).size(), 1);
+}
+
+TEST_F(UT_SideBarInfoCacheMananger, RemoveItemInfoCaches_BatchRemovesAndKeepsIndexValid)
+{
+    ItemInfo first;
+    first.url = QUrl::fromLocalFile("/home/batch-a");
+    first.group = DefaultGroup::kCommon;
+    first.displayName = "A";
+
+    ItemInfo second;
+    second.url = QUrl::fromLocalFile("/home/batch-b");
+    second.group = DefaultGroup::kCommon;
+    second.displayName = "B";
+
+    ItemInfo third;
+    third.url = QUrl::fromLocalFile("/home/batch-c");
+    third.group = DefaultGroup::kCommon;
+    third.displayName = "C";
+
+    ItemInfo device;
+    device.url = QUrl::fromLocalFile("/media/device-a");
+    device.group = DefaultGroup::kDevice;
+    device.displayName = "Device";
+
+    ASSERT_TRUE(manager->addItemInfoCache(first));
+    ASSERT_TRUE(manager->addItemInfoCache(second));
+    ASSERT_TRUE(manager->addItemInfoCache(third));
+    ASSERT_TRUE(manager->addItemInfoCache(device));
+
+    EXPECT_TRUE(manager->removeItemInfoCaches({ first.url, device.url }));
+    EXPECT_FALSE(manager->contains(first.url));
+    EXPECT_FALSE(manager->contains(device.url));
+    EXPECT_TRUE(manager->contains(second.url));
+    EXPECT_TRUE(manager->contains(third.url));
+    EXPECT_EQ(manager->itemInfo(second.url).displayName, QString("B"));
+
+    ItemInfo updatedSecond = second;
+    updatedSecond.displayName = "B2";
+    EXPECT_TRUE(manager->updateItemInfoCache(second.url, updatedSecond));
+    EXPECT_EQ(manager->itemInfo(second.url).displayName, QString("B2"));
+}

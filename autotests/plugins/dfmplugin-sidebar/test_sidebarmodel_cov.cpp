@@ -17,7 +17,10 @@
 #include "treemodels/sidebarmodel.h"
 #include "treeviews/sidebaritem.h"
 #include "dfmplugin_sidebar_global.h"
+#include "utils/sidebarinfocachemananger.h"
 
+#include <dfm-base/base/application/application.h>
+#include <dfm-base/base/schemefactory.h>
 #include <dfm-base/utils/universalutils.h>
 #include <dfm-base/dfm_global_defines.h>
 #include <dfm-framework/event/event.h>
@@ -26,6 +29,7 @@
 #include <QMimeData>
 #include <QUrl>
 #include <QTemporaryDir>
+#include <QFile>
 
 using namespace dfmplugin_sidebar;
 DFMBASE_USE_NAMESPACE
@@ -91,10 +95,10 @@ TEST_F(UT_SideBarModelCov, FindRowsByUrlRecursive_MissingUrl_EmptyList)
 
 TEST_F(UT_SideBarModelCov, AddSubItem_NoFileInfoFactory_RowNotAppended)
 {
-    // Arrange: the file:// info factory is not registered in this test binary,
-    // so addSubItem takes its "no item created" branch.
+    // Arrange: use a scheme that is not registered in this test binary so the
+    // fallback InfoFactory branch fails and no item is created.
     const int before = model->rowCount(groupIndex);
-    const QUrl newUrl = QUrl::fromLocalFile(tempDir.path() + "/added-sub");
+    const QUrl newUrl("nosuchscheme://unregistered/added-sub");
 
     // Act
     model->addSubItem(groupIndex, newUrl);
@@ -109,8 +113,8 @@ TEST_F(UT_SideBarModelCov, AddSubItems_NewUrls_RowsAppended)
     // Arrange
     const int before = model->rowCount(groupIndex);
     const QList<QUrl> urls {
-        QUrl::fromLocalFile(tempDir.path() + "/bulk-a"),
-        QUrl::fromLocalFile(tempDir.path() + "/bulk-b")
+        QUrl("nosuchscheme://unregistered/bulk-a"),
+        QUrl("nosuchscheme://unregistered/bulk-b")
     };
 
     // Act
@@ -119,6 +123,100 @@ TEST_F(UT_SideBarModelCov, AddSubItems_NewUrls_RowsAppended)
     // Assert: no info factory -> the existing child is dropped by the cleanup path
     EXPECT_EQ(model->rowCount(groupIndex), before - 1);
     EXPECT_TRUE(model->findRowsByUrlRecursive(urls.at(1), groupIndex).isEmpty());
+}
+
+TEST_F(UT_SideBarModelCov, AddSubItems_BatchSortsAndPreservesExisting)
+{
+    auto *cache = SideBarInfoCacheMananger::instance();
+    cache->cacheInfoMap.clear();
+
+    const QUrl alphaUrl = QUrl::fromLocalFile(tempDir.path() + "/alpha");
+    const QUrl middleUrl = QUrl::fromLocalFile(tempDir.path() + "/middle");
+    const QUrl zetaUrl = QUrl::fromLocalFile(tempDir.path() + "/zeta");
+
+    using CreateFileInfo = FileInfoPointer (*)(const QUrl &, Global::CreateFileInfoType, QString *);
+    stub.set_lamda(static_cast<CreateFileInfo>(&InfoFactory::create<FileInfo>),
+                   [](const QUrl &url, Global::CreateFileInfoType, QString *) -> FileInfoPointer {
+                       __DBG_STUB_INVOKE__
+                       return FileInfoPointer(new FileInfo(url));
+                   });
+    stub.set_lamda(VADDR(FileInfo, displayOf), [](FileInfo *info, const DisPlayInfoType type) -> QString {
+        __DBG_STUB_INVOKE__
+        return type == DisPlayInfoType::kFileDisplayName ? info->fileUrl().fileName() : QString();
+    });
+
+    auto *existingChild = static_cast<SideBarItem *>(separator->child(0));
+    ASSERT_NE(existingChild, nullptr);
+    existingChild->setText("child");
+
+    // Incoming urls are intentionally unsorted and contain a duplicate.
+    model->addSubItems(groupIndex, { zetaUrl, childUrl, alphaUrl, middleUrl, alphaUrl });
+
+    ASSERT_EQ(model->rowCount(groupIndex), 4);
+    EXPECT_EQ(model->itemFromIndex(model->index(0, 0, groupIndex))->text(), QString("alpha"));
+    EXPECT_EQ(model->itemFromIndex(model->index(1, 0, groupIndex))->text(), QString("child"));
+    EXPECT_EQ(model->itemFromIndex(model->index(2, 0, groupIndex))->text(), QString("middle"));
+    EXPECT_EQ(model->itemFromIndex(model->index(3, 0, groupIndex))->text(), QString("zeta"));
+    EXPECT_TRUE(cache->contains(DefaultGroup::kCommon, alphaUrl));
+    EXPECT_TRUE(cache->contains(DefaultGroup::kCommon, zetaUrl));
+
+    // A semantically equivalent URL with a trailing slash must not recreate the row.
+    SideBarItem *alphaItem = model->itemFromIndex(model->index(0, 0, groupIndex));
+    const QUrl alphaSlashUrl = QUrl::fromLocalFile(tempDir.path() + "/alpha/");
+    model->addSubItems(groupIndex, { childUrl, alphaSlashUrl, middleUrl, zetaUrl });
+    ASSERT_EQ(model->rowCount(groupIndex), 4);
+    EXPECT_EQ(model->itemFromIndex(model->index(0, 0, groupIndex)), alphaItem);
+
+    // Refresh removes stale children and keeps the surviving existing one.
+    const QUrl betaUrl = QUrl::fromLocalFile(tempDir.path() + "/beta");
+    model->addSubItems(groupIndex, { childUrl, betaUrl });
+
+    ASSERT_EQ(model->rowCount(groupIndex), 2);
+    EXPECT_EQ(model->itemFromIndex(model->index(0, 0, groupIndex))->text(), QString("beta"));
+    EXPECT_EQ(model->itemFromIndex(model->index(1, 0, groupIndex))->text(), QString("child"));
+    EXPECT_FALSE(cache->contains(alphaUrl));
+    EXPECT_FALSE(cache->contains(middleUrl));
+    EXPECT_FALSE(cache->contains(zetaUrl));
+    EXPECT_TRUE(cache->contains(DefaultGroup::kCommon, betaUrl));
+
+    cache->cacheInfoMap.clear();
+}
+
+TEST_F(UT_SideBarModelCov, AddSubItems_FastLocalPathFiltersHiddenWithoutInfoFactory)
+{
+    auto *cache = SideBarInfoCacheMananger::instance();
+    cache->cacheInfoMap.clear();
+
+    stub.set_lamda(ADDR(Application, genericAttribute), [](Application::GenericAttribute) -> QVariant {
+        __DBG_STUB_INVOKE__
+        return QVariant(false);
+    });
+
+    QFile hiddenList(tempDir.path() + "/.hidden");
+    ASSERT_TRUE(hiddenList.open(QIODevice::WriteOnly | QIODevice::Text));
+    hiddenList.write("hidden-by-file\n");
+    hiddenList.close();
+
+    // Fast local path must not construct a FileInfo for each subdirectory.
+    using CreateFileInfo = FileInfoPointer (*)(const QUrl &, Global::CreateFileInfoType, QString *);
+    stub.set_lamda(static_cast<CreateFileInfo>(&InfoFactory::create<FileInfo>),
+                   [](const QUrl &, Global::CreateFileInfoType, QString *) -> FileInfoPointer {
+                       __DBG_STUB_INVOKE__
+                       return nullptr;
+                   });
+
+    const QUrl visibleUrl = QUrl::fromLocalFile(tempDir.path() + "/visible");
+    const QUrl hiddenByNameUrl = QUrl::fromLocalFile(tempDir.path() + "/.hidden-by-name");
+    const QUrl hiddenByFileUrl = QUrl::fromLocalFile(tempDir.path() + "/hidden-by-file");
+    model->addSubItems(groupIndex, { visibleUrl, hiddenByNameUrl, hiddenByFileUrl });
+
+    ASSERT_EQ(model->rowCount(groupIndex), 1);
+    EXPECT_EQ(model->itemFromIndex(model->index(0, 0, groupIndex))->text(), QString("visible"));
+    EXPECT_TRUE(cache->contains(DefaultGroup::kCommon, visibleUrl));
+    EXPECT_FALSE(cache->contains(DefaultGroup::kCommon, hiddenByNameUrl));
+    EXPECT_FALSE(cache->contains(DefaultGroup::kCommon, hiddenByFileUrl));
+
+    cache->cacheInfoMap.clear();
 }
 
 TEST_F(UT_SideBarModelCov, RemoveSubItem_UnknownUrl_CountUnchanged)
