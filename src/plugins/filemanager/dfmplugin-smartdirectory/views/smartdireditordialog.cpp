@@ -1584,12 +1584,11 @@ void SmartDirEditorDialog::updatePreviewStatusLabel()
         || lastPreviewState.status == SmartDirQueryStatus::Querying) {
         text = tr("Searching locally...");
     } else if (lastPreviewState.status == SmartDirQueryStatus::Ok) {
-        text = tr("Found %1 files").arg(lastPreviewState.resultCount);
+        text = tr("Found %n files", nullptr, lastPreviewState.resultCount);
     } else if (lastPreviewState.status == SmartDirQueryStatus::Empty) {
         text = tr("No matching files found");
     } else if (lastPreviewState.status == SmartDirQueryStatus::Degraded) {
-        text = tr("Found %1 files (partial results)")
-                       .arg(lastPreviewState.resultCount);
+        text = tr("Found %n files (partial results)", nullptr, lastPreviewState.resultCount);
         tooltip = lastPreviewState.errorString;
     } else if (lastPreviewState.status == SmartDirQueryStatus::Failed) {
         text = tr("Search failed: %1").arg(

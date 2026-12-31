@@ -871,8 +871,7 @@ bool TaskWidget::showFileInfo(const FileInfoPointer info, const bool isOrg)
         if (info->countChildFile() < 0) {
             needRetry = true;
         } else {
-            QString filecount = info->countChildFile() <= 1 ? QObject::tr("%1 item").arg(info->countChildFile())
-                                                            : QObject::tr("%1 items").arg(info->countChildFile());
+            QString filecount = QObject::tr("%n items", nullptr, info->countChildFile());
             sizeStr = QString(tr("Contains: %1")).arg(filecount);
         }
     } else {

@@ -282,7 +282,7 @@ void RecentHelper::removeRecent(const QList<QUrl> &urls)
     if (urls.size() == 1)
         dlg.setTitle(QObject::tr("Do you want to remove this item?"));
     else
-        dlg.setTitle(QObject::tr("Do yout want to remove %1 items?").arg(urls.size()));
+        dlg.setTitle(QObject::tr("Do yout want to remove %n items?", nullptr, urls.size()));
     dlg.setMessage(QObject::tr("It does not delete the original files"));
 
     int code = dlg.exec();

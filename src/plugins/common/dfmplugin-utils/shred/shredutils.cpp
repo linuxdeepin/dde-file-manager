@@ -199,7 +199,7 @@ bool ShredUtils::confirmAndDisplayFiles(const QList<QUrl> &fileList)
     DDialog dialog(qApp->activeWindow());
     dialog.setIcon(QIcon::fromTheme("dde-file-manager"));
 
-    QString title = tr("Are you sure to shred these %1 items?").arg(fileList.count());
+    QString title = tr("Are you sure to shred these %n items?", nullptr, fileList.count());
     QString message = tr("The file will be completely deleted and cannot be recovered.");
     dialog.setTitle(title);
     dialog.setMessage(message);

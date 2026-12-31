@@ -112,9 +112,7 @@ void MultiFileBasicInfoWidget::loadData(const QList<QUrl> &urls)
 
 void MultiFileBasicInfoWidget::updateFilesCountAndSizeLabel(const FileScanner::ScanResult &result)
 {
-    filesCount->setRightValue(tr("%1 file(s), %2 folder(s)")
-                                      .arg(result.fileCount)
-                                      .arg(result.directoryCount),
+    filesCount->setRightValue(tr("%n files, %2 folders", nullptr, int(result.fileCount))`n                                      .arg(result.directoryCount),
                               Qt::ElideNone, Qt::AlignVCenter, true);
 
     filesSize->setRightValue(FileUtils::formatSize(result.totalSize),

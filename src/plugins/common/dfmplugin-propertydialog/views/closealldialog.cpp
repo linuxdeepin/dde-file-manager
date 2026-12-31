@@ -79,7 +79,7 @@ void CloseAllDialog::initConnect()
 
 void CloseAllDialog::setTotalMessage(qint64 size, int count)
 {
-    QString message = tr("Total size: %1, %2 files").arg(FileUtils::formatSize(size), QString::number(count));
+    QString message = tr("Total size: %1, %n files", nullptr, count).arg(FileUtils::formatSize(size));
     QFontMetrics fm(messageLabel->fontMetrics());
     int txtWidth = fm.horizontalAdvance(message);
     int charWidth = fm.horizontalAdvance(message[0]);
