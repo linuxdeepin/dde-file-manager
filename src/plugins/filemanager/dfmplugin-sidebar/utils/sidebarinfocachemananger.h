@@ -9,6 +9,7 @@
 
 #include <QObject>
 #include <QHash>
+#include <QList>
 
 DPSIDEBAR_BEGIN_NAMESPACE
 
@@ -21,7 +22,13 @@ public:
     using Group = QString;
     using GroupList = QStringList;
     using CacheInfoList = QList<ItemInfo>;
-    using GroupCacheMap = QHash<Group, CacheInfoList>;
+
+    struct GroupCache
+    {
+        CacheInfoList items;
+        QHash<QString, QList<Index>> urlIndex;
+    };
+    using GroupCacheMap = QHash<Group, GroupCache>;
 
 public:
     static SideBarInfoCacheMananger *instance();
@@ -38,6 +45,7 @@ public:
     bool insertItemInfoCache(Index i, const ItemInfo &info);
     bool removeItemInfoCache(const Group &name, const QUrl &url);
     bool removeItemInfoCache(const QUrl &url);
+    bool removeItemInfoCaches(const QList<QUrl> &urls);
     bool updateItemInfoCache(const Group &name, const QUrl &url, const ItemInfo &info);
     bool updateItemInfoCache(const QUrl &url, const ItemInfo &info);
 
@@ -51,6 +59,12 @@ public:
 
 private:
     SideBarInfoCacheMananger();
+
+    static void appendIndex(GroupCache &cache, const ItemInfo &info, Index index);
+    static void removeIndex(GroupCache &cache, const QString &key, Index index);
+    static void rebuildIndex(GroupCache &cache);
+    static int findIndexByUrl(const GroupCache &cache, const QUrl &url);
+    static int findIndexByInfo(const GroupCache &cache, const ItemInfo &info);
 
 private:
     GroupCacheMap cacheInfoMap;

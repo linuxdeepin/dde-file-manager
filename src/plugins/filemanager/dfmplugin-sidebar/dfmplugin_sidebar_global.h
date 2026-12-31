@@ -104,6 +104,29 @@ using RenameCallback = std::function<void(quint64 windowId, const QUrl &url, con
 using FindMeCallback = std::function<bool(const QUrl &itemUrl, const QUrl &targetUrl)>;
 using SortFunc = std::function<bool(const QUrl &, const QUrl &)>;
 
+// 与 UniversalUtils::urlEquals 比较口径一致的 URL 索引键，用于 sidebar 缓存索引和批量去重。
+inline QString urlIndexKey(const QUrl &url)
+{
+    if (!url.isValid())
+        return {};
+    const QString scheme = url.scheme();
+    const QString host = url.host();
+    const QString rawPath = url.path();
+    if (scheme.isEmpty() && host.isEmpty() && rawPath.isEmpty())
+        return {};
+
+    QString key;
+    key.reserve(scheme.size() + host.size() + rawPath.size() + 3);
+    key.append(scheme);
+    key.append(QLatin1Char('\n'));
+    key.append(host);
+    key.append(QLatin1Char('\n'));
+    key.append(rawPath);
+    if (!rawPath.endsWith('/'))
+        key.append(QLatin1Char('/'));
+    return key;
+}
+
 struct ItemInfo
 {
     QUrl url;
