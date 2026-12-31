@@ -2639,17 +2639,17 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="209"/>
         <source>Full-text search is off; unable to get files for this directory</source>
-        <translation>Wyszukiwanie Full-text zostało wyłączone; nie można odczytać plików katalogu</translation>
+        <translation>Wyszukiwanie Full-Text zostało wyłączone; nie można odczytać plików katalogu</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="212"/>
         <source>Full-text and image content search are off; directory results may be incomplete</source>
-        <translation>Wyszukiwanie Full-text i przeszukiwanie obrazów zostały wyłączone; wyniki wyszukiwania mogą być niekompletne</translation>
+        <translation>Wyszukiwanie Full-Text i przeszukiwanie obrazów zostały wyłączone; wyniki wyszukiwania mogą być niekompletne</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="215"/>
         <source>Full-text search is off; unable to match file contents</source>
-        <translation>Wyszukiwanie Full-text zostało wyłączone; nie można dopasować zawartości plików</translation>
+        <translation>Wyszukiwanie Full-Text zostało wyłączone; nie można dopasować zawartości plików</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="218"/>
@@ -9943,7 +9943,7 @@ You need to upgrade this vault to continue using it.</source>
         <source>The %1 directory is occupied,
  please clear the files in this directory and try to unlock the safe again.</source>
         <translation>Katalog %1 jest w użyciu, 
- wyczyść pliki w nim zawarte i spróbuj odblokować sejf ponownie.</translation>
+ wyczyść pliki w nim zawarte i spróbuj odblokować skarbiec ponownie.</translation>
     </message>
 </context>
 <context>
