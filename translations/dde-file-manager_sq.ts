@@ -2431,7 +2431,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="78"/>
         <source>Selected search targets are unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Objektet e përzgjedhur për kërkim s’janë të përdorshëm</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="80"/>
@@ -2561,68 +2561,68 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="144"/>
         <source>File index is off</source>
-        <translation type="unfinished"/>
+        <translation>Treguesi i kartelave është i çaktivizuar</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="147"/>
         <source>File index error</source>
-        <translation type="unfinished"/>
+        <translation>Gabim treguesi kartelash</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="150"/>
         <source>File index is building</source>
-        <translation type="unfinished"/>
+        <translation>Treguesi i kartelave po ndërtohet</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="156"/>
         <source>Full-text search is off</source>
-        <translation type="unfinished"/>
+        <translation>Kërkim në krejt tekstin është i çaktivizuar</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="159"/>
         <source>Content index update failed</source>
-        <translation type="unfinished"/>
+        <translation>Përditësimi i treguesit të lëndës dështoi</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="162"/>
         <source>Content</source>
-        <translation type="unfinished"/>
+        <translation>Lëndë</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="165"/>
         <source>Content index is updating</source>
-        <translation type="unfinished"/>
+        <translation>Treguesi i lëndës po përditësohet</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="172"/>
         <source>Image content search is off</source>
-        <translation type="unfinished"/>
+        <translation>Kërkimi në lëndë figurash është i çaktivizuar</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="175"/>
         <source>Image content index update failed</source>
-        <translation type="unfinished"/>
+        <translation>Përditësimi i treguesit të lëndës së figurave dështoi</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="178"/>
         <source>Image content</source>
-        <translation type="unfinished"/>
+        <translation>Lëndë figurash</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="181"/>
         <source>Image content index is updating</source>
-        <translation type="unfinished"/>
+        <translation>Treguesi i lëndës së figurave po përditësohet</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="191"/>
         <source>File index is off; unable to get files for this directory</source>
-        <translation type="unfinished"/>
+        <translation>Treguesi i kartelave është i çaktivizuar, s’arrihet të merren kartela për këtë drejtori</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="192"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="220"/>
         <source>Enable</source>
-        <translation type="unfinished"/>
+        <translation>Aktivizoje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="193"/>
@@ -2633,115 +2633,115 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="298"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="339"/>
         <source>View</source>
-        <translation type="unfinished"/>
+        <translation>Shiheni</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="209"/>
         <source>Full-text search is off; unable to get files for this directory</source>
-        <translation type="unfinished"/>
+        <translation>Kërkimi në krejt tekstin është i çaktivizuar; s’arrihet të merren kartela për këtë drejtori</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="212"/>
         <source>Full-text and image content search are off; directory results may be incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Kërkimi në krejt tekstin dhe në lëndë figurash është i çaktivizuar; përfundimet për drejtorinë mund të jenë të paplota</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="215"/>
         <source>Full-text search is off; unable to match file contents</source>
-        <translation type="unfinished"/>
+        <translation>Kërkimi në krejt tekstin është i çaktivizuar; s’arrihet të kërkohet për përkime në lëndë kartelash</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="218"/>
         <source>Image content search is off; unable to match text in images</source>
-        <translation type="unfinished"/>
+        <translation>Kërkimi në lëndë figurash është i çaktivizuar; s’arrihet të kërkohet përkim teksti në figura</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="233"/>
         <source>File index error; unable to get complete directory files</source>
-        <translation type="unfinished"/>
+        <translation>Gabim treguesi kartelash, s’arrihet të merren kartela të plota drejtorie</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="234"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="246"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="295"/>
         <source>Retry update</source>
-        <translation type="unfinished"/>
+        <translation>Riprovoni përditësimin</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="245"/>
         <source>Some index updates failed; directory results may be incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Disa përditësime treguesi dështuan; përfundimet për drejtorinë mund të jenë të paplota</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="258"/>
         <source>File index is building; directory results are temporarily incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Treguesi i kartelave po ndërtohet; përfundimet për drejtorinë përkohësisht janë të paplota</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="280"/>
         <source>Currently on battery; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>Aktualisht nën bateri; një pjesë e indeksimit të lëndës është ndalur</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="283"/>
         <source>Power saving mode is enabled; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>Është e aktivizuar mënyra ruajtje energjie; një pjesë e indeksimit të lëndës është ndalur</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="286"/>
         <source>Waiting for the device to be idle before updating; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>Po pritet që pajisja të kalojë e plogësht, para se të përditësohet; një pjesë e indeksimit të lëndës është ndalur</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="289"/>
         <source>Waiting for index service upgrade; some content indexing is paused</source>
-        <translation type="unfinished"/>
+        <translation>Po pritet për përmirësim shërbimi tregueish;  një pjesë e indeksimit të lëndës është ndalur</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="296"/>
         <source>Continue updating</source>
-        <translation type="unfinished"/>
+        <translation>Vazhdo përditësimin</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="320"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="333"/>
         <source>file name</source>
-        <translation type="unfinished"/>
+        <translation>emër kartele</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="322"/>
         <source>file content</source>
-        <translation type="unfinished"/>
+        <translation>lëndë kartele</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="324"/>
         <source>image content</source>
-        <translation type="unfinished"/>
+        <translation>lëndë figure</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="332"/>
         <source>Index is updating; current results may be incomplete</source>
-        <translation type="unfinished"/>
+        <translation>Treguesi po përditësohet; përfundimet e tanishme mund të jenë të paplita</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="334"/>
         <source>Index is updating; only file name matches are shown</source>
-        <translation type="unfinished"/>
+        <translation>Treguesi po përditësohet; po shfaqen vetëm përkime me emra kartelash</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="336"/>
         <source>Index is updating; %1 matches are shown</source>
-        <translation type="unfinished"/>
+        <translation>Treguesi po përditësohet; po shfaqen %1 përkime</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="351"/>
         <source>Index update completed; refresh to view complete directory results</source>
-        <translation type="unfinished"/>
+        <translation>Përditësimi i treguesit u plotësua; rifreskojeni që të shihni përfundime të plota drejtorie</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="352"/>
         <source>Refresh now</source>
-        <translation type="unfinished"/>
+        <translation>Rifreskoje tani</translation>
     </message>
 </context>
 <context>
@@ -2749,52 +2749,52 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="11"/>
         <source>Spreadsheets</source>
-        <translation type="unfinished"/>
+        <translation>Fletëllogaritje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="12"/>
         <source>Excel, CSV and other spreadsheets</source>
-        <translation type="unfinished"/>
+        <translation>Fletëllogaritje Excel, CSV dhe të tjera</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="13"/>
         <source>Documents</source>
-        <translation type="unfinished"/>
+        <translation>Dokumente</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="14"/>
         <source>Word, text and other documents</source>
-        <translation type="unfinished"/>
+        <translation>Dokumente Word, tekst dhe të tjerë</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="15"/>
         <source>Presentations</source>
-        <translation type="unfinished"/>
+        <translation>Paraqitje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="16"/>
         <source>PowerPoint, ODP and other presentations</source>
-        <translation type="unfinished"/>
+        <translation>Paraqitje PowerPoint, ODP dhe të tjera</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="17"/>
         <source>PDF documents</source>
-        <translation type="unfinished"/>
+        <translation>Dokument PDF</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="18"/>
         <source>Screenshots and images</source>
-        <translation type="unfinished"/>
+        <translation>Foto ekrani dhe figura</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="19"/>
         <source>Chat received files</source>
-        <translation type="unfinished"/>
+        <translation>Kartela të marra në fjalosje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="20"/>
         <source>Files received from chat applications</source>
-        <translation type="unfinished"/>
+        <translation>Kartela të marra nga aplikacione fjalosjesh</translation>
     </message>
 </context>
 <context>
@@ -6069,12 +6069,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/events/eventshandler.cpp" line="395"/>
         <source>The encrypting process may have system lag, please minimize the system operation</source>
-        <translation>Procesi i fshehtëzimit mund të sjellë vonesë në sistem, ju lutemi, minimizoni funksionimin e sistemit </translation>
+        <translation>Procesi i fshehtëzimit mund të sjellë vonesë në sistem, ju lutemi, minimizoni funksionimin e sistemit</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/events/eventshandler.cpp" line="416"/>
         <source>The decrypting process may have system lag, please minimize the system operation</source>
-        <translation>Procesi i shfshehtëzimit mund të sjellë vonesë në sistem, ju lutemi, minimizoni funksionimin e sistemit </translation>
+        <translation>Procesi i shfshehtëzimit mund të sjellë vonesë në sistem, ju lutemi, minimizoni funksionimin e sistemit</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/events/eventshandler.cpp" line="455"/>
@@ -7985,12 +7985,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1183"/>
         <source>Recent N days</source>
-        <translation type="unfinished"/>
+        <translation>N ditët e fundit</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1185"/>
         <source>Last %1 days</source>
-        <translation type="unfinished"/>
+        <translation>%1 ditët e fundit</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1191"/>
@@ -8095,17 +8095,17 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1984"/>
         <source>Press Enter to confirm the custom extension.</source>
-        <translation type="unfinished"/>
+        <translation>Që të ripohoni zgjatimin vetjak, shtypni tastin Enter.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1986"/>
         <source>Enter custom extensions.</source>
-        <translation type="unfinished"/>
+        <translation>Jepni zgjatime vetjake.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="1996"/>
         <source>Select at least one file type.</source>
-        <translation type="unfinished"/>
+        <translation>Përzgjidhni të paktën një lloj kartelash.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2007"/>
@@ -8138,13 +8138,13 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2194"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2361"/>
         <source>Size value is out of range.</source>
-        <translation type="unfinished"/>
+        <translation>Vlera për madhësinë bie jashtë intervali.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2209"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2376"/>
         <source>Size upper limit must be greater than the lower limit.</source>
-        <translation type="unfinished"/>
+        <translation>Kufiri i sipërm për madhësinë duhet të jetë më i madh se kufiri i poshtëm.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirconditionrow.cpp" line="2322"/>
@@ -8162,37 +8162,37 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="70"/>
         <source>Failed to save: the limit of self-created smart directories (%1) has been reached. Delete some directories and try again.</source>
-        <translation type="unfinished"/>
+        <translation>S’u arrit të ruhej: është mbërritur në kufirin e drejtorive të mençura të krijuara automatikisht (%1). Fshini ca drejtori dhe riprovoni.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="78"/>
         <source>Failed to save: the configuration file exceeds the size limit (%1 MiB). Simplify the rule and try again.</source>
-        <translation type="unfinished"/>
+        <translation>S’u arrit të ruhej: kartela e formësimit tejkalon kufirin për madhësinë (%1 MiB). Thjeshtoni rregullin dhe riprovoni.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="87"/>
         <source>Failed to save: the smart directory no longer exists. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>S’u arrit të ruhej: drejtoria e mençur s’ekziston më. Përpunimet e tanishme janë mbajtur, ju lutemi, riprovoni.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="94"/>
         <source>Failed to save: the smart directory was modified in another window. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>S’u arrit të ruhej: drejtoria e mençur qe ndryshuar në një tjetër dritare. Përpunimet e tanishme janë mbajtur, ju lutemi, riprovoni.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="102"/>
         <source>Failed to save: the local configuration file cannot be written or disk space is insufficient. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>S’u arrit të ruhej: kartela vendore e formësimit s’mund të shkruhet, ose hapësira në disk është e pamjaftueshme. Përpunimet e tanishme janë mbajtur, ju lutemi, riprovoni.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="108"/>
         <source>Failed to save: %1. Current edits are kept; please try again.</source>
-        <translation type="unfinished"/>
+        <translation>S’u arrit të ruhej: %1. Përpunimet e tanishme janë mbajtur, ju lutemi, riprovoni.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="117"/>
         <source>No valid location</source>
-        <translation type="unfinished"/>
+        <translation>Pa vendndodhje të vlefshme</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="120"/>
@@ -8207,13 +8207,13 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="126"/>
         <source>Search failed</source>
-        <translation type="unfinished"/>
+        <translation>Kërkimi dështoi</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="285"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="378"/>
         <source>Discard changes?</source>
-        <translation type="unfinished"/>
+        <translation>Të hidhen tej ndryshimet?</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="343"/>
@@ -8224,7 +8224,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="357"/>
         <source>The smart directory rule has not been saved. Discarding will lose the entered description, conditions, and name, and restore the previous page.</source>
-        <translation type="unfinished"/>
+        <translation>Rregulli i drejtorisë së mençur s’u ruajt. Hedhja tej e tij do të sjellë humbjen e përshkrimit, kushteve dhe emrit të dhënë dhe do të rikthejë faqen e mëparshme.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="398"/>
@@ -8257,7 +8257,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="655"/>
         <source>For example: invoice PDFs modified in the last 30 days</source>
-        <translation type="unfinished"/>
+        <translation>Për shembull: PDF faturash të ndryshuara në 30 ditët e fundit</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="677"/>
@@ -8303,22 +8303,22 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1591"/>
         <source>Found %1 files (partial results)</source>
-        <translation type="unfinished"/>
+        <translation>U gjetën %1 kartela (përfundime të pjesshme)</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1595"/>
         <source>Search failed: %1</source>
-        <translation type="unfinished"/>
+        <translation>Kërkimi dështoi: %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1766"/>
         <source>Add at least one condition before saving.</source>
-        <translation type="unfinished"/>
+        <translation>Shtoni të paktën një kusht, para ruajtjes.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1855"/>
         <source>Unable to build the smart directory rule.</source>
-        <translation type="unfinished"/>
+        <translation>S’arrihet të ndërtohet rregull drejtorie të mençur.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="62"/>
@@ -8504,12 +8504,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="746"/>
         <source>The name cannot contain only whitespace.</source>
-        <translation type="unfinished"/>
+        <translation>Emri s’mund të përmbajë vetëm hapësirë të zbrazët.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="748"/>
         <source>The name must not exceed 64 characters.</source>
-        <translation type="unfinished"/>
+        <translation>Emri s’duhet të tejkalojë 64 shenja.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="909"/>
@@ -8549,7 +8549,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="164"/>
         <source>New smart directory</source>
-        <translation type="unfinished"/>
+        <translation>Drejtori e mençur e re</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="280"/>
@@ -8565,27 +8565,27 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="305"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="306"/>
         <source>Cannot load</source>
-        <translation type="unfinished"/>
+        <translation>S&apos;ngarkohet dot</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="414"/>
         <source>No smart directories yet. Create one to get started.</source>
-        <translation type="unfinished"/>
+        <translation>Ende pa drejtori të mençura. Që t’ia fillohet, krijoni një të tillë.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="420"/>
         <source>Create a smart directory, or restore system recommendations from the context menu.</source>
-        <translation type="unfinished"/>
+        <translation>Krijoni një drejtori të mençur, ose riktheni rekomandime sistemi, që nga menuja e kontekstit.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="423"/>
         <source>No matching smart directories.</source>
-        <translation type="unfinished"/>
+        <translation>S’ka drejtori të mençura me përkim.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="437"/>
         <source>Reached the limit (%1)</source>
-        <translation type="unfinished"/>
+        <translation>U mbërrit në kufi (%1)</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="617"/>
@@ -8626,12 +8626,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="741"/>
         <source>Delete smart directory?</source>
-        <translation type="unfinished"/>
+        <translation>Të fshihet drejtoria e mençur?</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="742"/>
         <source>&quot;%1&quot; and its rule will be deleted. Original files and other smart directories are not affected.</source>
-        <translation type="unfinished"/>
+        <translation>“%1” dhe rregulli përkatës do të fshihen. Kartela origjinale dhe të tjera drejtori të mençura nuk preken.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="748"/>
@@ -8641,7 +8641,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="756"/>
         <source>Smart directory operation failed</source>
-        <translation type="unfinished"/>
+        <translation>Veprimi në drejtori të mençur dështoi</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="757"/>
@@ -8683,120 +8683,120 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="313"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="314"/>
         <source>Show all conditions</source>
-        <translation type="unfinished"/>
+        <translation>Shfaqi krejt kushtet</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="323"/>
         <source>Some search targets or locations are unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Disa objektiva kërkimi, apo vendndodhje s’janë të përdorshëm</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="324"/>
         <source>Search warning</source>
-        <translation type="unfinished"/>
+        <translation>Sinjalizim kërkimi</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="333"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="334"/>
         <source>Refresh</source>
-        <translation type="unfinished"/>
+        <translation>Rifreskoje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="342"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="343"/>
         <source>Edit rule</source>
-        <translation type="unfinished"/>
+        <translation>Përpunoni rregull</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="525"/>
         <source>Show hidden conditions</source>
-        <translation type="unfinished"/>
+        <translation>Shfaq kushte të fshehura</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="597"/>
         <source>Unavailable location: %1</source>
-        <translation type="unfinished"/>
+        <translation>Vendndodhje që s’mund të kihet: %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="603"/>
         <source>Unavailable target: %1</source>
-        <translation type="unfinished"/>
+        <translation>Objektiv që s’mund të kihet: %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="616"/>
         <source>Search is unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Kërkimi s’mund të përdoret</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirrulebar.cpp" line="617"/>
         <source>(Click to open search settings)</source>
-        <translation type="unfinished"/>
+        <translation>(Klikoni që të hapen rregullime kërkimi)</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="22"/>
         <source>created</source>
-        <translation type="unfinished"/>
+        <translation>krijuar më</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="24"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="30"/>
         <source>modified</source>
-        <translation type="unfinished"/>
+        <translation>ndryshuar më</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="26"/>
         <source>accessed</source>
-        <translation type="unfinished"/>
+        <translation>përdorur më</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="28"/>
         <source>created or modified</source>
-        <translation type="unfinished"/>
+        <translation>krijuar ose ndryshuar më</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="37"/>
         <source>today</source>
-        <translation type="unfinished"/>
+        <translation>sot</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="39"/>
         <source>yesterday</source>
-        <translation type="unfinished"/>
+        <translation>dje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="41"/>
         <source>the day before yesterday</source>
-        <translation type="unfinished"/>
+        <translation>pardje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="43"/>
         <source>this week</source>
-        <translation type="unfinished"/>
+        <translation>këtë javë</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="45"/>
         <source>last week</source>
-        <translation type="unfinished"/>
+        <translation>javën e fundit</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="47"/>
         <source>this month</source>
-        <translation type="unfinished"/>
+        <translation>këtë muaj</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="49"/>
         <source>last month</source>
-        <translation type="unfinished"/>
+        <translation>muajin e fundit</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="51"/>
         <source>this year</source>
-        <translation type="unfinished"/>
+        <translation>këtë vit</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="53"/>
         <source>last year</source>
-        <translation type="unfinished"/>
+        <translation>vitin e fundit</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="65"/>
@@ -8811,92 +8811,92 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="95"/>
         <source>Fixed range</source>
-        <translation type="unfinished"/>
+        <translation>Interval i fiksuar</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="96"/>
         <source>Recalculated on refresh</source>
-        <translation type="unfinished"/>
+        <translation>Rinjehsuar gjatë rifreskimi</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="100"/>
         <source>Creation time</source>
-        <translation type="unfinished"/>
+        <translation>Kohë kur u krijua</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="103"/>
         <source>Modification time</source>
-        <translation type="unfinished"/>
+        <translation>Kohë ndryshimi</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="106"/>
         <source>Access time</source>
-        <translation type="unfinished"/>
+        <translation>Kohë përdorimi</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="109"/>
         <source>Creation or modification time</source>
-        <translation type="unfinished"/>
+        <translation>Kohë krijimi ose ndryshimi</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="118"/>
         <source>Word</source>
-        <translation type="unfinished"/>
+        <translation>Word</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="119"/>
         <source>PDF</source>
-        <translation type="unfinished"/>
+        <translation>PDF</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="120"/>
         <source>Excel</source>
-        <translation type="unfinished"/>
+        <translation>Excel</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="121"/>
         <source>PPT</source>
-        <translation type="unfinished"/>
+        <translation>PPT</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="122"/>
         <source>Documents</source>
-        <translation type="unfinished"/>
+        <translation>Dokumente</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="123"/>
         <source>Spreadsheets</source>
-        <translation type="unfinished"/>
+        <translation>Fletëllogaritje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="124"/>
         <source>Presentations</source>
-        <translation type="unfinished"/>
+        <translation>Paraqitje</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="125"/>
         <source>Images</source>
-        <translation type="unfinished"/>
+        <translation>Figura</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="126"/>
         <source>Videos</source>
-        <translation type="unfinished"/>
+        <translation>Video</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="127"/>
         <source>Audio</source>
-        <translation type="unfinished"/>
+        <translation>Audio</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="128"/>
         <source>Archives</source>
-        <translation type="unfinished"/>
+        <translation>Arkiva</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="129"/>
         <source>Applications</source>
-        <translation type="unfinished"/>
+        <translation>Aplikacione</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="130"/>
@@ -8906,54 +8906,54 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="143"/>
         <source>file name</source>
-        <translation type="unfinished"/>
+        <translation>emër kartele</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="145"/>
         <source>content</source>
-        <translation type="unfinished"/>
+        <translation>lëndë</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="147"/>
         <source>OCR</source>
-        <translation type="unfinished"/>
+        <translation>OCR</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="149"/>
         <source>Search in: %1</source>
-        <translation type="unfinished"/>
+        <translation>Kërko në: %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="191"/>
         <source>Between %1-%2 %3</source>
-        <translation type="unfinished"/>
+        <translation>Mes %1-%2 %3</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="194"/>
         <source>Between %1 and %2</source>
-        <translation type="unfinished"/>
+        <translation>Mes %1 dhe %2</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="198"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="203"/>
         <source>Greater than %1</source>
-        <translation type="unfinished"/>
+        <translation>Më e madhe se %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="199"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="205"/>
         <source>Less than %1</source>
-        <translation type="unfinished"/>
+        <translation>Më e vogël se %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="200"/>
         <source>%1 and %2</source>
-        <translation type="unfinished"/>
+        <translation>%1 dhe %2</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="219"/>
         <source>Current folder only</source>
-        <translation type="unfinished"/>
+        <translation>Vetëm dosja e tanishme</translation>
     </message>
 </context>
 <context>
@@ -8962,7 +8962,7 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/smartdirectory.cpp" line="56"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/smartdirectory.cpp" line="57"/>
         <source>Smart Directory</source>
-        <translation type="unfinished"/>
+        <translation>Drejtori e Mençur</translation>
     </message>
 </context>
 <context>
