@@ -7813,7 +7813,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="241"/>
         <source>Save as Smart Directory</source>
-        <translation>Zapisz jako Inteligentny katalog</translation>
+        <translation>Zapisz jako inteligentny katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-search/menus/searchmenuscene.cpp" line="242"/>
@@ -8163,7 +8163,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="70"/>
         <source>Failed to save: the limit of self-created smart directories (%1) has been reached. Delete some directories and try again.</source>
-        <translation>Nie udało się zapisać: osiągnięto limit (%1) własnych Inteligentnych katalogów. Wybierz kilka do usunięcia i spróbuj ponownie.</translation>
+        <translation>Nie udało się zapisać: osiągnięto limit (%1) własnych inteligentnych katalogów. Wybierz kilka do usunięcia i spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="78"/>
@@ -8173,12 +8173,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="87"/>
         <source>Failed to save: the smart directory no longer exists. Current edits are kept; please try again.</source>
-        <translation>Nie udało się zapisać: Inteligentny katalog nie istnieje. Aktualne zmiany zostały zachowane; spróbuj ponownie.</translation>
+        <translation>Nie udało się zapisać: inteligentny katalog nie istnieje. Aktualne zmiany zostały zachowane; spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="94"/>
         <source>Failed to save: the smart directory was modified in another window. Current edits are kept; please try again.</source>
-        <translation>Nie udało się zapisać: Inteligentny katalog został zmieniony w innym oknie. Aktualne zmiany zostały zachowane; spróbuj ponownie.</translation>
+        <translation>Nie udało się zapisać: inteligentny katalog został zmieniony w innym oknie. Aktualne zmiany zostały zachowane; spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="102"/>
@@ -8225,7 +8225,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="357"/>
         <source>The smart directory rule has not been saved. Discarding will lose the entered description, conditions, and name, and restore the previous page.</source>
-        <translation>Zasady Inteligentnego katalogu nie zostały zapisane. Odrzucenie spowoduje utratę wprowadzonego opisu, reguł i nazwy oraz przywróci poprzednią stronę.</translation>
+        <translation>Zasady inteligentnego katalogu nie zostały zapisane. Odrzucenie spowoduje utratę wprowadzonego opisu, reguł i nazwy oraz przywróci poprzednią stronę.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="398"/>
@@ -8242,13 +8242,13 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="493"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="607"/>
         <source>Edit smart directory</source>
-        <translation>Edytuj Inteligentny katalog</translation>
+        <translation>Edytuj inteligentny katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="494"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="608"/>
         <source>New smart directory</source>
-        <translation>Nowy Inteligentny katalog</translation>
+        <translation>Nowy inteligentny katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="643"/>
@@ -8319,7 +8319,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditordialog.cpp" line="1855"/>
         <source>Unable to build the smart directory rule.</source>
-        <translation>Nie można zbudować reguły Inteligentnego katalogu.</translation>
+        <translation>Nie można zbudować reguły inteligentnego katalogu.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdireditormodel.cpp" line="62"/>
@@ -8550,7 +8550,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="164"/>
         <source>New smart directory</source>
-        <translation>Nowy Inteligentny katalog</translation>
+        <translation>Nowy inteligentny katalog</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="280"/>
@@ -8571,17 +8571,17 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="414"/>
         <source>No smart directories yet. Create one to get started.</source>
-        <translation>Nie masz jeszcze żadnych Inteligentnych katalogów. Utwórz pierwszy.</translation>
+        <translation>Nie masz jeszcze żadnych inteligentnych katalogów. Utwórz pierwszy.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="420"/>
         <source>Create a smart directory, or restore system recommendations from the context menu.</source>
-        <translation>Utwórz Inteligentny katalog lub przywróć polecane przez system w menu kontekstowym.</translation>
+        <translation>Utwórz inteligentny katalog lub przywróć polecane przez system w menu kontekstowym.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="423"/>
         <source>No matching smart directories.</source>
-        <translation>Nie znaleziono pasujących katalogów Inteligentnych.</translation>
+        <translation>Nie znaleziono pasujących katalogów inteligentnych.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="437"/>
@@ -8627,12 +8627,12 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="741"/>
         <source>Delete smart directory?</source>
-        <translation>Usunąć Inteligentny katalog?</translation>
+        <translation>Usunąć inteligentny katalog?</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="742"/>
         <source>&quot;%1&quot; and its rule will be deleted. Original files and other smart directories are not affected.</source>
-        <translation>&quot;%1&quot; i jego reguły zostaną usunięte. Oryginalne pliki i pozostałe Inteligentne katalogi zostaną nienaruszone.</translation>
+        <translation>&quot;%1&quot; i jego reguły zostaną usunięte. Oryginalne pliki i pozostałe inteligentne katalogi zostaną nienaruszone.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="748"/>
@@ -8642,7 +8642,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="756"/>
         <source>Smart directory operation failed</source>
-        <translation>Wystąpił błąd operacji Inteligentnego katalogu</translation>
+        <translation>Wystąpił błąd operacji inteligentnego katalogu</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirhomeview.cpp" line="757"/>
