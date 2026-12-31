@@ -1845,7 +1845,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-dfmio-trans.cpp" line="28"/>
         <source>Filename has too many characters</source>
-        <translation>Nazwa pliku posiada zbyt wiele znaków</translation>
+        <translation>Nazwa pliku ma zbyt wiele znaków</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/qrc/configure/global-setting-template-dfmio-trans.cpp" line="30"/>
