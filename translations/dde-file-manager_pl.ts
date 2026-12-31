@@ -286,7 +286,7 @@ Wprowadź nazwę użytkownika i hasło dla %1</translation>
     <message>
         <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1027"/>
         <source>The identity sent by the remote computer is</source>
-        <translation>Identyfikator wysłany przed komputer zdalny to</translation>
+        <translation>Identyfikator wysłany przez komputer zdalny to</translation>
     </message>
     <message>
         <location filename="../src/dfm-base/base/device/devicemanager.cpp" line="1029"/>
@@ -2790,7 +2790,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="19"/>
         <source>Chat received files</source>
-        <translation>Pliki wysłane na czatach</translation>
+        <translation>Pliki otrzymane na czatach</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/preset/smartdirpreset_i18n.cpp" line="20"/>
@@ -5963,7 +5963,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/gui/encryptparamsinputdialog.cpp" line="323"/>
         <source>Repeat %1</source>
-        <translation>Potwórz %1</translation>
+        <translation>Powtórz %1</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/gui/encryptparamsinputdialog.cpp" line="325"/>
@@ -6666,7 +6666,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/apps/dde-file-manager-preview/libdfm-preview/utils/previewfileoperation.cpp" line="41"/>
         <source>Failed to open %1, which may be moved or renamed</source>
-        <translation>Nie udało się otworzyć %1, mógł zostać przeniesiony lub usunięty</translation>
+        <translation>Nie udało się otworzyć %1, mógł zostać przeniesiony lub mieć zmienioną nazwę</translation>
     </message>
 </context>
 <context>
@@ -6907,8 +6907,8 @@ You need to upgrade this vault to continue using it.</source>
         <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="174"/>
         <source>1. It is not %1 disc;
 2. The version of this file system does not support adding files yet.</source>
-        <translation>1. To nie jest %1 dysk;
-2. Wersja tego pliku systemowego nie wspiera jeszcze dodawania plików</translation>
+        <translation>1. To nie jest dysk %1;
+2. Wersja tego systemu plików nie wspiera jeszcze dodawania plików.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-optical/views/opticalmediawidget.cpp" line="221"/>
@@ -7206,7 +7206,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/common/dfmplugin-propertydialog/views/multifilepropertiesdialog.cpp" line="410"/>
         <source>Others&gt;Read-write</source>
-        <translation>Pozostali&gt;Oczyt-zapis</translation>
+        <translation>Pozostali&gt;Odczyt-zapis</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-propertydialog/views/multifilepropertiesdialog.cpp" line="412"/>
@@ -10887,7 +10887,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-workspace/utils/fileoperatorhelper.cpp" line="117"/>
         <source>Failed to open %1, which may be moved or renamed</source>
-        <translation>Nie udało się otworzyć %1, mógł zostać przeniesiony lub usunięty</translation>
+        <translation>Nie udało się otworzyć %1, mógł zostać przeniesiony lub mieć zmienioną nazwę</translation>
     </message>
 </context>
 <context>
