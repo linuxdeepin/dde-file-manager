@@ -1,9 +1,6 @@
 [Unit]
 Description=DDE File Manager Daemon
 
-Wants=dde-session-core.target
-After=dde-session-core.target
-
 PartOf=dde-session-initialized.target
 Before=dde-session-initialized.target
 
