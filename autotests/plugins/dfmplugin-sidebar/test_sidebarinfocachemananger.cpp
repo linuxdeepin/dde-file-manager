@@ -6,6 +6,7 @@
 
 #include "stubext.h"
 #include "utils/sidebarinfocachemananger.h"
+#include "utils/sidebarurlindex.h"
 #include "dfmplugin_sidebar_global.h"
 
 #include <dfm-base/utils/universalutils.h>
@@ -422,6 +423,71 @@ TEST_F(UT_SideBarInfoCacheMananger, ClearLastSettingBindingKey)
 
     manager->clearLastSettingBindingKey();
     EXPECT_TRUE(manager->getLastSettingBindingKeys().isEmpty());
+}
+
+TEST_F(UT_SideBarInfoCacheMananger, InsertItemInfoCache_MiddleUpdatesIndex)
+{
+    ItemInfo first;
+    first.url = QUrl::fromLocalFile("/home/ins-first");
+    first.group = DefaultGroup::kCommon;
+    first.displayName = "First";
+
+    ItemInfo second;
+    second.url = QUrl::fromLocalFile("/home/ins-second");
+    second.group = DefaultGroup::kCommon;
+    second.displayName = "Second";
+
+    ItemInfo middle;
+    middle.url = QUrl::fromLocalFile("/home/ins-middle");
+    middle.group = DefaultGroup::kCommon;
+    middle.displayName = "Middle";
+
+    ASSERT_TRUE(manager->addItemInfoCache(first));
+    ASSERT_TRUE(manager->addItemInfoCache(second));
+    ASSERT_TRUE(manager->insertItemInfoCache(1, middle));
+
+    const auto list = manager->indexCacheList(DefaultGroup::kCommon);
+    ASSERT_EQ(list.size(), 3);
+    EXPECT_EQ(list.at(0).displayName, QString("First"));
+    EXPECT_EQ(list.at(1).displayName, QString("Middle"));
+    EXPECT_EQ(list.at(2).displayName, QString("Second"));
+    EXPECT_EQ(manager->itemInfo(middle.url).displayName, QString("Middle"));
+    EXPECT_EQ(manager->itemInfo(second.url).displayName, QString("Second"));
+}
+
+TEST_F(UT_SideBarInfoCacheMananger, InsertItemInfoCache_AppendUpdatesIndex)
+{
+    ItemInfo first;
+    first.url = QUrl::fromLocalFile("/home/append-first");
+    first.group = DefaultGroup::kCommon;
+    first.displayName = "First";
+
+    ItemInfo appended;
+    appended.url = QUrl::fromLocalFile("/home/append-last");
+    appended.group = DefaultGroup::kCommon;
+    appended.displayName = "Last";
+
+    ASSERT_TRUE(manager->addItemInfoCache(first));
+    ASSERT_TRUE(manager->insertItemInfoCache(99, appended));
+
+    const auto list = manager->indexCacheList(DefaultGroup::kCommon);
+    ASSERT_EQ(list.size(), 2);
+    EXPECT_EQ(list.at(0).displayName, QString("First"));
+    EXPECT_EQ(list.at(1).displayName, QString("Last"));
+    EXPECT_EQ(manager->itemInfo(appended.url).displayName, QString("Last"));
+    EXPECT_TRUE(manager->contains(DefaultGroup::kCommon, appended.url));
+}
+
+TEST_F(UT_SideBarInfoCacheMananger, NormalizedUrlSet_MatchesUrlEqualsSemantics)
+{
+    NormalizedUrlSet set;
+    const QUrl dirUrl = QUrl::fromLocalFile("/home/normalized-dir");
+    set.insert(dirUrl);
+
+    EXPECT_TRUE(set.contains(QUrl::fromLocalFile("/home/normalized-dir/")));
+    EXPECT_TRUE(set.contains(QUrl("file:///home/normalized-dir?ignored=1")));
+    EXPECT_FALSE(set.contains(QUrl::fromLocalFile("/home/normalized-other")));
+    EXPECT_FALSE(set.contains(QUrl()));
 }
 
 TEST_F(UT_SideBarInfoCacheMananger, UrlLookup_TrailingSlashUsesIndex)
