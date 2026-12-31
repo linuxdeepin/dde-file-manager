@@ -5724,7 +5724,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/gui/decryptparamsinputdialog.cpp" line="61"/>
         <source>Validate with recovery key</source>
-        <translation>Walidujza pomocą klucza przywracania</translation>
+        <translation>Waliduj za pomocą klucza przywracania</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/gui/decryptparamsinputdialog.cpp" line="85"/>
@@ -6243,7 +6243,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/events/eventshandler.cpp" line="842"/>
         <source>Partition Encryption Non-Reboot Mode has been enabled successfully. Please reboot your system for the changes to take effect. After reboot, partition encryption operations will not require system restart.</source>
-        <translation>Szyfrowanie partycji bez ponownego uruchamiania zostało włączone pomyślnie. Uruchom system ponownie, aby zastosować zmiany. Operacje szyfrowania partycji będą wymagały ponownego uruchomienia.</translation>
+        <translation>Szyfrowanie partycji bez ponownego uruchamiania zostało włączone pomyślnie. Uruchom system ponownie, aby zastosować zmiany. Operacje szyfrowania partycji nie będą wymagały ponownego uruchomienia.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-disk-encrypt-entry/events/eventshandler.cpp" line="846"/>
@@ -8932,7 +8932,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="194"/>
         <source>Between %1 and %2</source>
-        <translation>Pomiędzy %1-%2 %3</translation>
+        <translation>Pomiędzy %1 i %2</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/views/smartdirruletagbuilder.cpp" line="198"/>
@@ -10723,7 +10723,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebynonewidget.cpp" line="84"/>
         <source>Once deleted, the files in it will be permanently deleted</source>
-        <translation>Pliki usunięte w tym folderze przepadną na zawsze</translation>
+        <translation>Po usunięciu skarbca jego pliki zostaną trwale usunięte</translation>
     </message>
 </context>
 <context>
@@ -10731,7 +10731,7 @@ You need to upgrade this vault to continue using it.</source>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebypasswordview.cpp" line="35"/>
         <source>Once deleted, the files in it will be permanently deleted</source>
-        <translation>Pliki usunięte w tym folderze przepadną na zawsze</translation>
+        <translation>Po usunięciu skarbca jego pliki zostaną trwale usunięte</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-vault/views/removevaultview/vaultremovebypasswordview.cpp" line="42"/>
