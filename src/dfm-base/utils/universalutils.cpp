@@ -11,6 +11,8 @@
 #include <DDBusSender>
 
 #include <QDir>
+#include <QHash>
+#include <QFontMetricsF>
 #include <QUrl>
 #include <QCoreApplication>
 #include <QApplication>
@@ -518,23 +520,51 @@ int UniversalUtils::getTextLineHeight(const QModelIndex &index, const QFontMetri
     return getTextLineHeight(text, fontMetrics);
 }
 
+namespace {
+// The tight height of a file name needs a full text layout (shaping), and the icon
+// view asks for it in sizeHint() for every item each time it lays out. The result only
+// depends on the font and the text, so remember it. The cache is valid for one font; it is
+// dropped when the QFontMetrics handed in no longer compares equal to the one it was built
+// for (QFont changes, e.g. font or scale factor settings, detach to a new font object).
+struct TightHeightCache
+{
+    static constexpr int kMaxEntries = 100000;
+    QFontMetrics metrics { QFont() };
+    int fontHeight { 0 };
+    bool valid { false };
+    QHash<QString, int> heights;
+};
+}   // namespace
+
 int UniversalUtils::getTextLineHeight(const QString &text, const QFontMetrics &fontMetrics)
 {
-    // Use QFontMetricsF to avoid int truncation under fractional scaling (e.g. 125%).
-    // QFontMetrics returns int which discards sub-pixel metrics, causing line spacing
-    // to be too small and descenders (g, p, y, q) of the upper line to be clipped
-    // by the next line's background/text.
-    QFontMetricsF fmF(fontMetrics);
-    const int fontHeight = static_cast<int>(std::ceil(fmF.height()));
+    static thread_local TightHeightCache cache;
+    if (!cache.valid || !(cache.metrics == fontMetrics) || cache.heights.size() >= TightHeightCache::kMaxEntries) {
+        // Use QFontMetricsF to avoid int truncation under fractional scaling (e.g. 125%).
+        // QFontMetrics returns int which discards sub-pixel metrics, causing line spacing
+        // to be too small and descenders (g, p, y, q) of the upper line to be clipped
+        // by the next line's background/text.
+        cache.heights.clear();
+        cache.metrics = fontMetrics;
+        cache.fontHeight = static_cast<int>(std::ceil(QFontMetricsF(fontMetrics).height()));
+        cache.valid = true;
+    }
+
+    const int fontHeight = cache.fontHeight;
     if (text.isEmpty())
         return fontHeight;
 
-    const QRectF textRectF = fmF.boundingRect(text);
-    const int tightHeight = static_cast<int>(std::ceil(textRectF.height()));
-    if (tightHeight <= 0)
-        return fontHeight;
+    auto it = cache.heights.constFind(text);
+    if (it != cache.heights.constEnd())
+        return it.value();
 
-    return qMax(fontHeight, tightHeight);
+    int result = fontHeight;
+    const QRectF textRectF = QFontMetricsF(fontMetrics).boundingRect(text);
+    const int tightHeight = static_cast<int>(std::ceil(textRectF.height()));
+    if (tightHeight > 0)
+        result = qMax(fontHeight, tightHeight);
+    cache.heights.insert(text, result);
+    return result;
 }
 
 uint32_t UniversalUtils::lockScreenSaver()
