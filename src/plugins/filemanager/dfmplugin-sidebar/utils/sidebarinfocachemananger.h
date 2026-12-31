@@ -23,10 +23,27 @@ public:
     using GroupList = QStringList;
     using CacheInfoList = QList<ItemInfo>;
 
-    struct GroupCache
+    class GroupCache
     {
-        CacheInfoList items;
-        QHash<QString, QList<Index>> urlIndex;
+    public:
+        void append(const ItemInfo &info);
+        void insert(Index index, const ItemInfo &info);
+        void removeAt(Index index);
+        bool updateAt(Index index, const ItemInfo &info);
+        int removeMatchingKeys(const QHash<QString, int> &removeCounts);
+
+        int findIndexByUrl(const QUrl &url) const;
+        int findIndexByInfo(const ItemInfo &info) const;
+        const CacheInfoList &items() const { return m_items; }
+        bool isEmpty() const { return m_items.isEmpty(); }
+
+    private:
+        void appendIndex(const ItemInfo &info, Index index);
+        void removeIndex(const QString &key, Index index);
+        void rebuildIndex();
+
+        CacheInfoList m_items;
+        QHash<QString, QList<Index>> m_urlIndex;
     };
     using GroupCacheMap = QHash<Group, GroupCache>;
 
@@ -59,12 +76,6 @@ public:
 
 private:
     SideBarInfoCacheMananger();
-
-    static void appendIndex(GroupCache &cache, const ItemInfo &info, Index index);
-    static void removeIndex(GroupCache &cache, const QString &key, Index index);
-    static void rebuildIndex(GroupCache &cache);
-    static int findIndexByUrl(const GroupCache &cache, const QUrl &url);
-    static int findIndexByInfo(const GroupCache &cache, const ItemInfo &info);
 
 private:
     GroupCacheMap cacheInfoMap;
