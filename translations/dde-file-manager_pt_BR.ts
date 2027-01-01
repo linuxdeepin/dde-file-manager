@@ -2438,14 +2438,14 @@ Você precisa atualizar este cofre para continuar usando-o.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="80"/>
         <source>Unable to complete the search</source>
-        <translation type="unfinished"/>
+        <translation>Não foi possível concluir a pesquisa</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="169"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="184"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/events/smartdireventreceiver.cpp" line="82"/>
         <source>Smart Directory</source>
-        <translation type="unfinished"/>
+        <translation>Diretório inteligente</translation>
     </message>
 </context>
 <context>
@@ -2543,27 +2543,27 @@ Você precisa atualizar este cofre para continuar usando-o.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="76"/>
         <source>%1 index paused on battery</source>
-        <translation type="unfinished"/>
+        <translation>A indexação de %1 foi pausada por estar usando a bateria</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="78"/>
         <source>%1 index paused in power saving mode</source>
-        <translation type="unfinished"/>
+        <translation>A indexação de %1 foi pausada no modo de economia de energia</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="80"/>
         <source>%1 index waiting for the device to be idle</source>
-        <translation type="unfinished"/>
+        <translation>A indexação de %1 está aguardando o dispositivo ficar ocioso</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="81"/>
         <source>%1 index waiting for service upgrade</source>
-        <translation type="unfinished"/>
+        <translation>A indexação de %1 está aguardando a atualização do serviço</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="144"/>
         <source>File index is off</source>
-        <translation type="unfinished"/>
+        <translation>Indexação de arquivos desativada</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/query/smartdirindexadvisory.cpp" line="147"/>
