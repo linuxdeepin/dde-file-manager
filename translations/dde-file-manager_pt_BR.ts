@@ -2400,7 +2400,7 @@ Você precisa atualizar este cofre para continuar usando-o.</translation>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="46"/>
         <source>File index is off. Click “Enable” in the notification below or go to “Settings - Search” to enable it.</source>
-        <translation type="unfinished"/>
+        <translation>A indexação de arquivos está desativada. Clique em “Ativar” na notificação abaixo ou acesse “Configurações - Pesquisa” para ativá-la.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="51"/>
@@ -2408,32 +2408,32 @@ Você precisa atualizar este cofre para continuar usando-o.</translation>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="77"/>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="79"/>
         <source>Search failed</source>
-        <translation type="unfinished"/>
+        <translation>Falha na pesquisa</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="52"/>
         <source>File index error; unable to get directory files</source>
-        <translation type="unfinished"/>
+        <translation>Erro no índice de arquivos. Não foi possível obter os arquivos do diretório</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="56"/>
         <source>No files match the current conditions</source>
-        <translation type="unfinished"/>
+        <translation>Nenhum arquivo corresponde aos critérios atuais</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="57"/>
         <source>File index is being built. Click Refresh after it completes to view complete results.</source>
-        <translation type="unfinished"/>
+        <translation>O índice de arquivos está sendo criado. Clique em “Atualizar” após a conclusão para visualizar todos os resultados.</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="75"/>
         <source>Search locations are unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Os locais de pesquisa estão indisponíveis</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="78"/>
         <source>Selected search targets are unavailable</source>
-        <translation type="unfinished"/>
+        <translation>Os locais de pesquisa selecionados estão indisponíveis</translation>
     </message>
     <message>
         <location filename="../src/plugins/filemanager/dfmplugin-smartdirectory/common/smartdirfileinfo.cpp" line="80"/>
