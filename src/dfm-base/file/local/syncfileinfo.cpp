@@ -830,7 +830,7 @@ QString SyncFileInfoPrivate::iconName() const
     // this blocks the UI thread inside paintEvent() and the window freezes on
     // "Loading...".  For local files a plain stat(2) via QFileInfo is enough.
     const QString localPath = filePath();
-    const bool isDir = localPath.startsWith('/')
+    const bool isDir = q->fileUrl().isLocalFile()
             ? QFileInfo(localPath).isDir()
             : this->attribute(DFileInfo::AttributeID::kStandardIsDir).toBool();
     if (isDir) {

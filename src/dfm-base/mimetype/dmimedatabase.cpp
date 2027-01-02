@@ -65,8 +65,18 @@ QMimeType DMimeDatabase::mimeTypeForFile(const FileInfoPointer &fileInfo, QMimeD
             isMatchExtension = match.hasMatch();
         } else {
             // filemanger will be blocked when blacklist contais the filepath.
+            // Avoid a synchronous GVfs attribute query here: this function is
+            // called from SyncFileInfo::iconName() which is used while painting.
+            // For local files use QFileInfo (lstat/readlink) instead of
+            // isAttributes()/pathOf(kSymLinkTarget), which go through
+            // DFileInfo::attribute() -> queryInfoSync() -> gio.
             QString filePath = fileInfo->pathOf(PathInfoType::kAbsoluteFilePath);
-            if (fileInfo->isAttributes(OptInfoType::kIsSymLink)) {
+            const QUrl fileUrl = fileInfo->fileUrl();
+            if (fileUrl.isLocalFile()) {
+                const QFileInfo localInfo(fileUrl.toLocalFile());
+                if (localInfo.isSymLink())
+                    filePath = localInfo.symLinkTarget();
+            } else if (fileInfo->isAttributes(OptInfoType::kIsSymLink)) {
                 filePath = fileInfo->pathOf(PathInfoType::kSymLinkTarget);
             }
             isMatchExtension = blackList.contains(filePath);
