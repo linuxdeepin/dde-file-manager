@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2021 - 2026 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2021-2027 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -185,13 +185,49 @@ ComputerDataList ComputerItemWatcher::getUserDirItems()
     return ret;
 }
 
+namespace {
+// A filesystem may span several block devices (e.g. btrfs multi-device).
+// udisks2 exposes every member as its own block device with the same
+// filesystem UUID (IdUUID), so one item per block device duplicates the same
+// filesystem.  Keep a single representative per UUID; prefer a mounted member
+// so that its mount target and whole-filesystem capacity are available.
+QStringList blockDevsOnePerFilesystem(const QStringList &devs)
+{
+    QMap<QString, QString> repByUuid;
+    QSet<QString> mountedUuids;
+    QStringList noUuid;
+    for (const QString &dev : devs) {
+        const QVariantMap info = DevProxyMng->queryBlockInfo(dev);
+        const QString uuid = info.value(GlobalServerDefines::DeviceProperty::kUUID).toString();
+        if (uuid.isEmpty()) {
+            noUuid << dev;
+            continue;
+        }
+        const bool mounted = !info.value(GlobalServerDefines::DeviceProperty::kMountPoint).toString().isEmpty()
+                || !info.value(GlobalServerDefines::DeviceProperty::kMountPoints).toStringList().isEmpty();
+        auto it = repByUuid.find(uuid);
+        if (it == repByUuid.end()) {
+            repByUuid.insert(uuid, dev);
+            if (mounted)
+                mountedUuids.insert(uuid);
+        } else if (mounted && !mountedUuids.contains(uuid)) {
+            it.value() = dev;
+            mountedUuids.insert(uuid);
+        }
+    }
+    QStringList ret = noUuid;
+    ret << repByUuid.values();
+    return ret;
+}
+}   // namespace
+
 ComputerDataList ComputerItemWatcher::getBlockDeviceItems(bool *hasNewItem)
 {
     ComputerDataList ret;
     QStringList devs;
 
     fmInfo() << "start obtain the blocks";
-    devs = DevProxyMng->getAllBlockIds();
+    devs = blockDevsOnePerFilesystem(DevProxyMng->getAllBlockIds());
     fmInfo() << "end obtain the blocks";
 
     QList<QUrl> hiddenByDConfig { disksHiddenByDConf() };
@@ -975,6 +1011,12 @@ void ComputerItemWatcher::onDConfigChanged(const QString &cfg, const QString &cf
 
 void ComputerItemWatcher::onBlockDeviceAdded(const QString &id)
 {
+    // Skip block devices that are only an extra member of a filesystem already
+    // represented by another block-device item (multi-device btrfs, etc.).
+    if (!blockDevsOnePerFilesystem(DevProxyMng->getAllBlockIds()).contains(id)) {
+        fmDebug() << "computer: skip duplicate member of a multi-device filesystem:" << id;
+        return;
+    }
     QUrl url = ComputerUtils::makeBlockDevUrl(id);
     addDevice(diskGroup(), url);
 }
