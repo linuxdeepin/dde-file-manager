@@ -21,6 +21,7 @@
 #include <QJsonArray>
 #include <QJsonParseError>
 #include <QTimer>
+#include <QStorageInfo>
 
 DFMBASE_USE_NAMESPACE
 using namespace dfmplugin_computer;
@@ -197,13 +198,42 @@ AbstractEntryFileEntity::EntryOrder BlockEntryFileEntity::order() const
     return AbstractEntryFileEntity::EntryOrder::kOrderSysDisks;
 }
 
+// True when the filesystem is spread over more than one block device (btrfs
+// multi-device, etc.).  udisks2 reports only the per-member device size for
+// such a filesystem, so the UI should use statvfs of the mount point instead.
+static bool isMultiDeviceFilesystem(const QString &fsUuid)
+{
+    if (fsUuid.isEmpty())
+        return false;
+    return DevProxyMng->getAllBlockIdsByUUID(QStringList { fsUuid }).size() > 1;
+}
+
 quint64 BlockEntryFileEntity::sizeTotal() const
 {
+    if (isMultiDeviceFilesystem(datas.value(DeviceProperty::kUUID).toString())) {
+        const QUrl mp = mountPoint();
+        if (mp.isValid() && !mp.path().isEmpty()) {
+            const QStorageInfo storage(mp.path());
+            if (storage.isValid() && storage.bytesTotal() > 0)
+                return static_cast<quint64>(storage.bytesTotal());
+        }
+    }
     return getProperty(DeviceProperty::kSizeTotal).toULongLong();
 }
 
 quint64 BlockEntryFileEntity::sizeUsage() const
 {
+    if (isMultiDeviceFilesystem(datas.value(DeviceProperty::kUUID).toString())) {
+        const QUrl mp = mountPoint();
+        if (mp.isValid() && !mp.path().isEmpty()) {
+            const QStorageInfo storage(mp.path());
+            if (storage.isValid() && storage.bytesTotal() > 0) {
+                const quint64 total = static_cast<quint64>(storage.bytesTotal());
+                const quint64 avail = static_cast<quint64>(storage.bytesAvailable());
+                return total > avail ? total - avail : 0;
+            }
+        }
+    }
     return getProperty(DeviceProperty::kSizeUsed).toULongLong();
 }
 
