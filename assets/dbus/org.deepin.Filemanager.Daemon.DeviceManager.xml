@@ -83,6 +83,11 @@
       <arg type="as" direction="out"/>
       <arg name="opts" type="i" direction="in"/>
     </method>
+    <method name="GetBlockDevicesInfo">
+      <arg type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
+      <arg name="opts" type="i" direction="in"/>
+    </method>
     <method name="QueryBlockDeviceInfo">
       <arg type="a{sv}" direction="out"/>
       <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
@@ -91,6 +96,10 @@
     </method>
     <method name="GetProtocolDevicesIdList">
       <arg type="as" direction="out"/>
+    </method>
+    <method name="GetProtocolDevicesInfo">
+      <arg type="a{sv}" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.Out0" value="QVariantMap"/>
     </method>
     <method name="QueryProtocolDeviceInfo">
       <arg type="a{sv}" direction="out"/>

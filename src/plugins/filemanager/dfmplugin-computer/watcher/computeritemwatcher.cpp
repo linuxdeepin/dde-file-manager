@@ -404,13 +404,20 @@ bool ComputerItemWatcher::hide3rdEntries()
 QList<QUrl> ComputerItemWatcher::disksHiddenByDConf()
 {
     const auto &&currHiddenDisks = DConfigManager::instance()->value(kDefaultCfgPath, kHideDisk).toStringList();
+    if (currHiddenDisks.isEmpty())
+        return {};
+
     const auto &&allBlockUUIDs = ComputerUtils::allValidBlockUUIDs();
+    if (allBlockUUIDs.isEmpty())
+        return {};
 
     QSet<QString> hiddenSet(currHiddenDisks.begin(), currHiddenDisks.end());
     QSet<QString> uuidSet(allBlockUUIDs.begin(), allBlockUUIDs.end());
 
     QSet<QString> intersection = hiddenSet;
     intersection.intersect(uuidSet);
+    if (intersection.isEmpty())
+        return {};
 
     return ComputerUtils::blkDevUrlByUUIDs(QList<QString>(intersection.begin(), intersection.end()));
 }
@@ -568,6 +575,7 @@ void ComputerItemWatcher::addSidebarItem(const QUrl &url, const QVariantMap &dat
 
 void ComputerItemWatcher::removeSidebarItem(const QUrl &url)
 {
+    ComputerUtils::invalidateSortKey(url);
     dpfSlotChannel->push("dfmplugin_sidebar", "slot_Item_Remove", url);
 }
 
@@ -634,6 +642,9 @@ void ComputerItemWatcher::clearAsyncThread()
 void ComputerItemWatcher::updateSidebarItem(const QUrl &url, const QString &newName, bool editable)
 {
     DFMEntryFileInfoPointer info(new EntryFileInfo(url));
+    const int order = static_cast<int>(info->order());
+    const QString displayName = newName.isEmpty() ? info->displayName() : newName;
+    ComputerUtils::cacheSortKey(url, order, displayName);
     QVariantMap map {
         { "Property_Key_DisplayName", newName },
         { "Property_Key_EditDisplayText", info->editDisplayText() },
@@ -687,6 +698,11 @@ QVariantMap ComputerItemWatcher::makeSidebarItem(DFMEntryFileInfoPointer info)
     if (!info)
         return {};
 
+    const auto order = info->order();
+    const auto displayName = info->displayName();
+    const auto itemUrl = info->urlOf(UrlInfoType::kUrl);
+    ComputerUtils::cacheSortKey(itemUrl, static_cast<int>(order), displayName);
+
     ItemClickedActionCallback cdCb = [](quint64 winId, const QUrl &url) { ComputerControllerInstance->onOpenItem(winId, url); };
     ContextMenuCallback contextMenuCb = [](quint64 winId, const QUrl &url, const QPoint &) { ComputerControllerInstance->onMenuRequest(winId, url, true); };
     RenameCallback renameCb = [](quint64 winId, const QUrl &url, const QString &name) { ComputerControllerInstance->doRename(winId, url, name); };
@@ -724,15 +740,15 @@ QVariantMap ComputerItemWatcher::makeSidebarItem(DFMEntryFileInfoPointer info)
         visableKey = kItemVisiableControlKeys[0];
         visableName = kItemVisiableControlNames[0];
         reportName = info->targetUrl().path() == "/" ? "System Disk" : "Data Disk";
-    } else if (info->order() == AbstractEntryFileEntity::kOrderSmb
-               || info->order() == AbstractEntryFileEntity::kOrderFtp
+    } else if (order == AbstractEntryFileEntity::kOrderSmb
+               || order == AbstractEntryFileEntity::kOrderFtp
                || netShareSchemes.contains(netShareUrl.scheme())) {
         visableKey = kItemVisiableControlKeys[3];
         visableName = kItemVisiableControlNames[3];
         reportName = "Sharing Folders";
-        if (info->order() == AbstractEntryFileEntity::kOrderSmb)
+        if (order == AbstractEntryFileEntity::kOrderSmb)
             subGroup = Global::Scheme::kSmb;
-        else if (info->order() == AbstractEntryFileEntity::kOrderFtp)
+        else if (order == AbstractEntryFileEntity::kOrderFtp)
             subGroup = Global::Scheme::kFtp;
         else
             subGroup = netShareUrl.scheme();
@@ -747,7 +763,7 @@ QVariantMap ComputerItemWatcher::makeSidebarItem(DFMEntryFileInfoPointer info)
     QString iconName { info->fileIcon().name() };
     if (info->fileIcon().name().startsWith("media"))
         iconName = "media-optical-symbolic";
-    else if (info->order() == AbstractEntryFileEntity::kOrderRemovableDisks)   // always display as USB icon for removable disks.
+    else if (order == AbstractEntryFileEntity::kOrderRemovableDisks)   // always display as USB icon for removable disks.
         iconName = "drive-removable-media-symbolic";
     else if (iconName == "android-device")
         iconName = "phone-symbolic";
@@ -768,13 +784,13 @@ QVariantMap ComputerItemWatcher::makeSidebarItem(DFMEntryFileInfoPointer info)
     return {
         { "Property_Key_Group", visableKey == kItemVisiableControlKeys[3] ? "Group_Network" : "Group_Device" },
         { "Property_Key_SubGroup", subGroup },
-        { "Property_Key_DisplayName", info->displayName() },
+        { "Property_Key_DisplayName", displayName },
         { "Property_Key_EditDisplayText", info->editDisplayText() },
         { "Property_Key_Icon", QIcon::fromTheme(iconName) },
         { "Property_Key_FinalUrl", findFinalUrl(info) },
         { "Property_Key_ItemExpandable", info->targetUrl().isValid() },
         { "Property_Key_QtItemFlags", QVariant::fromValue(flags) },
-        { "Property_Key_Ejectable", ejectableOrders.contains(info->order()) || netShareSchemes.contains(netShareUrl.scheme()) },
+        { "Property_Key_Ejectable", ejectableOrders.contains(order) || netShareSchemes.contains(netShareUrl.scheme()) },
         { "Property_Key_CallbackItemClicked", QVariant::fromValue(cdCb) },
         { "Property_Key_CallbackContextMenu", QVariant::fromValue(contextMenuCb) },
         { "Property_Key_CallbackRename", QVariant::fromValue(renameCb) },
@@ -788,6 +804,24 @@ QVariantMap ComputerItemWatcher::makeSidebarItem(DFMEntryFileInfoPointer info)
 
 void ComputerItemWatcher::startQueryItems(bool async)
 {
+    // Never let two queries mutate initedDatas / pendingSidebarDevUrls at the
+    // same time.  A request arriving while an async query is running is
+    // coalesced and replayed once after the current query finishes.
+    if (fw) {
+        if (!fw->isFinished()) {
+            queryPending = true;
+            return;
+        }
+        // The future already finished but its queued finished notification has
+        // not been delivered (e.g. clearAsyncThread() waited without running
+        // the event loop).  Discard the stale watcher before starting anew.
+        fw->disconnect(this);
+        fw->deleteLater();
+        fw = nullptr;
+    }
+
+    DevProxyMng->preloadDeviceInfo();
+
     isItemQueryFinished = false;
     sidebarInfos.clear();
     pendingSidebarDevUrls.clear();   // Clear pending URL list
@@ -821,22 +855,27 @@ void ComputerItemWatcher::startQueryItems(bool async)
     };
 
     if (async) {
-        fw = new QFutureWatcher<ComputerDataList>();
-        connect(fw, &QFutureWatcher<void>::finished, this, [afterQueryFunc, this]() {
-            if (!fw)
+        auto *watcher = new QFutureWatcher<ComputerDataList>();
+        fw = watcher;
+        connect(watcher, &QFutureWatcher<void>::finished, this, [afterQueryFunc, this, watcher]() {
+            if (fw != watcher)
                 return;
-            initedDatas = fw->result();
+            initedDatas = watcher->result();
             for (const auto &item : std::as_const(thirdItemList))
                 cacheItem(item);
             afterQueryFunc();
-            fw->deleteLater();
+            watcher->deleteLater();
             fw = nullptr;
+            if (queryPending) {
+                queryPending = false;
+                startQueryItems(true);
+            }
         });
 
         auto future = QtConcurrent::run([this]() {
             return this->items();
         });
-        fw->setFuture(future);
+        watcher->setFuture(future);
         return;
     }
 
@@ -844,6 +883,10 @@ void ComputerItemWatcher::startQueryItems(bool async)
     for (const auto &item : std::as_const(thirdItemList))
         cacheItem(item);
     afterQueryFunc();
+    if (queryPending) {
+        queryPending = false;
+        startQueryItems(true);
+    }
 }
 
 /*!

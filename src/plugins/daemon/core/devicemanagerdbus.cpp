@@ -190,6 +190,25 @@ QStringList DeviceManagerDBus::GetBlockDevicesIdList(int opts)
     return DevMngIns->getAllBlockDevID(static_cast<DeviceQueryOptions>(opts));
 }
 
+/*!
+ * \brief Return the cached information of all matched block devices in one
+ * D-Bus round-trip.  The daemon already keeps the complete device cache in
+ * DeviceWatcher; clients (especially the file manager's Computer and sidebar
+ * plugins) should use this snapshot instead of issuing one synchronous
+ * QueryBlockDeviceInfo() request per device.
+ */
+QVariantMap DeviceManagerDBus::GetBlockDevicesInfo(int opts)
+{
+    const QStringList ids = DevMngIns->getAllBlockDevID(static_cast<DeviceQueryOptions>(opts));
+    QVariantMap infos;
+    for (const auto &id : ids) {
+        const QVariantMap info = DevMngIns->getBlockDevInfo(id, false);
+        if (!info.isEmpty())
+            infos.insert(id, info);
+    }
+    return infos;
+}
+
 QVariantMap DeviceManagerDBus::QueryBlockDeviceInfo(QString id, bool reload)
 {
     return DevMngIns->getBlockDevInfo(id, reload);
@@ -198,6 +217,18 @@ QVariantMap DeviceManagerDBus::QueryBlockDeviceInfo(QString id, bool reload)
 QStringList DeviceManagerDBus::GetProtocolDevicesIdList()
 {
     return DevMngIns->getAllProtocolDevID();
+}
+
+QVariantMap DeviceManagerDBus::GetProtocolDevicesInfo()
+{
+    const QStringList ids = DevMngIns->getAllProtocolDevID();
+    QVariantMap infos;
+    for (const auto &id : ids) {
+        const QVariantMap info = DevMngIns->getProtocolDevInfo(id, false);
+        if (!info.isEmpty())
+            infos.insert(id, info);
+    }
+    return infos;
 }
 
 QVariantMap DeviceManagerDBus::QueryProtocolDeviceInfo(QString id, bool reload)

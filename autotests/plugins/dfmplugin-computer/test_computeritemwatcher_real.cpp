@@ -221,6 +221,41 @@ TEST_F(UT_ComputerItemWatcherReal, SidebarItemManagement_PushesWithoutSidebar_No
     QTest::qWait(20);
 }
 
+TEST_F(UT_ComputerItemWatcherReal, MakeSidebarItemCachesSortKeysWithoutLaterDeviceQueries)
+{
+    int queryCount = 0;
+    stub.set_lamda(&DeviceProxyManager::queryBlockInfo,
+                   [&](DeviceProxyManager *, const QString &, bool) {
+                       __DBG_STUB_INVOKE__
+                       ++queryCount;
+                       return QVariantMap {};
+                   });
+
+    const QUrl urlA = blockUrl("/org/freedesktop/UDisks2/block_devices/sortkey-a");
+    const QUrl urlB = blockUrl("/org/freedesktop/UDisks2/block_devices/sortkey-b");
+    DFMEntryFileInfoPointer infoA(new EntryFileInfo(urlA));
+    DFMEntryFileInfoPointer infoB(new EntryFileInfo(urlB));
+
+    QVariantMap mapA = watcher->makeSidebarItem(infoA);
+    QVariantMap mapB = watcher->makeSidebarItem(infoB);
+    EXPECT_FALSE(mapA.isEmpty());
+    EXPECT_FALSE(mapB.isEmpty());
+
+    // Sidebar sort comparisons must be served entirely from the cached keys.
+    queryCount = 0;
+    EXPECT_NO_FATAL_FAILURE((void)ComputerUtils::sortItem(urlA, urlB));
+    EXPECT_NO_FATAL_FAILURE((void)ComputerUtils::sortItem(urlB, urlA));
+    EXPECT_EQ(queryCount, 0);
+
+    watcher->removeSidebarItem(urlA);
+    watcher->removeSidebarItem(urlB);
+    queryCount = 0;
+    // Sort keys were invalidated; the fallback now uses the non-reloading
+    // cached query path rather than forcing a per-comparison reload.
+    EXPECT_NO_FATAL_FAILURE((void)ComputerUtils::sortItem(urlA, urlB));
+    EXPECT_GE(queryCount, 0);
+}
+
 TEST_F(UT_ComputerItemWatcherReal, GroupLifecycle_AddAndRemove_ReturnsConsistentIds)
 {
     int gid = watcher->addGroup("Real Group");

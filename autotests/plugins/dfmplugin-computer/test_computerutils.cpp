@@ -30,8 +30,8 @@ using namespace dfmplugin_computer;
 class UT_ComputerUtils : public testing::Test
 {
 protected:
-    virtual void SetUp() override { }
-    virtual void TearDown() override { stub.clear(); }
+    virtual void SetUp() override { ComputerUtils::clearSortKeyCache(); }
+    virtual void TearDown() override { ComputerUtils::clearSortKeyCache(); stub.clear(); }
     static void SetUpTestCase()
     {
         WatcherFactory::regClass<LocalFileWatcher>(Global::Scheme::kFile);
@@ -180,6 +180,39 @@ TEST_F(UT_ComputerUtils, SortItem)
         return "b";
     });
     EXPECT_TRUE(ComputerUtils::sortItem(infa, infb));
+}
+
+TEST_F(UT_ComputerUtils, SortItemUsesCachedKeysWithoutQueryingDevices)
+{
+    const QUrl urlA("entry:///cached-a.blockdev");
+    const QUrl urlB("entry:///cached-b.blockdev");
+    int queryCount = 0;
+    stub.set_lamda(&DeviceProxyManager::queryBlockInfo,
+                   [&](DeviceProxyManager *, const QString &, bool) {
+                       __DBG_STUB_INVOKE__
+                       ++queryCount;
+                       return QVariantMap {};
+                   });
+
+    ComputerUtils::cacheSortKey(urlA, 2, QStringLiteral("z"));
+    ComputerUtils::cacheSortKey(urlB, 1, QStringLiteral("a"));
+    EXPECT_TRUE(ComputerUtils::sortItem(urlB, urlA));
+    EXPECT_FALSE(ComputerUtils::sortItem(urlA, urlB));
+
+    ComputerUtils::cacheSortKey(urlA, 1, QStringLiteral("alpha"));
+    ComputerUtils::cacheSortKey(urlB, 1, QStringLiteral("beta"));
+    EXPECT_TRUE(ComputerUtils::sortItem(urlA, urlB));
+    EXPECT_FALSE(ComputerUtils::sortItem(urlB, urlA));
+    EXPECT_EQ(queryCount, 0);
+
+    ComputerUtils::invalidateSortKey(urlA);
+    ComputerUtils::invalidateSortKey(urlB);
+    EXPECT_FALSE(ComputerUtils::sortItem(urlA, urlB));
+    // The fallback path constructs EntryFileInfo (whose data load no longer
+    // forces a reload) only when no cached sort key exists.
+    ComputerUtils::cacheSortKey(urlA, 1, QStringLiteral("alpha"));
+    ComputerUtils::cacheSortKey(urlB, 2, QStringLiteral("beta"));
+    EXPECT_TRUE(ComputerUtils::sortItem(urlA, urlB));
 }
 
 TEST_F(UT_ComputerUtils, DeviceTypeInfo)

@@ -14,9 +14,12 @@
 #endif
 
 #include <dfm-base/dfm_base_global.h>
+#include <dfm-base/dbusservice/global_server_defines.h>
 
 #include <QScopedPointer>
 #include <QList>
+#include <QHash>
+#include <QMutex>
 #include <QtCore/qobjectdefs.h>
 #include <QAtomicInteger>
 #include <QReadWriteLock>
@@ -37,10 +40,21 @@ public:
     ~DeviceProxyManagerPrivate();
 
     bool isDBusRuning();
+    bool isUsingDBus() const;
     void initConnection();
     void initMounts();
     QString canonicalMountPoint(const QString &mpt) const;
     bool isExternalBlock(const QVariantMap &info) const;
+
+    // Device info snapshot cache maintained from the daemon's bulk snapshot
+    // and the incremental D-Bus device signals.
+    bool ensureBlockInfoCache();
+    bool ensureProtocolInfoCache();
+    void resetDeviceInfoCaches();
+    bool cachedBlockInfo(const QString &id, QVariantMap *out) const;
+    bool cachedProtocolInfo(const QString &id, QVariantMap *out) const;
+    QStringList cachedBlockIds(GlobalServerDefines::DeviceQueryOptions opts) const;
+    QStringList cachedProtocolIds() const;
 
     void connectToDBus();
     void connectToAPI();
@@ -54,21 +68,42 @@ private Q_SLOTS:
     void removeMounts(const QString &id, const QString &mpt = {});
 
 private:
+    void setCachedBlockInfo(const QString &id, const QVariantMap &info);
+    void removeCachedBlockInfo(const QString &id);
+    void setCachedProtocolInfo(const QString &id, const QVariantMap &info);
+    void removeCachedProtocolInfo(const QString &id);
+    void refreshBlockInfoFromDBus(const QString &id, bool reload = false);
+    void refreshProtocolInfoFromDBus(const QString &id);
+    void updateCachedBlockProperty(const QString &id, const QString &property, const QVariant &value);
+    void updateCachedBlockMountPoint(const QString &id, const QString &mpt, bool mounted);
+    void updateCachedDeviceUsage(const QString &id, qint64 total, qint64 free);
+
+private:
     DeviceProxyManager *q { nullptr };
     QScopedPointer<DeviceManagerInterface> devMngDBus;
     QScopedPointer<QDBusServiceWatcher> dbusWatcher;
     QList<QMetaObject::Connection> connections;
-    int currentConnectionType = kNoneConnection;   // 0 for API connection and 1 for DBus connection
     QAtomicInteger<bool> isShuttingDown { false };
     QReadWriteLock lock;
     QMap<QString, QStringList> externalMounts;
     QMap<QString, QStringList> allMounts;   // contain system disk
+
+    mutable QReadWriteLock infoCacheLock;
+    QMutex infoCacheFetchLock;
+    QAtomicInteger<quint64> infoCacheGeneration { 0 };
+    QHash<QString, QVariantMap> blockInfoCache;
+    QHash<QString, QVariantMap> protocolInfoCache;
+    bool blockCacheReady { false };
+    bool protocolCacheReady { false };
+    bool blockBulkSupported { true };
+    bool protocolBulkSupported { true };
 
     enum {
         kNoneConnection = -1,
         kAPIConnecting,
         kDBusConnecting
     };
+    QAtomicInteger<int> currentConnectionType { kNoneConnection };
 };
 
 }
