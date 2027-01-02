@@ -5568,7 +5568,7 @@ Du måste uppgradera valvet för att fortsätta använda det.</translation>
     <message>
         <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="629"/>
         <source>Share folder can&apos;t be named after the current username</source>
-        <translation>Den delade mappen kan inte namnges efter det aktuella användarnamnet</translation>
+        <translation>Den delade mappen får inte ha samma namn som det aktuella användarnamnet</translation>
     </message>
     <message>
         <location filename="../src/plugins/common/dfmplugin-dirshare/utils/usersharehelper.cpp" line="635"/>
