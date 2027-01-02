@@ -48,6 +48,7 @@
 #include <QVariantMap>
 
 using namespace dfmbase;
+using namespace GlobalServerDefines;
 
 class UT_DeviceProxyManagerCov : public testing::Test
 {
@@ -195,4 +196,128 @@ TEST_F(UT_DeviceProxyManagerCov, ScopedManager_ConstructDestruct_DoesNotCrash)
     // Assert — destructor ran without crashing and the singleton survives.
     EXPECT_STREQ(className, "dfmbase::DeviceProxyManager");
     EXPECT_NE(DeviceProxyManager::instance(), nullptr);
+}
+
+TEST_F(UT_DeviceProxyManagerCov, CachedBlockIds_FiltersLocallyWithoutDBus)
+{
+    DeviceProxyManager localManager;
+    auto *priv = localManager.d.data();
+    ASSERT_NE(priv, nullptr);
+
+    auto makeInfo = [](const QString &mountPoint, bool ignored, bool removable,
+                       bool loop, bool optical, bool hintSystem) {
+        QVariantMap info;
+        info.insert(DeviceProperty::kId, QStringLiteral("dev"));
+        info.insert(DeviceProperty::kMountPoint, mountPoint);
+        info.insert(DeviceProperty::kMountPoints, mountPoint.isEmpty() ? QStringList() : QStringList { mountPoint });
+        info.insert(DeviceProperty::kHintIgnore, ignored);
+        info.insert(DeviceProperty::kRemovable, removable);
+        info.insert(DeviceProperty::kIsLoopDevice, loop);
+        info.insert(DeviceProperty::kOptical, optical);
+        info.insert(DeviceProperty::kHintSystem, hintSystem);
+        return info;
+    };
+
+    const QString id1 = QStringLiteral("/org/freedesktop/UDisks2/block_devices/sda1");
+    const QString id2 = QStringLiteral("/org/freedesktop/UDisks2/block_devices/sdb1");
+    const QString id3 = QStringLiteral("/org/freedesktop/UDisks2/block_devices/sdc1");
+    {
+        QVariantMap removableMap = makeInfo(QString(), true, true, true, true, false);
+        removableMap.insert(DeviceProperty::kCanPowerOff, true);
+        removableMap.insert(DeviceProperty::kConnectionBus, QStringLiteral("usb"));
+        removableMap.insert(DeviceProperty::kDrive, QStringLiteral("usb-drive"));
+        QVariantMap usbMap = makeInfo(QStringLiteral("/mnt/data"), false, false, false, false, false);
+        usbMap.insert(DeviceProperty::kConnectionBus, QStringLiteral("usb"));
+        usbMap.insert(DeviceProperty::kDrive, QStringLiteral("usb-drive"));
+
+        QWriteLocker lk(&priv->infoCacheLock);
+        priv->blockInfoCache.insert(id1, makeInfo(QStringLiteral("/"), false, false, false, false, true));
+        priv->blockInfoCache.insert(id2, removableMap);
+        priv->blockInfoCache.insert(id3, usbMap);
+        priv->blockCacheReady = true;
+    }
+
+    using O = GlobalServerDefines::DeviceQueryOption;
+    EXPECT_EQ(priv->cachedBlockIds(O::kNoCondition), QStringList({ id1, id2, id3 }));
+    EXPECT_EQ(priv->cachedBlockIds(O::kMounted), QStringList({ id1, id3 }));
+    EXPECT_EQ(priv->cachedBlockIds(O::kRemovable), QStringList { id2 });
+    EXPECT_EQ(priv->cachedBlockIds(O::kNotIgnored), QStringList({ id1, id3 }));
+    EXPECT_EQ(priv->cachedBlockIds(O::kNotMounted), QStringList { id2 });
+    EXPECT_EQ(priv->cachedBlockIds(O::kOptical), QStringList { id2 });
+    EXPECT_EQ(priv->cachedBlockIds(O::kLoop), QStringList { id2 });
+    EXPECT_EQ(priv->cachedBlockIds(O::kSystem), QStringList { id1 });
+    EXPECT_EQ(priv->cachedBlockIds(O::kSystem | O::kMounted), QStringList { id1 });
+}
+
+TEST_F(UT_DeviceProxyManagerCov, CacheUpdates_ApplySignalsAndReset)
+{
+    DeviceProxyManager localManager;
+    auto *priv = localManager.d.data();
+    ASSERT_NE(priv, nullptr);
+
+    const QString blockId = QStringLiteral("/org/freedesktop/UDisks2/block_devices/sda1");
+    const QString protoId = QStringLiteral("smb://host/share");
+    {
+        QWriteLocker lk(&priv->infoCacheLock);
+        QVariantMap block;
+        block.insert(DeviceProperty::kId, blockId);
+        block.insert(DeviceProperty::kIdLabel, QStringLiteral("old"));
+        block.insert(DeviceProperty::kSizeTotal, static_cast<qulonglong>(1000));
+        block.insert(DeviceProperty::kSizeFree, static_cast<qulonglong>(400));
+        block.insert(DeviceProperty::kSizeUsed, static_cast<qulonglong>(600));
+        priv->blockInfoCache.insert(blockId, block);
+        priv->blockCacheReady = true;
+
+        QVariantMap proto;
+        proto.insert(DeviceProperty::kId, protoId);
+        proto.insert(DeviceProperty::kMountPoint, QStringLiteral("/mnt/share"));
+        priv->protocolInfoCache.insert(protoId, proto);
+        priv->protocolCacheReady = true;
+    }
+
+    priv->updateCachedBlockProperty(blockId, DeviceProperty::kIdLabel, QStringLiteral("new"));
+    QVariantMap info;
+    ASSERT_TRUE(priv->cachedBlockInfo(blockId, &info));
+    EXPECT_EQ(info.value(DeviceProperty::kIdLabel).toString(), QStringLiteral("new"));
+
+    priv->updateCachedBlockProperty(blockId, DeviceProperty::kMountPoints,
+                                    QStringList { QStringLiteral("/a"), QStringLiteral("/b") });
+    ASSERT_TRUE(priv->cachedBlockInfo(blockId, &info));
+    EXPECT_EQ(info.value(DeviceProperty::kMountPoint).toString(), QStringLiteral("/a"));
+    EXPECT_EQ(info.value(DeviceProperty::kMountPoints).toStringList(),
+              QStringList({ QStringLiteral("/a"), QStringLiteral("/b") }));
+
+    priv->updateCachedBlockMountPoint(blockId, QStringLiteral("/a"), false);
+    ASSERT_TRUE(priv->cachedBlockInfo(blockId, &info));
+    EXPECT_TRUE(info.value(DeviceProperty::kMountPoint).toString().isEmpty());
+    EXPECT_EQ(info.value(DeviceProperty::kMountPoints).toStringList(),
+              QStringList { QStringLiteral("/b") });
+    EXPECT_FALSE(info.contains(DeviceProperty::kSizeFree));
+    EXPECT_FALSE(info.contains(DeviceProperty::kSizeUsed));
+
+    priv->updateCachedBlockMountPoint(blockId, QStringLiteral("/b"), false);
+    ASSERT_TRUE(priv->cachedBlockInfo(blockId, &info));
+    EXPECT_TRUE(info.value(DeviceProperty::kMountPoints).toStringList().isEmpty());
+
+    priv->updateCachedDeviceUsage(blockId, 2000, 500);
+    ASSERT_TRUE(priv->cachedBlockInfo(blockId, &info));
+    EXPECT_EQ(info.value(DeviceProperty::kSizeTotal).toULongLong(), 2000u);
+    EXPECT_EQ(info.value(DeviceProperty::kSizeFree).toULongLong(), 500u);
+    EXPECT_EQ(info.value(DeviceProperty::kSizeUsed).toULongLong(), 1500u);
+
+    priv->updateCachedDeviceUsage(protoId, 3000, 1000);
+    QVariantMap protoInfo;
+    ASSERT_TRUE(priv->cachedProtocolInfo(protoId, &protoInfo));
+    EXPECT_EQ(protoInfo.value(DeviceProperty::kSizeTotal).toULongLong(), 3000u);
+    EXPECT_EQ(protoInfo.value(DeviceProperty::kSizeUsed).toULongLong(), 2000u);
+
+    QVariantMap cached;
+    ASSERT_TRUE(priv->cachedBlockInfo(blockId, &cached));
+    EXPECT_EQ(cached.value(DeviceProperty::kIdLabel).toString(), QStringLiteral("new"));
+
+    priv->resetDeviceInfoCaches();
+    EXPECT_FALSE(priv->cachedBlockInfo(blockId, &cached));
+    EXPECT_FALSE(priv->cachedProtocolInfo(protoId, &protoInfo));
+    EXPECT_TRUE(priv->cachedBlockIds(GlobalServerDefines::DeviceQueryOption::kNoCondition).isEmpty());
+    EXPECT_TRUE(priv->cachedProtocolIds().isEmpty());
 }

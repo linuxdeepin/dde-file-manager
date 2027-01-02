@@ -10,12 +10,33 @@
 
 #include <QDBusServiceWatcher>
 #include <QCoreApplication>
+#include <QDBusArgument>
+#include <QDBusPendingReply>
 
 #include <glib.h>
 
 using namespace dfmbase;
 static constexpr char kDeviceService[] { "org.deepin.Filemanager.Daemon" };
 static constexpr char kDevMngPath[] { "/org/deepin/Filemanager/Daemon/DeviceManager" };
+
+namespace {
+QVariantMap normalizeInfoMap(const QVariant &value)
+{
+    if (!value.isValid() || value.isNull())
+        return {};
+    if (value.metaType() == QMetaType::fromType<QVariantMap>())
+        return value.toMap();
+    if (value.metaType() == QMetaType::fromType<QDBusArgument>()) {
+        QVariantMap map;
+        const QDBusArgument arg = value.value<QDBusArgument>();
+        arg >> map;
+        return map;
+    }
+    if (value.canConvert<QVariantMap>())
+        return value.toMap();
+    return {};
+}
+}   // namespace
 
 DeviceProxyManager *DeviceProxyManager::instance()
 {
@@ -30,10 +51,14 @@ const OrgDeepinFilemanagerDaemonDeviceManagerInterface *DeviceProxyManager::getD
 
 QStringList DeviceProxyManager::getAllBlockIds(GlobalServerDefines::DeviceQueryOptions opts)
 {
-    if (d->isDBusRuning() && d->devMngDBus) {
+    if (d->isUsingDBus()) {
+        const bool canFilterLocally = !opts.testFlag(GlobalServerDefines::DeviceQueryOption::kMountable);
+        if (canFilterLocally && d->ensureBlockInfoCache())
+            return d->cachedBlockIds(opts);
+
         auto &&reply = d->devMngDBus->GetBlockDevicesIdList(opts);
         reply.waitForFinished();
-        return reply.value();
+        return reply.isError() ? QStringList() : reply.value();
     } else {
         return DevMngIns->getAllBlockDevID(opts);
     }
@@ -41,6 +66,8 @@ QStringList DeviceProxyManager::getAllBlockIds(GlobalServerDefines::DeviceQueryO
 
 QStringList DeviceProxyManager::getAllBlockIdsByUUID(const QStringList &uuids, GlobalServerDefines::DeviceQueryOptions opts)
 {
+    if (uuids.isEmpty())
+        return {};
     const auto &&devices = getAllBlockIds(opts);
     QStringList devs;
     for (const auto &id : devices) {
@@ -53,10 +80,13 @@ QStringList DeviceProxyManager::getAllBlockIdsByUUID(const QStringList &uuids, G
 
 QStringList DeviceProxyManager::getAllProtocolIds()
 {
-    if (d->isDBusRuning() && d->devMngDBus) {
+    if (d->isUsingDBus()) {
+        if (d->ensureProtocolInfoCache())
+            return d->cachedProtocolIds();
+
         auto &&reply = d->devMngDBus->GetProtocolDevicesIdList();
         reply.waitForFinished();
-        return reply.value();
+        return reply.isError() ? QStringList() : reply.value();
     } else {
         return DevMngIns->getAllProtocolDevID();
     }
@@ -64,10 +94,32 @@ QStringList DeviceProxyManager::getAllProtocolIds()
 
 QVariantMap DeviceProxyManager::queryBlockInfo(const QString &id, bool reload)
 {
-    if (d->isDBusRuning() && d->devMngDBus) {
-        auto &&reply = d->devMngDBus->QueryBlockDeviceInfo(id, reload);
+    if (d->isUsingDBus()) {
+        if (reload) {
+            auto &&reply = d->devMngDBus->QueryBlockDeviceInfo(id, true);
+            reply.waitForFinished();
+            if (reply.isError())
+                return {};
+            const QVariantMap info = reply.value();
+            if (!info.isEmpty())
+                d->setCachedBlockInfo(id, info);
+            return info;
+        }
+
+        if (d->ensureBlockInfoCache()) {
+            QVariantMap info;
+            if (d->cachedBlockInfo(id, &info))
+                return info;
+        }
+
+        auto &&reply = d->devMngDBus->QueryBlockDeviceInfo(id, false);
         reply.waitForFinished();
-        return reply.value();
+        if (reply.isError())
+            return {};
+        const QVariantMap info = reply.value();
+        if (!info.isEmpty())
+            d->setCachedBlockInfo(id, info);
+        return info;
     } else {
         return DevMngIns->getBlockDevInfo(id, reload);
     }
@@ -75,13 +127,43 @@ QVariantMap DeviceProxyManager::queryBlockInfo(const QString &id, bool reload)
 
 QVariantMap DeviceProxyManager::queryProtocolInfo(const QString &id, bool reload)
 {
-    if (d->isDBusRuning() && d->devMngDBus) {
-        auto &&reply = d->devMngDBus->QueryProtocolDeviceInfo(id, reload);
+    if (d->isUsingDBus()) {
+        if (reload) {
+            auto &&reply = d->devMngDBus->QueryProtocolDeviceInfo(id, true);
+            reply.waitForFinished();
+            if (reply.isError())
+                return {};
+            const QVariantMap info = reply.value();
+            if (!info.isEmpty())
+                d->setCachedProtocolInfo(id, info);
+            return info;
+        }
+
+        if (d->ensureProtocolInfoCache()) {
+            QVariantMap info;
+            if (d->cachedProtocolInfo(id, &info))
+                return info;
+        }
+
+        auto &&reply = d->devMngDBus->QueryProtocolDeviceInfo(id, false);
         reply.waitForFinished();
-        return reply.value();
+        if (reply.isError())
+            return {};
+        const QVariantMap info = reply.value();
+        if (!info.isEmpty())
+            d->setCachedProtocolInfo(id, info);
+        return info;
     } else {
         return DevMngIns->getProtocolDevInfo(id, reload);
     }
+}
+
+void DeviceProxyManager::preloadDeviceInfo()
+{
+    if (!d->isUsingDBus())
+        return;
+    d->ensureBlockInfoCache();
+    d->ensureProtocolInfoCache();
 }
 
 void DeviceProxyManager::subscribeUsageMonitoring()
@@ -113,7 +195,7 @@ void DeviceProxyManager::refreshUsage()
 
 void DeviceProxyManager::reloadOpticalInfo(const QString &id)
 {
-    if (d->isDBusRuning() && d->devMngDBus)
+    if (d->isUsingDBus())
         queryBlockInfo(id, true);
     else
         DevMngIns->getBlockDevInfo(id, true);
@@ -231,6 +313,401 @@ DeviceProxyManagerPrivate::~DeviceProxyManagerPrivate()
 bool DeviceProxyManagerPrivate::isDBusRuning()
 {
     return QDBusConnection::sessionBus().interface()->isServiceRegistered(kDeviceService);
+}
+
+bool DeviceProxyManagerPrivate::isUsingDBus() const
+{
+    return currentConnectionType.loadAcquire() == kDBusConnecting
+            && !devMngDBus.isNull()
+            && !isShuttingDown.loadAcquire();
+}
+
+bool DeviceProxyManagerPrivate::cachedBlockInfo(const QString &id, QVariantMap *out) const
+{
+    QReadLocker lk(&infoCacheLock);
+    auto it = blockInfoCache.constFind(id);
+    if (it == blockInfoCache.constEnd())
+        return false;
+    if (out)
+        *out = it.value();
+    return true;
+}
+
+bool DeviceProxyManagerPrivate::cachedProtocolInfo(const QString &id, QVariantMap *out) const
+{
+    QReadLocker lk(&infoCacheLock);
+    auto it = protocolInfoCache.constFind(id);
+    if (it == protocolInfoCache.constEnd())
+        return false;
+    if (out)
+        *out = it.value();
+    return true;
+}
+
+QStringList DeviceProxyManagerPrivate::cachedBlockIds(GlobalServerDefines::DeviceQueryOptions opts) const
+{
+    using namespace GlobalServerDefines;
+    QStringList ids;
+    {
+        QReadLocker lk(&infoCacheLock);
+        ids = blockInfoCache.keys();
+    }
+    ids.sort();
+    if (opts.testFlag(DeviceQueryOption::kNoCondition))
+        return ids;
+
+    QStringList filteredRet;
+    for (const auto &id : ids) {
+        QVariantMap data;
+        if (!cachedBlockInfo(id, &data))
+            continue;
+        if (opts.testFlag(DeviceQueryOption::kMounted)
+            && data.value(DeviceProperty::kMountPoint).toString().isEmpty())
+            continue;
+        if (opts.testFlag(DeviceQueryOption::kRemovable)
+            && !data.value(DeviceProperty::kRemovable).toBool())
+            continue;
+        if (opts.testFlag(DeviceQueryOption::kNotIgnored)
+            && data.value(DeviceProperty::kHintIgnore).toBool())
+            continue;
+        if (opts.testFlag(DeviceQueryOption::kNotMounted)
+            && !data.value(DeviceProperty::kMountPoint).toString().isEmpty())
+            continue;
+        if (opts.testFlag(DeviceQueryOption::kOptical)
+            && !data.value(DeviceProperty::kOptical).toBool())
+            continue;
+        if (opts.testFlag(DeviceQueryOption::kSystem)
+            && !DeviceUtils::isBuiltInDisk(data))
+            continue;
+        if (opts.testFlag(DeviceQueryOption::kLoop)
+            && !data.value(DeviceProperty::kIsLoopDevice).toBool())
+            continue;
+        filteredRet << id;
+    }
+    return filteredRet;
+}
+
+QStringList DeviceProxyManagerPrivate::cachedProtocolIds() const
+{
+    QStringList ids;
+    {
+        QReadLocker lk(&infoCacheLock);
+        ids = protocolInfoCache.keys();
+    }
+    ids.sort();
+    return ids;
+}
+
+void DeviceProxyManagerPrivate::resetDeviceInfoCaches()
+{
+    infoCacheGeneration.fetchAndAddOrdered(1);
+    QWriteLocker lk(&infoCacheLock);
+    blockInfoCache.clear();
+    protocolInfoCache.clear();
+    blockCacheReady = false;
+    protocolCacheReady = false;
+    blockBulkSupported = true;
+    protocolBulkSupported = true;
+}
+
+bool DeviceProxyManagerPrivate::ensureBlockInfoCache()
+{
+    if (!isUsingDBus())
+        return false;
+    {
+        QReadLocker lk(&infoCacheLock);
+        if (blockCacheReady)
+            return true;
+    }
+
+    QMutexLocker fetchLk(&infoCacheFetchLock);
+    {
+        QReadLocker lk(&infoCacheLock);
+        if (blockCacheReady)
+            return true;
+    }
+    if (!isUsingDBus())
+        return false;
+
+    DeviceManagerInterface *iface = devMngDBus.data();
+    const quint64 generation = infoCacheGeneration.loadAcquire();
+    bool bulkSupported = true;
+    {
+        QReadLocker lk(&infoCacheLock);
+        bulkSupported = blockBulkSupported;
+    }
+
+    QHash<QString, QVariantMap> loaded;
+    bool fetched = false;
+    if (bulkSupported) {
+        auto &&reply = iface->GetBlockDevicesInfo(
+                static_cast<int>(GlobalServerDefines::DeviceQueryOption::kNoCondition));
+        reply.waitForFinished();
+        if (!reply.isError()) {
+            const QVariantMap raw = reply.value();
+            for (auto it = raw.cbegin(); it != raw.cend(); ++it) {
+                const QVariantMap info = normalizeInfoMap(it.value());
+                if (!info.isEmpty())
+                    loaded.insert(it.key(), info);
+            }
+            fetched = true;
+        } else {
+            qCWarning(logDFMBase) << "Bulk block device query unavailable, falling back to legacy interface:"
+                                  << reply.error().message();
+            QWriteLocker lk(&infoCacheLock);
+            if (infoCacheGeneration.loadAcquire() == generation)
+                blockBulkSupported = false;
+        }
+    }
+
+    if (!fetched) {
+        auto &&idsReply = iface->GetBlockDevicesIdList(
+                static_cast<int>(GlobalServerDefines::DeviceQueryOption::kNoCondition));
+        idsReply.waitForFinished();
+        if (idsReply.isError())
+            return false;
+        const QStringList ids = idsReply.value();
+        for (const QString &id : ids) {
+            auto &&reply = iface->QueryBlockDeviceInfo(id, false);
+            reply.waitForFinished();
+            if (reply.isError())
+                continue;
+            const QVariantMap info = reply.value();
+            if (!info.isEmpty())
+                loaded.insert(id, info);
+        }
+    }
+
+    QWriteLocker lk(&infoCacheLock);
+    if (infoCacheGeneration.loadAcquire() != generation || !isUsingDBus() || devMngDBus.data() != iface)
+        return false;
+    blockInfoCache = std::move(loaded);
+    blockCacheReady = true;
+    return true;
+}
+
+bool DeviceProxyManagerPrivate::ensureProtocolInfoCache()
+{
+    if (!isUsingDBus())
+        return false;
+    {
+        QReadLocker lk(&infoCacheLock);
+        if (protocolCacheReady)
+            return true;
+    }
+
+    QMutexLocker fetchLk(&infoCacheFetchLock);
+    {
+        QReadLocker lk(&infoCacheLock);
+        if (protocolCacheReady)
+            return true;
+    }
+    if (!isUsingDBus())
+        return false;
+
+    DeviceManagerInterface *iface = devMngDBus.data();
+    const quint64 generation = infoCacheGeneration.loadAcquire();
+    bool bulkSupported = true;
+    {
+        QReadLocker lk(&infoCacheLock);
+        bulkSupported = protocolBulkSupported;
+    }
+
+    QHash<QString, QVariantMap> loaded;
+    bool fetched = false;
+    if (bulkSupported) {
+        auto &&reply = iface->GetProtocolDevicesInfo();
+        reply.waitForFinished();
+        if (!reply.isError()) {
+            const QVariantMap raw = reply.value();
+            for (auto it = raw.cbegin(); it != raw.cend(); ++it) {
+                const QVariantMap info = normalizeInfoMap(it.value());
+                if (!info.isEmpty())
+                    loaded.insert(it.key(), info);
+            }
+            fetched = true;
+        } else {
+            qCWarning(logDFMBase) << "Bulk protocol device query unavailable, falling back to legacy interface:"
+                                  << reply.error().message();
+            QWriteLocker lk(&infoCacheLock);
+            if (infoCacheGeneration.loadAcquire() == generation)
+                protocolBulkSupported = false;
+        }
+    }
+
+    if (!fetched) {
+        auto &&idsReply = iface->GetProtocolDevicesIdList();
+        idsReply.waitForFinished();
+        if (idsReply.isError())
+            return false;
+        const QStringList ids = idsReply.value();
+        for (const QString &id : ids) {
+            auto &&reply = iface->QueryProtocolDeviceInfo(id, false);
+            reply.waitForFinished();
+            if (reply.isError())
+                continue;
+            const QVariantMap info = reply.value();
+            if (!info.isEmpty())
+                loaded.insert(id, info);
+        }
+    }
+
+    QWriteLocker lk(&infoCacheLock);
+    if (infoCacheGeneration.loadAcquire() != generation || !isUsingDBus() || devMngDBus.data() != iface)
+        return false;
+    protocolInfoCache = std::move(loaded);
+    protocolCacheReady = true;
+    return true;
+}
+
+void DeviceProxyManagerPrivate::setCachedBlockInfo(const QString &id, const QVariantMap &info)
+{
+    QWriteLocker lk(&infoCacheLock);
+    if (blockCacheReady && !info.isEmpty())
+        blockInfoCache.insert(id, info);
+}
+
+void DeviceProxyManagerPrivate::removeCachedBlockInfo(const QString &id)
+{
+    QWriteLocker lk(&infoCacheLock);
+    if (blockCacheReady)
+        blockInfoCache.remove(id);
+}
+
+void DeviceProxyManagerPrivate::setCachedProtocolInfo(const QString &id, const QVariantMap &info)
+{
+    QWriteLocker lk(&infoCacheLock);
+    if (protocolCacheReady && !info.isEmpty())
+        protocolInfoCache.insert(id, info);
+}
+
+void DeviceProxyManagerPrivate::removeCachedProtocolInfo(const QString &id)
+{
+    QWriteLocker lk(&infoCacheLock);
+    if (protocolCacheReady)
+        protocolInfoCache.remove(id);
+}
+
+void DeviceProxyManagerPrivate::refreshBlockInfoFromDBus(const QString &id, bool reload)
+{
+    if (!isUsingDBus())
+        return;
+    {
+        QReadLocker lk(&infoCacheLock);
+        if (!blockCacheReady)
+            return;
+    }
+    DeviceManagerInterface *iface = devMngDBus.data();
+    const quint64 generation = infoCacheGeneration.loadAcquire();
+    auto &&reply = iface->QueryBlockDeviceInfo(id, reload);
+    reply.waitForFinished();
+    if (reply.isError())
+        return;
+    const QVariantMap info = reply.value();
+    QWriteLocker lk(&infoCacheLock);
+    if (!blockCacheReady || infoCacheGeneration.loadAcquire() != generation)
+        return;
+    if (info.isEmpty())
+        blockInfoCache.remove(id);
+    else
+        blockInfoCache.insert(id, info);
+}
+
+void DeviceProxyManagerPrivate::refreshProtocolInfoFromDBus(const QString &id)
+{
+    if (!isUsingDBus())
+        return;
+    {
+        QReadLocker lk(&infoCacheLock);
+        if (!protocolCacheReady)
+            return;
+    }
+    DeviceManagerInterface *iface = devMngDBus.data();
+    const quint64 generation = infoCacheGeneration.loadAcquire();
+    auto &&reply = iface->QueryProtocolDeviceInfo(id, false);
+    reply.waitForFinished();
+    if (reply.isError())
+        return;
+    const QVariantMap info = reply.value();
+    QWriteLocker lk(&infoCacheLock);
+    if (!protocolCacheReady || infoCacheGeneration.loadAcquire() != generation)
+        return;
+    if (info.isEmpty())
+        protocolInfoCache.remove(id);
+    else
+        protocolInfoCache.insert(id, info);
+}
+
+void DeviceProxyManagerPrivate::updateCachedBlockProperty(const QString &id,
+                                                          const QString &property,
+                                                          const QVariant &value)
+{
+    using namespace GlobalServerDefines;
+    QWriteLocker lk(&infoCacheLock);
+    if (!blockCacheReady)
+        return;
+    auto it = blockInfoCache.find(id);
+    if (it == blockInfoCache.end())
+        return;
+    QVariantMap &info = it.value();
+    info.insert(property, value);
+    if (property == DeviceProperty::kMountPoints) {
+        const QStringList mpts = value.toStringList();
+        if (!mpts.isEmpty())
+            info.insert(DeviceProperty::kMountPoint, mpts.first());
+    }
+}
+
+void DeviceProxyManagerPrivate::updateCachedBlockMountPoint(const QString &id,
+                                                            const QString &mpt,
+                                                            bool mounted)
+{
+    using namespace GlobalServerDefines;
+    QWriteLocker lk(&infoCacheLock);
+    if (!blockCacheReady)
+        return;
+    auto it = blockInfoCache.find(id);
+    if (it == blockInfoCache.end())
+        return;
+    QVariantMap &info = it.value();
+    QStringList mpts = info.value(DeviceProperty::kMountPoints).toStringList();
+    if (mounted) {
+        if (!mpt.isEmpty() && !mpts.contains(mpt))
+            mpts << mpt;
+        info.insert(DeviceProperty::kMountPoints, mpts);
+        if (info.value(DeviceProperty::kMountPoint).toString().isEmpty() && !mpts.isEmpty())
+            info.insert(DeviceProperty::kMountPoint, mpts.first());
+    } else {
+        if (!mpt.isEmpty())
+            mpts.removeAll(mpt);
+        info.insert(DeviceProperty::kMountPoints, mpts);
+        // Mirror DeviceWatcher::onBlkDevUnmounted(): the singular mount point
+        // and the cached usage values are cleared on unmount.
+        info.insert(DeviceProperty::kMountPoint, QString());
+        info.remove(DeviceProperty::kSizeFree);
+        info.remove(DeviceProperty::kSizeUsed);
+    }
+}
+
+void DeviceProxyManagerPrivate::updateCachedDeviceUsage(const QString &id, qint64 total, qint64 free)
+{
+    using namespace GlobalServerDefines;
+    QWriteLocker lk(&infoCacheLock);
+    const bool isBlock = id.startsWith(kBlockDeviceIdPrefix);
+    QHash<QString, QVariantMap> &cache = isBlock ? blockInfoCache : protocolInfoCache;
+    const bool ready = isBlock ? blockCacheReady : protocolCacheReady;
+    if (!ready)
+        return;
+    auto it = cache.find(id);
+    if (it == cache.end())
+        return;
+    const qint64 safeTotal = qMax<qint64>(0, total);
+    const qint64 safeFree = qMax<qint64>(0, free);
+    const qint64 safeUsed = qMax<qint64>(0, safeTotal - safeFree);
+    QVariantMap &info = it.value();
+    info.insert(DeviceProperty::kSizeTotal, static_cast<qulonglong>(safeTotal));
+    info.insert(DeviceProperty::kSizeFree, static_cast<qulonglong>(safeFree));
+    info.insert(DeviceProperty::kSizeUsed, static_cast<qulonglong>(safeUsed));
 }
 
 void DeviceProxyManagerPrivate::initConnection()
@@ -368,13 +845,57 @@ void DeviceProxyManagerPrivate::connectToDBus()
     if (isShuttingDown.loadAcquire())
         return;
 
-    if (currentConnectionType == kDBusConnecting)
+    if (currentConnectionType.loadAcquire() == kDBusConnecting)
         return;
 
     disconnCurrentConnections();
 
     devMngDBus.reset(new DeviceManagerInterface(kDeviceService, kDevMngPath, QDBusConnection::sessionBus(), this));
     auto ptr = devMngDBus.data();
+
+    // Keep the local snapshot cache in sync before notifying other components:
+    // slots connected to the DeviceProxyManager signals may immediately query
+    // the device info and must observe the updated cache.
+    connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceAdded, this, [this](const QString &id) {
+        refreshBlockInfoFromDBus(id, false);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceRemoved, this, [this](const QString &id, const QString &) {
+        removeCachedBlockInfo(id);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceMounted, this, [this](const QString &id, const QString &mpt) {
+        updateCachedBlockMountPoint(id, mpt, true);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceUnmounted, this, [this](const QString &id, const QString &oldMpt) {
+        updateCachedBlockMountPoint(id, oldMpt, false);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceLocked, this, [this](const QString &id) {
+        refreshBlockInfoFromDBus(id, true);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceUnlocked, this, [this](const QString &id, const QString &) {
+        refreshBlockInfoFromDBus(id, true);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceFilesystemAdded, this, [this](const QString &id) {
+        refreshBlockInfoFromDBus(id, false);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceFilesystemRemoved, this, [this](const QString &id) {
+        refreshBlockInfoFromDBus(id, false);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::ProtocolDeviceAdded, this, [this](const QString &id) {
+        refreshProtocolInfoFromDBus(id);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::ProtocolDeviceRemoved, this, [this](const QString &id, const QString &) {
+        removeCachedProtocolInfo(id);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::ProtocolDeviceMounted, this, [this](const QString &id, const QString &) {
+        refreshProtocolInfoFromDBus(id);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::ProtocolDeviceUnmounted, this, [this](const QString &id, const QString &) {
+        removeCachedProtocolInfo(id);
+    });
+    connections << q->connect(ptr, &DeviceManagerInterface::SizeUsedChanged, this, [this](const QString &id, qint64 total, qint64 free) {
+        updateCachedDeviceUsage(id, total, free);
+    });
+
     connections << q->connect(ptr, &DeviceManagerInterface::BlockDriveAdded, q, &DeviceProxyManager::blockDriveAdded);
     connections << q->connect(ptr, &DeviceManagerInterface::BlockDriveRemoved, q, &DeviceProxyManager::blockDriveRemoved);
     connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceAdded, q, &DeviceProxyManager::blockDevAdded);
@@ -386,6 +907,7 @@ void DeviceProxyManagerPrivate::connectToDBus()
     connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceFilesystemAdded, q, &DeviceProxyManager::blockDevFsAdded);
     connections << q->connect(ptr, &DeviceManagerInterface::BlockDeviceFilesystemRemoved, q, &DeviceProxyManager::blockDevFsRemoved);
     connections << q->connect(ptr, &DeviceManagerInterface::BlockDevicePropertyChanged, q, [this](const QString &id, const QString &property, const QDBusVariant &value) {
+        updateCachedBlockProperty(id, property, value.variant());
         emit this->q->blockDevPropertyChanged(id, property, value.variant());
     });
 
@@ -408,7 +930,7 @@ void DeviceProxyManagerPrivate::connectToDBus()
     // redundant signal. this signal is emitted before the mount callback invoked, to make sure the cache is updated before use.
     connections << q->connect(DevMngIns, &DeviceManager::blockDevMountedManually, this, &DeviceProxyManagerPrivate::addMounts);
 
-    currentConnectionType = kDBusConnecting;
+    currentConnectionType.storeRelease(kDBusConnecting);
     qCInfo(logDFMBase) << "Device proxy manager connected to DBus service successfully";
 }
 
@@ -417,7 +939,7 @@ void DeviceProxyManagerPrivate::connectToAPI()
     if (isShuttingDown.loadAcquire())
         return;
 
-    if (currentConnectionType == kAPIConnecting)
+    if (currentConnectionType.loadAcquire() == kAPIConnecting)
         return;
     disconnCurrentConnections();
 
@@ -454,7 +976,7 @@ void DeviceProxyManagerPrivate::connectToAPI()
     // redundant signal. this signal is emitted before the mount callback invoked, to make sure the cache is updated before use.
     connections << q->connect(ptr, &DeviceManager::blockDevMountedManually, this, &DeviceProxyManagerPrivate::addMounts);
 
-    currentConnectionType = kAPIConnecting;
+    currentConnectionType.storeRelease(kAPIConnecting);
     qCInfo(logDFMBase) << "Device proxy manager connected to API directly";
 
     DevMngIns->startMonitor();
@@ -465,7 +987,8 @@ void DeviceProxyManagerPrivate::disconnCurrentConnections()
     for (const auto &connection : connections)
         q->disconnect(connection);
     connections.clear();
-    currentConnectionType = kNoneConnection;
+    currentConnectionType.storeRelease(kNoneConnection);
+    resetDeviceInfoCaches();
 }
 
 bool DeviceProxyManagerPrivate::matchMounts(const QString &filePath,

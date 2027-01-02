@@ -54,8 +54,10 @@ public slots:
     void RefreshDeviceUsage();   // 立即刷新设备容量
 
     QStringList GetBlockDevicesIdList(int opts);
+    QVariantMap GetBlockDevicesInfo(int opts);
     QVariantMap QueryBlockDeviceInfo(QString id, bool reload);
     QStringList GetProtocolDevicesIdList();
+    QVariantMap GetProtocolDevicesInfo();
     QVariantMap QueryProtocolDeviceInfo(QString id, bool reload);
 
 private Q_SLOTS:

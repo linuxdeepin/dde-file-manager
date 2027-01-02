@@ -227,6 +227,94 @@ TEST_F(TestDeviceManagerDBus, GetBlockDevicesIdList_ReturnsCorrectList)
     EXPECT_TRUE(getAllBlockDevIDCalled);
 }
 
+TEST_F(TestDeviceManagerDBus, GetBlockDevicesInfo_ReturnsCachedSnapshotInOneCall)
+{
+    const QStringList ids { QStringLiteral("device1"), QStringLiteral("device2") };
+    bool getAllBlockDevIDCalled = false;
+    int requestedOpts = -1;
+    bool reloadSeen = false;
+    QStringList queriedIds;
+
+    stub.set_lamda(&DeviceManager::getAllBlockDevID, [&](DeviceManager *, DeviceQueryOptions opts) {
+        __DBG_STUB_INVOKE__
+        getAllBlockDevIDCalled = true;
+        requestedOpts = static_cast<int>(opts);
+        return ids;
+    });
+    stub.set_lamda(&DeviceManager::getBlockDevInfo, [&](DeviceManager *, const QString &id, bool reload) {
+        __DBG_STUB_INVOKE__
+        reloadSeen = reload;
+        queriedIds << id;
+        QVariantMap info;
+        info.insert(DeviceProperty::kId, id);
+        info.insert(DeviceProperty::kIdLabel, QStringLiteral("label-") + id);
+        if (id == QStringLiteral("device2"))
+            info.insert(DeviceProperty::kMountPoint, QStringLiteral("/mnt/device2"));
+        return info;
+    });
+
+    const int opts = static_cast<int>(DeviceQueryOption::kNotIgnored);
+    QVariantMap result = deviceManager->GetBlockDevicesInfo(opts);
+
+    EXPECT_TRUE(getAllBlockDevIDCalled);
+    EXPECT_EQ(requestedOpts, opts);
+    ASSERT_EQ(result.size(), 2);
+    ASSERT_TRUE(result.contains(QStringLiteral("device1")));
+    ASSERT_TRUE(result.contains(QStringLiteral("device2")));
+    const QVariantMap info1 = result.value(QStringLiteral("device1")).toMap();
+    const QVariantMap info2 = result.value(QStringLiteral("device2")).toMap();
+    EXPECT_EQ(info1.value(DeviceProperty::kIdLabel).toString(), QStringLiteral("label-device1"));
+    EXPECT_EQ(info2.value(DeviceProperty::kMountPoint).toString(), QStringLiteral("/mnt/device2"));
+    EXPECT_EQ(queriedIds.size(), 2);
+    EXPECT_FALSE(reloadSeen);
+}
+
+TEST_F(TestDeviceManagerDBus, GetBlockDevicesInfo_OmitsEmptyDeviceInfo)
+{
+    stub.set_lamda(&DeviceManager::getAllBlockDevID, [&](DeviceManager *, DeviceQueryOptions) {
+        __DBG_STUB_INVOKE__
+        return QStringList { QStringLiteral("good"), QStringLiteral("gone") };
+    });
+    stub.set_lamda(&DeviceManager::getBlockDevInfo, [&](DeviceManager *, const QString &id, bool) {
+        __DBG_STUB_INVOKE__
+        if (id == QStringLiteral("gone"))
+            return QVariantMap();
+        return QVariantMap { { DeviceProperty::kId, id } };
+    });
+
+    const QVariantMap result = deviceManager->GetBlockDevicesInfo(0);
+    EXPECT_EQ(result.size(), 1);
+    EXPECT_TRUE(result.contains(QStringLiteral("good")));
+    EXPECT_FALSE(result.contains(QStringLiteral("gone")));
+}
+
+TEST_F(TestDeviceManagerDBus, GetProtocolDevicesInfo_ReturnsCachedSnapshotInOneCall)
+{
+    const QStringList ids { QStringLiteral("proto1"), QStringLiteral("proto2") };
+    bool getAllProtocolDevIDCalled = false;
+    bool reloadSeen = false;
+
+    stub.set_lamda(&DeviceManager::getAllProtocolDevID, [&]() {
+        __DBG_STUB_INVOKE__
+        getAllProtocolDevIDCalled = true;
+        return ids;
+    });
+    stub.set_lamda(&DeviceManager::getProtocolDevInfo, [&](DeviceManager *, const QString &id, bool reload) {
+        __DBG_STUB_INVOKE__
+        reloadSeen = reload;
+        return QVariantMap { { DeviceProperty::kId, id },
+                             { DeviceProperty::kMountPoint, QStringLiteral("/mnt/") + id } };
+    });
+
+    const QVariantMap result = deviceManager->GetProtocolDevicesInfo();
+
+    EXPECT_TRUE(getAllProtocolDevIDCalled);
+    ASSERT_EQ(result.size(), 2);
+    EXPECT_EQ(result.value(QStringLiteral("proto1")).toMap().value(DeviceProperty::kMountPoint).toString(),
+              QStringLiteral("/mnt/proto1"));
+    EXPECT_FALSE(reloadSeen);
+}
+
 TEST_F(TestDeviceManagerDBus, QueryBlockDeviceInfo_ReturnsCorrectInfo)
 {
     QVariantMap expectedInfo;

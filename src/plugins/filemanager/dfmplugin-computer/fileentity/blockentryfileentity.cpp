@@ -314,10 +314,14 @@ void BlockEntryFileEntity::loadDiskInfo()
     auto id = QString(DeviceId::kBlockDeviceIdPrefix)
             + entryUrl.path().remove("." + QString(SuffixInfo::kBlock));
 
-    datas = UniversalUtils::convertFromQMap(DevProxyMng->queryBlockInfo(id, true));
+    // Read from the local device snapshot maintained by DeviceProxyManager.
+    // The daemon already keeps the authoritative cache up to date through
+    // UDisks2 signals, so constructing an entity must not force a full reload
+    // on every call (especially not when sidebar sorting creates entities).
+    datas = UniversalUtils::convertFromQMap(DevProxyMng->queryBlockInfo(id));
     auto clearBlkId = datas.value(DeviceProperty::kCleartextDevice).toString();
     if (datas.value(DeviceProperty::kIsEncrypted).toBool() && clearBlkId.length() > 1) {
-        auto clearBlkData = DevProxyMng->queryBlockInfo(clearBlkId, true);
+        auto clearBlkData = DevProxyMng->queryBlockInfo(clearBlkId);
         datas.insert(BlockAdditionalProperty::kClearBlockProperty, clearBlkData);
     }
 

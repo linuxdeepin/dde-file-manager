@@ -165,10 +165,79 @@ bool ComputerUtils::shouldLoopPartitionsHide()
     return Application::instance()->genericAttribute(Application::kHideLoopPartitions).toBool();
 }
 
+namespace {
+struct EntrySortKey
+{
+    int order { 0 };
+    QString displayName;
+};
+
+QMutex &sortKeyMutex()
+{
+    static QMutex mutex;
+    return mutex;
+}
+
+QHash<QUrl, EntrySortKey> &sortKeyCache()
+{
+    static QHash<QUrl, EntrySortKey> cache;
+    return cache;
+}
+
+bool lookupSortKey(const QUrl &url, EntrySortKey *key)
+{
+    QMutexLocker lk(&sortKeyMutex());
+    const auto &cache = sortKeyCache();
+    auto it = cache.constFind(url);
+    if (it == cache.constEnd())
+        return false;
+    if (key)
+        *key = it.value();
+    return true;
+}
+
+bool compareSortKey(const EntrySortKey &a, const EntrySortKey &b)
+{
+    if (a.order == b.order)
+        return a.displayName < b.displayName;
+    return a.order < b.order;
+}
+}   // namespace
+
+void ComputerUtils::cacheSortKey(const QUrl &url, int order, const QString &displayName)
+{
+    if (!url.isValid())
+        return;
+    QMutexLocker lk(&sortKeyMutex());
+    sortKeyCache().insert(url, { order, displayName });
+}
+
+void ComputerUtils::invalidateSortKey(const QUrl &url)
+{
+    if (!url.isValid())
+        return;
+    QMutexLocker lk(&sortKeyMutex());
+    sortKeyCache().remove(url);
+}
+
+void ComputerUtils::clearSortKeyCache()
+{
+    QMutexLocker lk(&sortKeyMutex());
+    sortKeyCache().clear();
+}
+
 bool ComputerUtils::sortItem(const QUrl &a, const QUrl &b)
 {
     if (a.scheme() != Global::Scheme::kEntry || b.scheme() != Global::Scheme::kEntry)
         return false;
+
+    EntrySortKey keyA;
+    EntrySortKey keyB;
+    if (lookupSortKey(a, &keyA) && lookupSortKey(b, &keyB))
+        return compareSortKey(keyA, keyB);
+
+    // Fallback for callers that did not pre-populate the sort keys. EntryFileInfo
+    // reads from the snapshot cache now, so even this path avoids DBus reloads.
     DFMEntryFileInfoPointer infoA(new EntryFileInfo(a));
     DFMEntryFileInfoPointer infoB(new EntryFileInfo(b));
     return sortItem(infoA, infoB);

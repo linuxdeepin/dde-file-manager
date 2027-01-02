@@ -120,6 +120,24 @@ TEST_F(UT_BlockEntryFileEntity, Constructor_WithValidBlockUrl_CreatesSuccessfull
     EXPECT_NE(entity, nullptr);
 }
 
+TEST_F(UT_BlockEntryFileEntity, Constructor_LoadsSnapshotWithoutForcedReload)
+{
+    bool called = false;
+    bool reloadArg = true;
+    stub.set_lamda(&DeviceProxyManager::queryBlockInfo,
+                   [&](DeviceProxyManager *, const QString &, bool reload) {
+                       __DBG_STUB_INVOKE__
+                       called = true;
+                       reloadArg = reload;
+                       return mockDeviceData;
+                   });
+
+    createEntity();
+
+    EXPECT_TRUE(called);
+    EXPECT_FALSE(reloadArg);
+}
+
 // Test displayName() method with Windows label
 TEST_F(UT_BlockEntryFileEntity, DisplayName_WithWindowsLabel_ReturnsWindowsLabel)
 {

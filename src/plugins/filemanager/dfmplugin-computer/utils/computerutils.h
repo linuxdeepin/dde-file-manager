@@ -17,6 +17,8 @@
 #include <QIcon>
 #include <QUrl>
 #include <QWaitCondition>
+#include <QHash>
+#include <QMutex>
 
 namespace dfmplugin_computer {
 
@@ -68,6 +70,9 @@ public:
 
     static bool sortItem(const QUrl &a, const QUrl &b);
     static bool sortItem(DFMEntryFileInfoPointer a, DFMEntryFileInfoPointer b);
+    static void cacheSortKey(const QUrl &url, int order, const QString &displayName);
+    static void invalidateSortKey(const QUrl &url);
+    static void clearSortKeyCache();
 
     static QString deviceTypeInfo(DFMEntryFileInfoPointer info);
     static QWidget *devicePropertyDialog(const QUrl &url);

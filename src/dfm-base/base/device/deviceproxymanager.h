@@ -38,6 +38,7 @@ public:
     QStringList getAllProtocolIds();
     QVariantMap queryBlockInfo(const QString &id, bool reload = false);
     QVariantMap queryProtocolInfo(const QString &id, bool reload = false);
+    void preloadDeviceInfo();
     void subscribeUsageMonitoring();
     void unsubscribeUsageMonitoring();
     void refreshUsage();
