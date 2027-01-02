@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2021 - 2026 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2021-2027 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -23,6 +23,7 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QMap>
 #include <QApplication>
 #include <qplatformdefs.h>
@@ -823,7 +824,16 @@ QString SyncFileInfoPrivate::iconName() const
             return fileIconName;
     }
 
-    if (this->attribute(DFileInfo::AttributeID::kStandardIsDir).toBool()) {
+    // Avoid a synchronous GVfs metadata query in the paint path: the
+    // attribute(kStandardIsDir) call goes through DFileInfo::queryInfoSync(),
+    // which queries gio (including metadata::*).  When gvfsd-metadata is busy
+    // this blocks the UI thread inside paintEvent() and the window freezes on
+    // "Loading...".  For local files a plain stat(2) via QFileInfo is enough.
+    const QString localPath = filePath();
+    const bool isDir = q->fileUrl().isLocalFile()
+            ? QFileInfo(localPath).isDir()
+            : this->attribute(DFileInfo::AttributeID::kStandardIsDir).toBool();
+    if (isDir) {
         QWriteLocker wlk(&iconLock);
         if (!fileIconName.isEmpty())   // double-check
             return fileIconName;
